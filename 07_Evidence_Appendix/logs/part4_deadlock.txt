@@ -1,26 +1,26 @@
 CRLP Group 9 (Seed 9) - Part 4.4: deadlock, detection and prevention
-Run at 2026-12-19 16:41:03 UTC
+Run at 2026-12-19 18:32:06 UTC
 
 === Opposite order: A takes dock 1 then 2, B takes dock 2 then 1 ===
 Wait-for graph while both were stuck (from pg_blocking_pids):
-  session A (process 1038) -> session B (process 1039)
-  session B (process 1039) -> session A (process 1038)
-Session A aborted: 40P01 deadlock detected
-Process 1038 waits for ShareLock on transaction 8365; blocked by process 1039.
-Process 1039 waits for ShareLock on transaction 8366; blocked by process 1038.
-Session B committed
+  session A (process 1208) -> session B (process 1209)
+  session B (process 1209) -> session A (process 1208)
+Session A committed
+Session B aborted: 40P01 deadlock detected
+Process 1209 waits for ShareLock on transaction 8436; blocked by process 1208.
+Process 1208 waits for ShareLock on transaction 8437; blocked by process 1209.
 [PASS] The graph is a cycle
 [PASS] Exactly one session was aborted
 
 === The server's own deadlock report ===
-2026-12-19 16:41:04.749 UTC [1038] ERROR:  deadlock detected
-2026-12-19 16:41:04.749 UTC [1038] DETAIL:  Process 1038 waits for ShareLock on transaction 8365; blocked by process 1039.
-	Process 1039 waits for ShareLock on transaction 8366; blocked by process 1038.
-	Process 1038: UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = $1
-	Process 1039: UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = $1
-2026-12-19 16:41:04.749 UTC [1038] HINT:  See server log for query details.
-2026-12-19 16:41:04.749 UTC [1038] CONTEXT:  while updating tuple (1,50) in relation "loading_docks"
-2026-12-19 16:41:04.749 UTC [1038] STATEMENT:  UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = $1
+2026-12-19 18:32:07.759 UTC [1209] ERROR:  deadlock detected
+2026-12-19 18:32:07.759 UTC [1209] DETAIL:  Process 1209 waits for ShareLock on transaction 8436; blocked by process 1208.
+	Process 1208 waits for ShareLock on transaction 8437; blocked by process 1209.
+	Process 1209: UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = $1
+	Process 1208: UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = $1
+2026-12-19 18:32:07.759 UTC [1209] HINT:  See server log for query details.
+2026-12-19 18:32:07.759 UTC [1209] CONTEXT:  while updating tuple (1,51) in relation "loading_docks"
+2026-12-19 18:32:07.759 UTC [1209] STATEMENT:  UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = $1
 [PASS] The server logged the deadlock
 
 === Prevention by lock order: both take dock 1, then dock 2 ===

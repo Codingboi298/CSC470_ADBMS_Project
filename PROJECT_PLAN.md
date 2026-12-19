@@ -199,8 +199,8 @@ These are clear, explainable rules, so the team can defend them in the viva.
 
 **Done when**
 - [x] Every number in the report traces to a saved log.
-- [ ] Every deliverable in the brief is ticked off.
-- [ ] The ZIP is extracted and run successfully.
+- [x] Every deliverable in the brief is ticked off.
+- [x] The ZIP is extracted and run successfully.
 - [ ] Each member has practised the live commands.
 
 ---
@@ -224,5 +224,5 @@ Phase 8 is never skipped; it shrinks to cover whatever has been built.
 | 5. API and pipeline | Done |
 | 6. Web app | Not started |
 | 7. Preventing spoilage | Done (back end; its screens come with Phase 6) |
-| 8. Full testing | In progress |
-| 9. Report and viva | Not started |
+| 8. Full testing | Done, except the installation by a teammate on a second computer |
+| 9. Report and viva | Done, except names and enrolment numbers, and practice by each member |

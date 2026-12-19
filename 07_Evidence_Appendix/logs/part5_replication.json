@@ -1,44 +1,44 @@
 {
   "lag_lahore": {
     "n": 100,
-    "min": 4.52,
-    "median": 8.21,
-    "p95": 35.82,
-    "max": 158.69
+    "min": 4.54,
+    "median": 5.74,
+    "p95": 9.05,
+    "max": 10.13
   },
   "lag_islamabad": {
     "n": 100,
-    "min": 4.26,
-    "median": 6.0,
-    "p95": 13.41,
-    "max": 25.87
+    "min": 2.74,
+    "median": 5.18,
+    "p95": 8.98,
+    "max": 14.09
   },
   "lag_karachi_standby": {
     "n": 100,
-    "min": 4.28,
-    "median": 6.34,
-    "p95": 18.81,
-    "max": 36.21
+    "min": 3.99,
+    "median": 5.92,
+    "p95": 12.26,
+    "max": 13.9
   },
   "commit_ms": {
     "local only": {
       "n": 200,
-      "min": 2.71,
-      "median": 5.47,
-      "p95": 11.52,
-      "max": 115.19
+      "min": 2.97,
+      "median": 5.51,
+      "p95": 12.32,
+      "max": 30.97
     },
     "quorum W = 2": {
       "n": 200,
       "min": 6.42,
-      "median": 15.39,
-      "p95": 32.35,
-      "max": 128.32
+      "median": 14.79,
+      "p95": 29.99,
+      "max": 38.61
     }
   },
   "old_reads_of_300": {
-    "R = 1, Lahore only": 29,
+    "R = 1, Lahore only": 9,
     "R = 2, newest of Lahore and Islamabad": 0
   },
-  "quorum_one_hub_down_ms": 15.66
+  "quorum_one_hub_down_ms": 11.71
 }

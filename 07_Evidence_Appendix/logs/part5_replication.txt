@@ -1,26 +1,26 @@
 CRLP Group 9 (Seed 9) - Part 5.2: replication and quorum, N = 3 copies, W = 2, R = 2
-Run at 2026-12-19 16:41:25 UTC
+Run at 2026-12-19 18:43:42 UTC
 
 === Delay until a Karachi write is visible elsewhere (100 writes each) ===
   Copy            | Median ms | 95% ms | Max ms
   ----------------+-----------+--------+-------
-  Lahore          |      8.21 |  35.82 | 158.69
-  Islamabad       |       6.0 |  13.41 |  25.87
-  Karachi standby |      6.34 |  18.81 |  36.21
+  Lahore          |      5.74 |   9.05 |  10.13
+  Islamabad       |      5.18 |   8.98 |  14.09
+  Karachi standby |      5.92 |  12.26 |   13.9
 [PASS] Delay stays below one second
 
 === Cost of the quorum (200 writes each, alternating) ===
   Commit       | Median ms | 95% ms
   -------------+-----------+-------
-  local only   |      5.47 |  11.52
-  quorum W = 2 |     15.39 |  32.35
+  local only   |      5.51 |  12.32
+  quorum W = 2 |     14.79 |  29.99
 
 === Why R = 2 always finds the newest version ===
-R = 1, Lahore only: 29 of 300 reads were old
+R = 1, Lahore only: 9 of 300 reads were old
 R = 2, newest of Lahore and Islamabad: 0 of 300 reads were old
 [PASS] R + W = 4 > N = 3: no R = 2 read was old
 
 === Quorum with failures ===
-[PASS] One hub down: quorum writes continue: median 15.7 ms
+[PASS] One hub down: quorum writes continue: median 11.7 ms
 
 3 checks passed, 0 failed.

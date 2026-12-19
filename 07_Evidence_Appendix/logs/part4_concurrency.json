@@ -1,23 +1,23 @@
 {
   "isolation_cost": {
     "READ COMMITTED, no lock": {
-      "tx_per_s": 308,
+      "tx_per_s": 285,
       "aborts": 0,
-      "lost": 120
+      "lost": 121
     },
     "READ COMMITTED + FOR UPDATE": {
-      "tx_per_s": 285,
+      "tx_per_s": 229,
       "aborts": 0,
       "lost": 0
     },
     "REPEATABLE READ + retry": {
-      "tx_per_s": 289,
-      "aborts": 218,
+      "tx_per_s": 214,
+      "aborts": 222,
       "lost": 0
     },
     "SERIALIZABLE + retry": {
-      "tx_per_s": 283,
-      "aborts": 209,
+      "tx_per_s": 263,
+      "aborts": 215,
       "lost": 0
     }
   }

@@ -25,7 +25,7 @@ Everything here was written by our own runs. The first lines of each log show wh
 | 5.6 | `part5_failover.txt`, `drill_3_primary_lost.txt` | standby takes over |
 | 6.1 | `part6_mongodb.txt` | documents, queries and indexes |
 | 7.1 | `part7_end_to_end.txt`, `spoilage.txt`, `story.txt`, `services.txt` | whole system, early warnings, rescue, crashes |
-| 7.2 | `load.txt`, `drill_5_database_restored.txt` | four load levels; live database restored |
+| 7.2 | `load_runs/run_1.txt` to `run_3.txt` (`load.txt` is the last one), `drill_5_database_restored.txt` | four load levels in three runs; a copy of the core restored from backup |
 
 ## Other files
 

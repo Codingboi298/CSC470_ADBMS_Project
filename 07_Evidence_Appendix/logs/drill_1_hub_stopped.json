@@ -1,11 +1,11 @@
 {
-  "booked_during_failure": 163,
+  "booked_during_failure": 162,
   "booking_ms": {
-    "n": 163,
-    "min": 8.79,
-    "median": 18.07,
-    "p95": 41.94,
-    "max": 68.17
+    "n": 162,
+    "min": 9.35,
+    "median": 17.1,
+    "p95": 40.56,
+    "max": 57.57
   },
-  "caught_up_s": 2.2
+  "caught_up_s": 2.1
 }

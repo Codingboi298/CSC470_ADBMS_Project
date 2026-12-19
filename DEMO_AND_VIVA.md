@@ -111,6 +111,7 @@ docker compose exec pg_khi psql -U postgres crlp_khi -c "SELECT application_name
 - *Why is the semijoin best?* It sends only shipment numbers out and only matching bills back.
 - *What happens if the coordinator dies in two-phase commit?* Nodes that voted yes keep their locks and wait. That is why we use an outbox for daily work.
 - *Can the failover lose data?* Yes, the last moments, because the standby copies asynchronously. The core still has those rows.
+- *How does the old Karachi server come back?* `pg_rewind` removes what the two servers no longer share, and then one follows the other. It needs the log from before the split, so `wal_keep_size` is set.
 - *What happened when you cut the network?* Both sides kept working and Lahore read an old value. After the repair they were equal again.
 
 **Part 6**

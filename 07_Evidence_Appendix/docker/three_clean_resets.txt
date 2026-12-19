@@ -1,43 +1,40 @@
 End-to-end tests three times, each from a clean reset (all data deleted and rebuilt)
 
-=== Round 1, 2026-12-19 16:21 UTC ===
-reset exit code 0
+=== Round 1, 2026-12-19 18:07 UTC ===
 === ALL CHECKS PASSED ===
-CRLP is ready. Total time: 163 seconds.
+CRLP is ready. Total time: 156 seconds.
 test exit code 0
 7 checks passed, 0 failed.
-40 checks passed, 0 failed.
+41 checks passed, 0 failed.
 25 checks passed, 0 failed.
 14 checks passed, 0 failed.
 Part 7: PASS (11s)
-Part api: PASS (70s)
-Part spoilage: PASS (34s)
-Part story: PASS (17s)
+Part api: PASS (90s)
+Part spoilage: PASS (33s)
+Part story: PASS (27s)
 
-=== Round 2, 2026-12-19 16:26 UTC ===
-reset exit code 0
+=== Round 2, 2026-12-19 18:12 UTC ===
 === ALL CHECKS PASSED ===
-CRLP is ready. Total time: 155 seconds.
+CRLP is ready. Total time: 181 seconds.
 test exit code 0
 7 checks passed, 0 failed.
-40 checks passed, 0 failed.
+41 checks passed, 0 failed.
 25 checks passed, 0 failed.
 14 checks passed, 0 failed.
-Part 7: PASS (12s)
-Part api: PASS (71s)
-Part spoilage: PASS (36s)
-Part story: PASS (17s)
+Part 7: PASS (13s)
+Part api: PASS (106s)
+Part spoilage: PASS (39s)
+Part story: PASS (26s)
 
-=== Round 3, 2026-12-19 16:31 UTC ===
-reset exit code 0
+=== Round 3, 2026-12-19 18:18 UTC ===
 === ALL CHECKS PASSED ===
-CRLP is ready. Total time: 149 seconds.
+CRLP is ready. Total time: 194 seconds.
 test exit code 0
 7 checks passed, 0 failed.
-40 checks passed, 0 failed.
+41 checks passed, 0 failed.
 25 checks passed, 0 failed.
 14 checks passed, 0 failed.
-Part 7: PASS (11s)
-Part api: PASS (71s)
-Part spoilage: PASS (36s)
-Part story: PASS (17s)
+Part 7: PASS (16s)
+Part api: PASS (108s)
+Part spoilage: PASS (46s)
+Part story: PASS (24s)

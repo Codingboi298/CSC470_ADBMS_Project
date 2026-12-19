@@ -1,11 +1,11 @@
 CRLP Group 9 (Seed 9) - Drill 1: the Karachi hub loses power
-Run at 2026-12-19 16:18:30 UTC
+Run at 2026-12-19 19:23:45 UTC
 Karachi was killed while staff were booking Karachi shipments.
 [PASS] The status page shows Karachi as down and the others as up
-[PASS] Changes for Karachi wait safely in the core database: 90 waiting
+[PASS] Changes for Karachi wait safely in the core database: 88 waiting
 [PASS] Its page says so in plain words: The KHI hub cannot be reached.
 [PASS] Lahore still shows its copy of the Karachi shipments
-[PASS] Staff could book all the time: 163 bookings, median 18 ms, longest 68 ms
-[PASS] After the restart nothing is missing: 304,213 rows identical, 2.2 s after power came back
+[PASS] Staff could book all the time: 162 bookings, median 17 ms, longest 58 ms
+[PASS] After the restart nothing is missing: 304,212 rows identical, 2.1 s after power came back
 
 6 checks passed, 0 failed.

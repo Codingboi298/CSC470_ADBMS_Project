@@ -1,73 +1,73 @@
 CRLP Group 9 (Seed 9) - Load test: from light traffic to the 3x peak
-Run at 2026-12-19 16:13:44 UTC
+Run at 2026-12-19 19:19:24 UTC
 9,570 shipments and trucks were made for the test. Each phase lasts 30 s, with 4 processor cores shared by everything.
 Times run from the moment a request was due, so queueing counts. OP6 runs from the arrival of a reading to its alert.
 
 === Light traffic (one tenth of the workload table) ===
   Operation             | Asked/s | Reached/s | Median ms | 95% ms | Target ms | Met | Errors
   ----------------------+---------+-----------+-----------+--------+-----------+-----+-------
-  OP1 reserve dock      |    12.0 |      12.0 |        12 |     48 |        80 | yes |      0
-  OP2 dispatch          |     9.0 |       9.0 |        15 |     62 |       100 | yes |      0
-  OP3 readings x25      |    10.0 |      10.0 |         6 |     20 |        50 | yes |      0
-  OP4 free docks        |    40.0 |      40.0 |         6 |     24 |        30 | yes |      0
-  OP5 compliance record |     8.0 |       8.0 |        20 |     57 |       150 | yes |      0
-  OP6 breach alert      |     4.5 |       4.5 |        50 |    101 |       200 | yes |      0
-  OP7 cross-hub list    |     3.0 |       3.0 |        19 |     49 |       500 | yes |      0
-  OP8 dashboard         |     0.0 |       0.0 |         6 |      6 |      3000 | yes |      0
+  OP1 reserve dock      |    12.0 |      12.0 |        11 |     33 |        80 | yes |      0
+  OP2 dispatch          |     9.0 |       9.0 |        15 |     41 |       100 | yes |      0
+  OP3 readings x25      |    10.0 |      10.0 |         5 |     13 |        50 | yes |      0
+  OP4 free docks        |    40.0 |      40.0 |         6 |     13 |        30 | yes |      0
+  OP5 compliance record |     8.0 |       8.0 |        19 |     37 |       150 | yes |      0
+  OP6 breach alert      |     4.5 |       4.5 |        54 |    105 |       200 | yes |      0
+  OP7 cross-hub list    |     3.0 |       3.0 |        16 |     35 |       500 | yes |      0
+  OP8 dashboard         |     0.0 |       0.0 |         5 |      5 |      3000 | yes |      0
 Readings: 250 a second. Dock slots refused because they were taken: 34.
-At the end 0 readings and 0 hub changes were waiting. The worker finished them in 0.0 s.
-Processor cores used: api 0.34, core_db 0.33, mongo 0.19, worker 0.14, pg_khi 0.12, pg_lhr 0.11, pg_isb 0.11, load generator 0.09, pg_khi_standby 0.03. Total 1.5 of 4.
+At the end 0 readings and 6 hub changes were waiting. The worker finished them in 0.0 s.
+Processor cores used: api 0.32, core_db 0.32, mongo 0.17, worker 0.13, pg_lhr 0.09, load generator 0.08, pg_isb 0.07, pg_khi 0.07, pg_khi_standby 0.02. Total 1.3 of 4.
 
 === Half of normal traffic ===
   Operation             | Asked/s | Reached/s | Median ms | 95% ms | Target ms | Met | Errors
   ----------------------+---------+-----------+-----------+--------+-----------+-----+-------
-  OP1 reserve dock      |    20.0 |      20.0 |        13 |     57 |        80 | yes |      0
-  OP2 dispatch          |    15.0 |      15.0 |        15 |     55 |       100 | yes |      0
-  OP3 readings x25      |    16.7 |      16.7 |         5 |     24 |        50 | yes |      0
-  OP4 free docks        |    66.7 |      66.7 |         6 |     30 |        30 | yes |      0
-  OP5 compliance record |    13.3 |      13.3 |        21 |     68 |       150 | yes |      0
-  OP6 breach alert      |     7.5 |       7.5 |        42 |    103 |       200 | yes |      0
-  OP7 cross-hub list    |     5.0 |       5.0 |        19 |     55 |       500 | yes |      0
-  OP8 dashboard         |     0.0 |       0.0 |         6 |      6 |      3000 | yes |      0
+  OP1 reserve dock      |    20.0 |      20.0 |        12 |     67 |        80 | yes |      0
+  OP2 dispatch          |    15.0 |      15.0 |        14 |     66 |       100 | yes |      0
+  OP3 readings x25      |    16.7 |      16.7 |         5 |     35 |        50 | yes |      0
+  OP4 free docks        |    66.7 |      66.6 |         6 |     45 |        30 |  NO |      0
+  OP5 compliance record |    13.3 |      13.3 |        20 |     88 |       150 | yes |      0
+  OP6 breach alert      |     7.5 |       7.5 |        43 |    101 |       200 | yes |      0
+  OP7 cross-hub list    |     5.0 |       5.0 |        17 |     72 |       500 | yes |      0
+  OP8 dashboard         |     0.0 |       0.0 |         4 |      4 |      3000 | yes |      0
 Readings: 417 a second. Dock slots refused because they were taken: 54.
 At the end 0 readings and 2 hub changes were waiting. The worker finished them in 0.0 s.
-Processor cores used: api 0.56, core_db 0.35, mongo 0.25, worker 0.14, load generator 0.13, pg_lhr 0.07, pg_khi 0.07, pg_isb 0.06, pg_khi_standby 0.03. Total 1.7 of 4.
+Processor cores used: api 0.54, core_db 0.35, mongo 0.33, worker 0.14, load generator 0.12, pg_isb 0.09, pg_khi 0.07, pg_lhr 0.06, pg_khi_standby 0.02. Total 1.7 of 4.
 
 === Normal traffic (one third of the workload table) ===
   Operation             | Asked/s | Reached/s | Median ms | 95% ms | Target ms | Met | Errors
   ----------------------+---------+-----------+-----------+--------+-----------+-----+-------
-  OP1 reserve dock      |    40.0 |      40.0 |       289 |    859 |        80 |  NO |      0
-  OP2 dispatch          |    30.0 |      30.0 |       299 |    860 |       100 |  NO |      0
-  OP3 readings x25      |    33.3 |      33.3 |       134 |    572 |        50 |  NO |      0
-  OP4 free docks        |   133.3 |     133.2 |       265 |    807 |        30 |  NO |      0
-  OP5 compliance record |    26.7 |      26.6 |       380 |    918 |       150 |  NO |      0
-  OP6 breach alert      |    15.0 |      15.0 |        70 |    240 |       200 |  NO |      0
-  OP7 cross-hub list    |    10.0 |      10.0 |       209 |    746 |       500 |  NO |      0
-  OP8 dashboard         |     0.0 |       0.0 |       396 |    396 |      3000 | yes |      0
+  OP1 reserve dock      |    40.0 |      40.0 |        37 |    337 |        80 |  NO |      0
+  OP2 dispatch          |    30.0 |      30.0 |        41 |    326 |       100 |  NO |      0
+  OP3 readings x25      |    33.3 |      33.3 |        15 |    143 |        50 |  NO |      0
+  OP4 free docks        |   133.3 |     133.3 |        23 |    313 |        30 |  NO |      0
+  OP5 compliance record |    26.7 |      26.6 |        53 |    384 |       150 |  NO |      0
+  OP6 breach alert      |    15.0 |      15.0 |        52 |    607 |       200 |  NO |      0
+  OP7 cross-hub list    |    10.0 |      10.0 |        40 |    244 |       500 | yes |      0
+  OP8 dashboard         |     0.0 |       0.0 |         8 |      8 |      3000 | yes |      0
 Readings: 833 a second. Dock slots refused because they were taken: 111.
-At the end 0 readings and 0 hub changes were waiting. The worker finished them in 0.0 s.
-Processor cores used: api 1.14, core_db 0.67, mongo 0.45, worker 0.27, load generator 0.20, pg_khi 0.12, pg_isb 0.12, pg_lhr 0.10, pg_khi_standby 0.03. Total 3.1 of 4.
+At the end 0 readings and 1 hub changes were waiting. The worker finished them in 0.0 s.
+Processor cores used: api 1.01, core_db 0.60, mongo 0.51, worker 0.25, load generator 0.19, pg_isb 0.11, pg_lhr 0.10, pg_khi 0.10, pg_khi_standby 0.03. Total 2.9 of 4.
 
 === 3x peak (the workload table) ===
   Operation             | Asked/s | Reached/s | Median ms | 95% ms | Target ms | Met | Errors
   ----------------------+---------+-----------+-----------+--------+-----------+-----+-------
-  OP1 reserve dock      |   120.0 |      39.0 |     31814 |  59951 |        80 |  NO |      0
-  OP2 dispatch          |    90.0 |      29.2 |     31774 |  60001 |       100 |  NO |      0
-  OP3 readings x25      |   100.0 |      32.5 |     31509 |  59767 |        50 |  NO |      0
-  OP4 free docks        |   400.0 |     130.0 |     31681 |  59940 |        30 |  NO |      0
-  OP5 compliance record |    80.0 |      26.0 |     31978 |  60043 |       150 |  NO |      0
-  OP6 breach alert      |    45.0 |      45.0 |       332 |   1234 |       200 |  NO |      0
-  OP7 cross-hub list    |    30.0 |       9.7 |     31672 |  59781 |       500 |  NO |      0
-  OP8 dashboard         |     0.1 |       0.0 |     32057 |  48406 |      3000 |  NO |      0
-Readings: 814 a second. Dock slots refused because they were taken: 323.
-At the end 375 readings and 0 hub changes were waiting. The worker finished them in 0.0 s.
-Processor cores used: api 1.26, core_db 0.70, mongo 0.50, worker 0.40, load generator 0.19, pg_khi 0.12, pg_isb 0.12, pg_lhr 0.11, pg_khi_standby 0.03. Total 3.4 of 4.
+  OP1 reserve dock      |   120.0 |      45.3 |     25069 |  46815 |        80 |  NO |      0
+  OP2 dispatch          |    90.0 |      34.0 |     25058 |  46878 |       100 |  NO |      0
+  OP3 readings x25      |   100.0 |      37.8 |     24860 |  46626 |        50 |  NO |      0
+  OP4 free docks        |   400.0 |     151.1 |     25022 |  46798 |        30 |  NO |      0
+  OP5 compliance record |    80.0 |      30.2 |     25198 |  46791 |       150 |  NO |      0
+  OP6 breach alert      |    45.0 |      45.0 |       570 |   3360 |       200 |  NO |      0
+  OP7 cross-hub list    |    30.0 |      11.3 |     25083 |  46632 |       500 |  NO |      0
+  OP8 dashboard         |     0.1 |       0.0 |     25527 |  39368 |      3000 |  NO |      0
+Readings: 945 a second. Dock slots refused because they were taken: 323.
+At the end 3,250 readings and 10 hub changes were waiting. The worker finished them in 0.5 s.
+Processor cores used: api 1.28, core_db 0.71, mongo 0.48, worker 0.40, load generator 0.20, pg_khi 0.12, pg_isb 0.11, pg_lhr 0.11, pg_khi_standby 0.03. Total 3.4 of 4.
 
 === How much does this computer carry within the targets? ===
 Light traffic (one tenth of the workload table): 82 requests a second, all 8 targets met
-Half of normal traffic: 137 requests a second, all 8 targets met
-Normal traffic (one third of the workload table): 273 requests a second, 7 of 8 targets missed (OP1, OP2, OP3, OP4, OP5, OP6, OP7)
-3x peak (the workload table): 267 requests a second, 8 of 8 targets missed (OP1, OP2, OP3, OP4, OP5, OP6, OP7, OP8)
+Half of normal traffic: 137 requests a second, 1 of 8 targets missed (OP4)
+Normal traffic (one third of the workload table): 273 requests a second, 6 of 8 targets missed (OP1, OP2, OP3, OP4, OP5, OP6)
+3x peak (the workload table): 310 requests a second, 8 of 8 targets missed (OP1, OP2, OP3, OP4, OP5, OP6, OP7, OP8)
 
 === Was anything lost or double-booked? ===
 [PASS] No request failed, even at the peak
@@ -76,13 +76,13 @@ Normal traffic (one third of the workload table): 273 requests a second, 7 of 8 
 [PASS] Every accepted reading is stored: 120,000 readings
 [PASS] Every hub equals the core database: 327,948 rows identical
 Memory after the test:
-  crlp-api-1 472.5MiB / 512MiB
-  crlp-core_db-1 497.5MiB / 1GiB
-  crlp-mongo-1 326.1MiB / 768MiB
-  crlp-pg_isb-1 102.7MiB / 384MiB
-  crlp-pg_khi-1 96.39MiB / 384MiB
-  crlp-pg_khi_standby-1 66.45MiB / 384MiB
-  crlp-pg_lhr-1 98.38MiB / 384MiB
-  crlp-worker-1 60.56MiB / 256MiB
+  crlp-api-1 406.4MiB / 1GiB
+  crlp-core_db-1 621.1MiB / 1GiB
+  crlp-mongo-1 357.1MiB / 768MiB
+  crlp-pg_isb-1 200.1MiB / 384MiB
+  crlp-pg_khi-1 208.2MiB / 384MiB
+  crlp-pg_khi_standby-1 73.77MiB / 384MiB
+  crlp-pg_lhr-1 209.7MiB / 384MiB
+  crlp-worker-1 178MiB / 256MiB
 
 5 checks passed, 0 failed.

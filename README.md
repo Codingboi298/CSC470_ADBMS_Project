@@ -54,7 +54,7 @@ Write `./crlp.sh` instead of `.\crlp` on macOS and Linux.
 
 ## Repeat our results
 
-`.\crlp test` runs every test below except the last two rows, in about 12 minutes. `.\crlp test 5` runs one part. Results go to `07_Evidence_Appendix/logs` and **replace the files there**. Pass and fail results stay the same; times differ from computer to computer.
+`.\crlp test` runs every test below except the last two rows, in about 12 minutes. `.\crlp test 5` runs one part. Results go to `07_Evidence_Appendix/logs` and **replace the files there**. Pass and fail results stay the same; times differ from computer to computer. Only `load` can fail on a slow or busy computer, because it asks for a speed.
 
 | Part | What it shows | Code |
 |---|---|---|

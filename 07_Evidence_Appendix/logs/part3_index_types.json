@@ -42,27 +42,27 @@
       "btree": {
         "build_s": 0.08,
         "mb": 3.3,
-        "lookup_ms": 0.297,
+        "lookup_ms": 0.335,
         "ranges": true
       },
       "hash": {
-        "build_s": 0.19,
+        "build_s": 0.18,
         "mb": 4.0,
-        "lookup_ms": 0.242,
+        "lookup_ms": 0.251,
         "ranges": false
       }
     },
     "truck": {
       "btree": {
-        "build_s": 0.18,
+        "build_s": 0.19,
         "mb": 2.2,
-        "lookup_ms": 0.496,
+        "lookup_ms": 0.511,
         "ranges": true
       },
       "hash": {
-        "build_s": 0.63,
+        "build_s": 0.72,
         "mb": 12.6,
-        "lookup_ms": 0.502,
+        "lookup_ms": 0.513,
         "ranges": false
       }
     }
@@ -71,29 +71,29 @@
     "5": {
       "full scan": {
         "pages": 1580,
-        "ms": 27.93
+        "ms": 47.24
       },
       "hash partition": {
         "pages": 1103,
-        "ms": 4.25
+        "ms": 4.41
       },
       "B+ tree": {
         "pages": 31,
-        "ms": 0.89
+        "ms": 1.04
       }
     },
     "2500": {
       "full scan": {
         "pages": 1580,
-        "ms": 52.72
+        "ms": 42.58
       },
       "hash partition": {
         "pages": 909,
-        "ms": 2.42
+        "ms": 2.52
       },
       "B+ tree": {
         "pages": 4,
-        "ms": 0.09
+        "ms": 0.16
       }
     }
   },

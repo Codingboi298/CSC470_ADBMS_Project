@@ -13,3 +13,6 @@ tools/
 __pycache__/
 .build/
 .env
+
+# Built from the last commit
+CRLP_Group9_Submission.zip

@@ -11,11 +11,11 @@ CRLP moves vaccines, medicine, dairy and fruit between Karachi, Lahore and Islam
 | Result | Measured |
 |---|---|
 | Warning before cargo leaves its safe range | 13 to 33 minutes ahead, in 800 of 800 simulated cooling failures, with 0 false warnings in 1,600 other trips |
-| Reading received to alert stored | median 82 ms |
-| Core database restored after a deletion by mistake | 4.4 s, nothing lost |
-| Karachi hub lost, standby takes over | 14.7 s, 0 of 260 confirmed writes lost |
+| Reading received to alert stored | median 76 ms |
+| Core database restored after a deletion by mistake | 12.3 s, nothing lost |
+| Karachi hub lost, standby takes over | 14.6 s, 0 of 261 confirmed writes lost |
 
-Every number comes from our own Docker runs on one laptop (4 processor cores for all containers). The output is saved in `07_Evidence_Appendix/logs`, under the file name given in each section. Running the tests again gives the same pass or fail results, but times change a little.
+Every number comes from our own Docker runs on one laptop (4 processor cores for all containers). The output is saved in `07_Evidence_Appendix/logs`, under the file name given in each section. Running the tests again gives the same pass or fail results, but times change. Only the load test can fail on a slower or busier computer (7.2).
 
 **Change since the proposal.** The proposal named SQL Server for the relational core. We use PostgreSQL 17 instead, so the whole system runs in containers on any computer and the core and the hubs share one SQL dialect. The case study, entities and operations are unchanged.
 
@@ -137,11 +137,11 @@ Strategy A is never an index; strategy B is an index. Each cell is the median ti
 
 | Query | Most expensive operators before | Before | A: no index | B: index | A and B |
 |---|---|---:|---:|---:|---:|
-| Q1 join: breached medicine from Karachi | full scan on shipments: 20 ms; hash join: 7 ms | 38.1 ms, 3,556 | partition by hub: 27.1 ms, 2,266 | 19.0 ms, 1,755 | 18.7 ms, 1,790 |
-| Q2 aggregation: monthly summary | hash join: 295 ms; sort: 244 ms | 555 ms, 9,126 | materialized view: 0.10 ms, 2 | 356 ms, 1,922 | 0.09 ms, 2 |
-| Q3 correlated subquery: worth more than average | full scan on shipments, 1,996 times: 16,611 ms; grouping, 1,996 times: 2,830 ms | 19,923 ms, 4,436,823 | average once per group: 62.0 ms, 4,534 | 20,210 ms, 4,417,276 | 48.1 ms, 5,192 |
-| Q4 top 20 busiest trucks | grouping: 57 ms; full scan on readings: 52 ms | 166 ms, 9,168 | group before joining: 78.0 ms, 9,191 | 108 ms, 727 | 49.8 ms, 750 |
-| Q5 range: one truck, 15 days | full scan on readings: 30 ms | 29.0 ms, 9,125 | plain time range: 31.4 ms, 9,125 | 3.8 ms, 2,412 | 0.39 ms, 343 |
+| Q1 join: breached medicine from Karachi | full scan on shipments: 19 ms; hash join: 8 ms | 37.9 ms, 3,556 | partition by hub: 24.7 ms, 3,148 | 26.2 ms, 1,755 | 21.9 ms, 2,672 |
+| Q2 aggregation: monthly summary | hash join: 384 ms; sort: 276 ms | 1,157 ms, 9,126 | materialized view: 0.16 ms, 2 | 435 ms, 1,922 | 0.16 ms, 2 |
+| Q3 correlated subquery: worth more than average | full scan on shipments, 1,996 times: 24,202 ms; grouping, 1,996 times: 4,174 ms | 25,632 ms, 4,436,823 | average once per group: 79.3 ms, 4,534 | 28,951 ms, 4,417,276 | 48.1 ms, 5,192 |
+| Q4 top 20 busiest trucks | grouping: 74 ms; full scan on readings: 62 ms | 189 ms, 9,168 | group before joining: 88.4 ms, 9,191 | 126 ms, 727 | 53.8 ms, 750 |
+| Q5 range: one truck, 15 days | full scan on readings: 35 ms | 30.4 ms, 9,125 | plain time range: 40.4 ms, 9,125 | 4.1 ms, 2,412 | 0.44 ms, 343 |
 
 - **Q3 gains most from a rewrite.** The original recalculates the same average 1,996 times. No index fixes that, so strategy B alone does not help.
 - **Q5 needs both.** The rewrite alone changes nothing, because there is no index to use. The index alone helps less, because a function around the time column hides it.
@@ -153,16 +153,16 @@ Strategy A is never an index; strategy B is an index. Each cell is the median ti
 
 **Q1.** *Heuristics:* the three conditions are pushed below the joins, so 441 of 110,000 shipments go on, and only the needed columns are kept. *Cost-based choices:* the smallest input, the filtered shipments, is joined first. Hash joins win because all 90,000 bills must be matched once and nothing is sorted. The access path is a full scan. With the partial index `ix_shipments_breached` it becomes an index scan.
 
-**Q5.** *As written,* the condition converts every time value to a date, so the planner cannot use an index on time and reads all 320,000 rows. It also guesses 18 rows instead of 340, because it has no statistics for the converted value. *Rewritten* as a plain range, the condition matches the index `(reefer_id, recorded_at_utc)`: the estimate is 339 rows, and the index already gives the rows in time order.
+**Q5.** *As written,* the condition converts every time value to a date, so the planner cannot use an index on time and reads all 320,000 rows. It also guesses 19 rows instead of 340, because it has no statistics for the converted value. *Rewritten* as a plain range, the condition matches the index `(reefer_id, recorded_at_utc)`: the estimate is 345 rows, and the index already gives the rows in time order.
 
 **Old against fresh statistics** (`part3_statistics.txt`). We collected statistics at the end of October, then loaded November and December.
 
 | Statistics | Estimated rows | Actual rows | Join chosen | Pages | Median time |
 |---|---:|---:|---|---:|---:|
-| old | 12 | 28,257 | nested loop | 93,896 | 106 ms |
-| fresh (after ANALYZE) | 28,456 | 28,257 | hash join | 11,365 | 88 ms |
+| old | 1 | 28,257 | nested loop | 93,896 | 130 ms |
+| fresh (after ANALYZE) | 28,280 | 28,257 | hash join | 11,365 | 91 ms |
 
-With old statistics the planner expected 12 rows and looked up each shipment separately, 28,257 times. The wrong plan touches 8 times as many pages. Here the times are close because all pages were already in memory. With pages on disk, the difference would show in time as well.
+With old statistics the planner expected 1 row and looked up each shipment separately, 28,257 times. The wrong plan touches 8 times as many pages. Here the times are close because all pages were already in memory. With pages on disk, the difference would show in time as well.
 
 ## 3.5 B+ tree against hash
 
@@ -177,13 +177,13 @@ Seven B+ tree indexes serve six access patterns: breaches per hub and cargo, rea
 
 | Equality lookup | B+ tree | Hash index |
 |---|---:|---:|
-| Tracking number (unique) | 0.30 ms, 3.3 MB | 0.23 ms, 4.0 MB |
-| Truck (many equal keys) | 0.51 ms, 2.2 MB | 0.45 ms, 12.6 MB |
+| Tracking number (unique) | 0.34 ms, 3.3 MB | 0.25 ms, 4.0 MB |
+| Truck (many equal keys) | 0.51 ms, 2.2 MB | 0.51 ms, 12.6 MB |
 
 | Find one truck's readings | Full scan | Hash partitioning, 8 parts | B+ tree |
 |---|---:|---:|---:|
-| Busy truck 5 | 28.6 ms, 1,580 pages | 3.7 ms, 1,103 pages | 0.84 ms, 31 pages |
-| Quiet truck 2500 | 27.5 ms, 1,580 pages | 2.5 ms, 909 pages | 0.07 ms, 4 pages |
+| Busy truck 5 | 47.2 ms, 1,580 pages | 4.4 ms, 1,103 pages | 1.0 ms, 31 pages |
+| Quiet truck 2500 | 42.6 ms, 1,580 pages | 2.5 ms, 909 pages | 0.16 ms, 4 pages |
 
 The hash index saves one page per lookup. It cannot do ranges or sorting, and with many equal keys it is larger. Hash partitions are uneven because of the busy trucks: the largest holds 1.78 times as many rows as the smallest. **We keep B+ trees**, because Q5 and the sync worker both need a truck and a time range.
 
@@ -193,10 +193,10 @@ Two wide indexes would make the hub report fast. We inserted 25,000 readings wit
 
 | | Insert time | Log written | Index size | Report time |
 |---|---:|---:|---:|---:|
-| Without | 77 ms | 5.0 MB | 6.0 MB | 16.38 ms |
-| With | 285 ms | 10.3 MB | 35.3 MB | 1.54 ms |
+| Without | 142 ms | 5.0 MB | 6.0 MB | 31.02 ms |
+| With | 373 ms | 10.3 MB | 35.3 MB | 1.14 ms |
 
-The indexes cost 8.3 µs for each inserted row and save 14.8 ms for each report. They pay off below 1,779 inserted rows per report. Our workload has 2,500 readings a second and 5 reports a minute, which is **30,000 rows per report**, so we reject them. The materialized view does the job: a refresh takes 348 ms and costs nothing on insert.
+The indexes cost 9.3 µs for each inserted row and save 29.9 ms for each report. They pay off below 3,225 inserted rows per report. Our workload has 2,500 readings a second and 5 reports a minute, which is **30,000 rows per report**, so we reject them. The materialized view does the job: a refresh takes 280 ms and costs nothing on insert.
 
 # Part 4: Transactions, concurrency, deadlocks and recovery
 
@@ -250,10 +250,10 @@ Two sessions run at the same time (`part4_concurrency.txt`).
 
 | Method | Commits per second | Aborted and repeated | Updates lost |
 |---|---:|---:|---:|
-| READ COMMITTED, no lock | 313 | 0 | 130 |
-| READ COMMITTED + FOR UPDATE | 290 | 0 | 0 |
-| REPEATABLE READ + retry | 248 | 205 | 0 |
-| SERIALIZABLE + retry | 257 | 208 | 0 |
+| READ COMMITTED, no lock | 285 | 0 | 121 |
+| READ COMMITTED + FOR UPDATE | 229 | 0 | 0 |
+| REPEATABLE READ + retry | 214 | 222 | 0 |
+| SERIALIZABLE + retry | 263 | 215 | 0 |
 
 We use READ COMMITTED with a row lock for bookings. It loses nothing and never repeats work. The stronger levels are also correct, but about a third of their attempts were aborted.
 
@@ -286,9 +286,9 @@ We also met a deadlock that no single server can see: two hubs waited for each o
 
 | | Target | Measured |
 |---|---|---|
-| Recovery time (RTO) | 2 minutes | 4.4 s |
+| Recovery time (RTO) | 2 minutes | 12.3 s |
 | Data lost (RPO) | 5 minutes | nothing for a mistake like this. If the whole computer is lost, up to the last archived log file, at most 5 minutes |
-| Full backup | none | 6.1 s |
+| Full backup | none | 9.8 s |
 
 # Part 5: Distributed design and query processing
 
@@ -320,11 +320,11 @@ We also met a deadlock that no single server can see: two hubs waited for each o
 
 | Time from a Karachi write until it is visible (100 writes) | Median | 95% |
 |---|---:|---:|
-| Lahore | 6.1 ms | 9.5 ms |
-| Islamabad | 6.1 ms | 11.3 ms |
-| Karachi standby | 5.6 ms | 8.9 ms |
+| Lahore | 5.7 ms | 9.1 ms |
+| Islamabad | 5.2 ms | 9.0 ms |
+| Karachi standby | 5.9 ms | 12.3 ms |
 
-A local commit takes 5.3 ms and a quorum commit 14.9 ms (medians). Reading one copy gave an old value in 18 of 300 reads; reading two copies gave 0. With one hub down, quorum writes continued. All nodes share one computer, so real cities would add their network delay (`part5_replication.txt`).
+A local commit takes 5.5 ms and a quorum commit 14.8 ms (medians). Reading one copy gave an old value in 9 of 300 reads; reading two copies gave 0. With one hub down, quorum writes continued. All nodes share one computer, so real cities would add their network delay (`part5_replication.txt`).
 
 ## 5.3 A query over three hubs
 
@@ -332,9 +332,9 @@ Lahore asks: *what are the bills of all shipments that used a Lahore dock in Oct
 
 | Strategy | Sent to Lahore or to the other hubs | Rows | Bytes | Measured here | With a 100 Mbps, 45 ms line |
 |---|---|---:|---:|---:|---:|
-| Ship whole | all bills of the other hubs | 55,627 | 4,484,763 | 236 ms | 640 ms |
-| Semijoin | Lahore's shipment numbers out, matching bills back | 935 | 12,005 | 59 ms | 150 ms |
-| Fragment and replicate | Lahore's bookings out, joined there, results back | 935 | 42,860 | 66 ms | 160 ms |
+| Ship whole | all bills of the other hubs | 55,627 | 4,484,763 | 269 ms | 673 ms |
+| Semijoin | Lahore's shipment numbers out, matching bills back | 935 | 12,005 | 64 ms | 155 ms |
+| Fragment and replicate | Lahore's bookings out, joined there, results back | 935 | 42,860 | 56 ms | 149 ms |
 
 The last column is the measured time plus steps × 45 ms plus bytes ÷ 100 Mbps. **We choose the semijoin.** It sends 374 times fewer bytes than shipping whole tables. All three gave the same 310 bills (`part5_joins.txt`). PostgreSQL's foreign data wrapper also pushed a whole filtered join to Karachi by itself.
 
@@ -344,7 +344,7 @@ We ran two-phase commit between Karachi and Lahore with `PREPARE TRANSACTION` (`
 
 | Case | Outcome |
 |---|---|
-| Both vote yes | both store the change (83 ms) |
+| Both vote yes | both store the change (86 ms) |
 | Lahore votes no | neither stores it |
 | Lahore loses power after voting yes | the prepared change survives and keeps its locks. Karachi already shows it and Lahore does not, until recovery reads the coordinator's log and commits |
 | The coordinator dies before deciding | both hubs are blocked. With no decision in its log, the restarted coordinator aborts both |
@@ -360,17 +360,17 @@ We ran two-phase commit between Karachi and Lahore with `PREPARE TRANSACTION` (`
 
 | Test | What kept working | What went wrong | Repair |
 |---|---|---|---|
-| Islamabad killed and the Karachi–Lahore link cut, local commits | both sides accepted their own writes | Lahore showed the old fee of 1,000 while Karachi had 2,000 | both directions equal 1.8 s after the link came back |
-| The same, with quorum commits | reads | the write waited, because only 1 of 3 copies could be reached | it completed by itself after 9.8 s; nothing was lost |
-| Karachi hub killed while staff were booking | 163 bookings, median 18 ms | Karachi's page said it could not be reached | nothing missing 2.2 s after it came back |
-| Network of one hub cut | 77 bookings, median 19 ms | that hub's copy was old | healed in 3.3 s |
+| Islamabad killed and the Karachi–Lahore link cut, local commits | both sides accepted their own writes | Lahore showed the old fee of 1,000 while Karachi had 2,000 | both directions equal 1.7 s after the link came back |
+| The same, with quorum commits | reads | the write waited, because only 1 of 3 copies could be reached | it completed by itself after 9.6 s; nothing was lost |
+| Karachi hub killed while staff were booking | 162 bookings, median 17 ms | Karachi's page said it could not be reached | nothing missing 2.1 s after it came back |
+| Network of one hub cut | 77 bookings, median 18 ms | that hub's copy was old | healed in 3.2 s |
 | Sync worker stopped | sensor intake and bookings | alerts waited | alert 0.6 s after the restart |
 
 This is the choice we made in 1.2. Hub copies stay available and may be old (AP, BASE), while bookings are decided in one place and refuse conflicts (CP). Without a partition we also prefer fast local answers over waiting for copies.
 
 ## 5.6 Failover
 
-We killed the Karachi node while it was taking writes. The failure was detected after 12.1 s, and the promoted standby accepted its first write after **14.7 s** (target 30 s). **0 of 260 confirmed writes were lost.** The copy is asynchronous, so a few writes could be lost in another run. `pg_rewind` then brought the old primary back in 9.2 s (`part5_failover.txt`, `drill_3_primary_lost.txt`).
+We killed the Karachi node while it was taking writes. The failure was detected after 12.0 s, and the promoted standby accepted its first write after **14.6 s** (target 30 s). **0 of 261 confirmed writes were lost.** The copy is asynchronous: in two of our other runs one confirmed write was lost. `pg_rewind` then brought the old primary back in 10.1 s (`part5_failover.txt`, `drill_3_primary_lost.txt`). In one of many runs the rewind failed, because the promoted standby had already deleted the log file from just before the failover. The hubs now keep 256 MB of old log, and the test forces this case every time.
 
 # Part 6: NoSQL and deployment
 
@@ -380,9 +380,9 @@ A packet with its measurements, position and device details is one document. **E
 
 | Query | Median without and with index | Documents read |
 |---|---|---|
-| Medicine breaches from Karachi (aggregation) | 30 ms → 16 ms | 50,000 → 9,035 |
-| Largest temperature rises of a truck (window) | 30 ms → 3 ms | 50,000 → 270 |
-| Doors opened within 25 km of Karachi (location) | 42 ms; impossible without a location index | 15,191 |
+| Medicine breaches from Karachi (aggregation) | 47 ms → 18 ms | 50,000 → 9,035 |
+| Largest temperature rises of a truck (window) | 35 ms → 6 ms | 50,000 → 270 |
+| Doors opened within 25 km of Karachi (location) | 50 ms; impossible without a location index | 15,191 |
 
 Both indexes help. The first query gains less, because it still has to fetch 18% of all documents.
 
@@ -408,7 +408,7 @@ Both indexes help. The first query gains less, because it still has to fetch 18%
 
 **We recommend managed databases:** Amazon RDS for PostgreSQL in the UAE region, MongoDB Atlas, and containers for our Python programs. A small company cannot watch standbys and backups day and night, and that is what the service sells. We keep our SQL, so moving back to our own servers stays possible. CockroachDB has no exclusion constraint for booking slots, so our most important rule would need new code.
 
-**Size and cost.** The load test shows the processor time that each part uses (7.2). At the 3x peak that adds up to about 3.4 cores for the API, 2.1 for the core, 1.5 for MongoDB and 0.8 for the worker. We plan to use about half of what we rent.
+**Size and cost.** The load test shows the processor time that each part uses (7.2). At the 3x peak that adds up to about 3.2 cores for the API, 2.1 for the core, 1.5 for MongoDB and 0.8 for the worker. We plan to use about half of what we rent.
 
 | Part | Normal month (730 h) | Cost | Extra for a 72 h peak | Cost |
 |---|---|---:|---|---:|
@@ -425,12 +425,12 @@ This is an estimate from list prices, not a quote. Atlas does not state the regi
 
 ## 7.1 One shipment through every system
 
-`part7_end_to_end.txt` follows one vaccine shipment through the API. The whole scenario took 11 s, checks included.
+`part7_end_to_end.txt` follows one vaccine shipment through the API. The whole scenario took 17 s, checks included.
 
 | Step | Where | Result |
 |---|---|---|
 | Staff book, reserve a dock and dispatch | API, core | one transaction each, risk score 60 |
-| The hubs learn about it | outbox, worker, Karachi, Lahore | confirmed by two hubs 0.1 s after the booking, at the slowest |
+| The hubs learn about it | outbox, worker, Karachi, Lahore | confirmed by two hubs 1.3 s after the booking, at the slowest |
 | The truck reports while its cooling fails | API, MongoDB | all 120 packets stored once |
 | The breach is found | worker, trigger | one critical alert, risk score 80; the core keeps 47 of the 120 readings |
 | Compliance officer acts, cargo is delivered | API, core | every change recorded with the user's name |
@@ -457,28 +457,32 @@ We tuned the rules on one set of simulated trips and measured them on another (`
 
 ### Load rises to the 3x peak
 
-We ran all eight operations together at four levels, 30 s each (`load.txt`). The load generator and every database share one laptop with 4 cores. Times include waiting in the queue.
+We ran all eight operations together at four levels, 30 s each. The load generator and every database share one laptop with 4 cores. Times include waiting in the queue.
 
-| Operation | Target | 1/10 of peak: 82 of 82 requests/s | Half a normal day: 137 of 137 requests/s | Normal day: 273 of 273 requests/s | 3x peak: 267 of 820 requests/s |
+| Operation | Target | 1/10 of peak: 82 of 82 requests/s | Half a normal day: 137 of 137 requests/s | Normal day: 273 of 273 requests/s | 3x peak: 306 of 820 requests/s |
 |---|---:|---:|---:|---:|---:|
-| OP1 reserve dock | 80 ms | 48 ms | 57 ms | **859 ms** | **60.0 s** |
-| OP2 dispatch | 100 ms | 62 ms | 55 ms | **860 ms** | **60.0 s** |
-| OP3 readings x25 | 50 ms | 20 ms | 24 ms | **572 ms** | **59.8 s** |
-| OP4 free docks | 30 ms | 24 ms | 30 ms | **807 ms** | **59.9 s** |
-| OP5 compliance record | 150 ms | 57 ms | 68 ms | **918 ms** | **60.0 s** |
-| OP6 breach alert | 200 ms | 101 ms | 103 ms | **240 ms** | **1.2 s** |
-| OP7 cross-hub list | 500 ms | 49 ms | 55 ms | **746 ms** | **59.8 s** |
-| OP8 dashboard | 3.0 s | 6 ms | 6 ms | 396 ms | **48.4 s** |
+| OP1 reserve dock | 80 ms | 34 ms | 39 ms | **337 ms** | **47.6 s** |
+| OP2 dispatch | 100 ms | 43 ms | 45 ms | **326 ms** | **47.4 s** |
+| OP3 readings x25 | 50 ms | 13 ms | 17 ms | **143 ms** | **47.4 s** |
+| OP4 free docks | 30 ms | 14 ms | **23 ms** | **301 ms** | **47.4 s** |
+| OP5 compliance record | 150 ms | 39 ms | 57 ms | **384 ms** | **48.6 s** |
+| OP6 breach alert | 200 ms | 100 ms | 101 ms | **225 ms** | **3.7 s** |
+| OP7 cross-hub list | 500 ms | 38 ms | 44 ms | 244 ms | **48.2 s** |
+| OP8 dashboard | 3.0 s | 6 ms | 5 ms | 50 ms | **38.4 s** |
 
-Bold means that the target is missed by the slowest 5%. **One laptop meets all eight targets up to half of a normal day.** On a normal day it still does all the work, but too slowly. At the 3x peak it does a third of the work and requests wait up to a minute. No request failed, no dock was booked twice, and all 120,000 accepted readings were stored.
+Each value is the time that 95% of requests stayed under, as the middle of 3 runs (`logs/load_runs`). Bold means that the target was missed in at least one run.
 
-**What breaks first: processor time.** The containers used 1.7 of 4 cores at half of a normal day, 3.1 on a normal day and 3.4 at the peak. The API uses the most (1.3 cores), then the core database (0.7). **Cheapest fix:** run more API containers on another computer, because they keep no data. In the plan of 6.2 the whole peak costs $86 more for 72 hours. We have not measured this on a larger computer. The test also helped us: giving the API three processes and checking for readings every 0.1 s removed the misses at the lower levels.
+**One laptop is fast enough for a tenth of the peak in 3 of 3 runs and for half of a normal day in 2 of 3** (missed at half: OP4 in 1 of 3 runs). **A normal day is at its limit:** it reached 271 to 273 of the 273 requests a second, but too slowly. At the 3x peak it does a third of the work and requests wait up to a minute. In every run no request failed, no dock was booked twice and every accepted reading was stored.
+
+**What breaks first: processor time.** The containers used 1.6 of 4 cores at half of a normal day, 2.8 on a normal day and 3.4 at the peak, while the laptop's other programs needed some too. The API uses the most (1.3 cores), then the core database (0.7). **Cheapest fix:** run more API containers on another computer, because they keep no data. In the plan of 6.2 the whole peak costs $86 more for 72 hours. We have not measured this on a larger computer.
+
+**What the test taught us.** In four earlier runs the API had only 512 MB of memory. The requests waiting at the peak filled it, the results were uneven, and two of the four runs fell below 90% of the normal rate. It now has 1 GB. A real service should also refuse requests early instead of letting them wait a minute; ours does not do that yet.
 
 ### A site fails during the peak
 
-**A hub fails.** Bookings go on, because the core decides them: staff made 163 bookings while Karachi was dead. Karachi's own pages return when its standby takes over, after 14.7 s. We lost 0 of 260 confirmed writes. In a worse case the last moments are missing at the hub, but the core still has every row.
+**A hub fails.** Bookings go on, because the core decides them: staff made 162 bookings while Karachi was dead. Karachi's own pages return when its standby takes over, after 14.6 s. We lost 0 of 261 confirmed writes. In two other runs one write was missing. The core still has every row.
 
-**The core fails.** This is our weakest point. Bookings stop, and staff see a clear message. Sensor packets are still accepted, hub copies can still be read, and breaches are found when the core returns (`services.txt`). Restoring a copy of the core from its backup took 8.1 s, plus the time to notice. If its disk is lost, up to 5 minutes of changes are gone. The first thing to buy is a standby for the core, which the plan in 6.2 includes.
+**The core fails.** This is our weakest point. Bookings stop, and staff see a clear message. Sensor packets are still accepted, hub copies can still be read, and breaches are found when the core returns (`services.txt`). Restoring a copy of the core from its backup took 9.7 s, plus the time to notice. If its disk is lost, up to 5 minutes of changes are gone. The first thing to buy is a standby for the core, which the plan in 6.2 includes.
 
 **MongoDB fails.** Here it is a single node without a backup. Raw packets could be lost, but the breaches are already in the core. The plan in 6.2 has three copies.
 
@@ -524,7 +528,7 @@ The price is fewer places to survive a disaster, and slower national reports.
 - An index that still has to fetch a fifth of the data helps little (6.1). In one earlier run it was even slower, so we measure more than once.
 - Synchronous replication in both directions can deadlock across servers, where no server sees it.
 - Saving a message in the same transaction as the change made crashes harmless. We killed the worker five times in one stream and lost nothing.
-- Repeat the failure tests. On one of many runs, a hub link stayed down for three minutes: PostgreSQL missed its own retry. The worker now watches the links and wakes them.
+- Repeat the failure tests. Three faults appeared only in some runs: a hub link that stayed down for three minutes, an API that refused staff for seconds after the core was back (now 0.8 s), and a rewind without its log file (5.6). Each is fixed and has a test or a watcher.
 - Our first forecast gave false warnings for dairy, whose range is narrow. Testing on fresh trips showed it, and checking three time windows fixed it.
 
 # AI and sources declaration

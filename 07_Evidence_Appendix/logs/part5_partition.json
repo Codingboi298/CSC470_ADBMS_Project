@@ -1,7 +1,7 @@
 {
-  "local_write_ms": 8.5,
-  "catch_up_s": 1.7,
+  "local_write_ms": 9.7,
+  "catch_up_s": 1.6,
   "both_s": 1.7,
-  "quorum_wait_s": 9.7,
-  "killed_hub_back_s": 1.5
+  "quorum_wait_s": 9.6,
+  "killed_hub_back_s": 1.3
 }
