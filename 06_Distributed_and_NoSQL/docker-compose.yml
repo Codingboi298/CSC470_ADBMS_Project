@@ -1,0 +1,69 @@
+# 3-node PostgreSQL distributed cluster + MongoDB telemetry store
+# Note: Portable local runner (run_part5_distributed.py & nosql_telemetry.py)
+# exposes the exact same ports (5431, 5432, 5433, 27017) without Docker.
+
+services:
+  pg_khi:
+    image: postgres:17-alpine
+    container_name: crlp_node1_khi
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: crlp_khi
+    ports:
+      - "5431:5432"
+    command: >
+      postgres -c wal_level=logical
+               -c max_wal_senders=10
+               -c max_replication_slots=10
+               -c max_prepared_transactions=20
+    volumes:
+      - pg_khi_data:/var/lib/postgresql/data
+
+  pg_lhr:
+    image: postgres:17-alpine
+    container_name: crlp_node2_lhr
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: crlp_lhr
+    ports:
+      - "5432:5432"
+    command: >
+      postgres -c wal_level=logical
+               -c max_wal_senders=10
+               -c max_replication_slots=10
+               -c max_prepared_transactions=20
+    volumes:
+      - pg_lhr_data:/var/lib/postgresql/data
+
+  pg_isb:
+    image: postgres:17-alpine
+    container_name: crlp_node3_isb
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: crlp_isb
+    ports:
+      - "5433:5432"
+    command: >
+      postgres -c wal_level=logical
+               -c max_wal_senders=10
+               -c max_replication_slots=10
+               -c max_prepared_transactions=20
+    volumes:
+      - pg_isb_data:/var/lib/postgresql/data
+
+  mongo_telemetry:
+    image: mongo:8.0
+    container_name: crlp_mongo_telemetry
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_telemetry_data:/data/db
+
+volumes:
+  pg_khi_data:
+  pg_lhr_data:
+  pg_isb_data:
+  mongo_telemetry_data:

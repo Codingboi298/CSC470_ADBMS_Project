@@ -1,0 +1,21 @@
+Changed database context to 'CRLP_DB'.
+Using Test Reefer_ID = 37
+=== SCENARIO A: Atomic Multi-Table Dispatch (COMMIT) ===
+PASS Scenario A: Committed Shipment_ID=110001 + DockReservation + Reefer + Manifest atomically.
+Tracking_Number                  Shipment_Status      Reefer_Health        Reservation_Status   Billing_Amount_PKR
+-------------------------------- -------------------- -------------------- -------------------- ------------------
+CRLP-P4-ACID-OK                  DISPATCHED           IN_TRANSIT           CONFIRMED                     275000.00
+=== SCENARIO B: SAVEPOINT + Partial Rollback + Corrected COMMIT ===
+Caught expected manifest constraint error 547: The INSERT statement conflicted with the CHECK constraint "CK_CargoManifests_Amount". The conflict occurred in database "CRLP_DB", table "dbo.Cargo_Manifests", column 'Billing_Amount_PKR'.
+Rolled back ONLY to savepoint sp_AfterDockReserve; dock reservation preserved.
+PASS Scenario B: Committed Shipment_ID=110002 with preserved DockReservation & corrected Manifest.
+Tracking_Number                  Reservation_Status   Customs_Code                   Billing_Amount_PKR
+-------------------------------- -------------------- ------------------------------ ------------------
+CRLP-P4-SAVEPOINT                CONFIRMED            PK-P4-SAVE-OK                           250000.00
+=== SCENARIO C: Constraint Violation Forces Full ROLLBACK ===
+Caught expected slot-time constraint error 547: The INSERT statement conflicted with the CHECK constraint "CK_DockRes_SlotTime". The conflict occurred in database "CRLP_DB", table "dbo.Dock_Reservations".
+PASS Scenario C: Executed full ROLLBACK TRANSACTION.
+RolledBack_Shipments_Remaining
+------------------------------
+                             0
+Part 4.1 ACID test cleanup complete.

@@ -1,0 +1,16 @@
+=== PART A: Triggering Real Deadlock (Opposite Lock Order on Hot Docks 1 & 2) ===
+Changed database context to 'CRLP_DB'.
+Session A: COMMITTED (Survivor).
+Changed database context to 'CRLP_DB'.
+Session B: DEADLOCK VICTIM -> Msg 1205: Transaction (Process ID 74) was deadlocked on lock resources with another process and has been chosen as the deadlock victim. Rerun the transaction.
+
+=== PART B: Latest xml_deadlock_report from system_health Ring Buffer ===
+Changed database context to 'CRLP_DB'.
+
+(0 rows affected)
+
+=== PART C: Prevention via Canonical Lock Ordering (Dock_ID 1 -> Dock_ID 2) ===
+Session 1 -> Changed database context to 'CRLP_DB'.
+Ordered Session: COMMITTED cleanly (0 deadlocks).
+Session 2 -> Changed database context to 'CRLP_DB'.
+Ordered Session: COMMITTED cleanly (0 deadlocks).

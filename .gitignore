@@ -1,0 +1,15 @@
+# Downloaded database binaries
+tools/
+
+# Live database files
+06_Distributed_and_NoSQL/pg_cluster_data/
+06_Distributed_and_NoSQL/mongo_data/
+
+# Generated from Seed 9 by 03_Data_Generator/generate_dataset.py
+03_Data_Generator/raw_data/
+
+# Local environment and build output
+.venv/
+__pycache__/
+.build/
+.env

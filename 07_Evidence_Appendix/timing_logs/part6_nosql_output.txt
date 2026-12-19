@@ -1,0 +1,28 @@
+=== PART 6.1: MONGODB DOCUMENT TELEMETRY STORE (50,000 SEED-9 DOCS) ===
+Loaded 50,000 documents in 3.10s (16,134 docs/sec).
+Created 4 MongoDB indexes (incl. 2dsphere) in 872.6 ms.
+
+=== CRUD OPERATIONS ===
+CREATE: Inserted telemetry_id=9999999 (_id=6b1e1733fd0de20242517ae0)
+READ:   {'telemetry_id': 9999999, 'metrics': {'temp_c': -18.2}, 'ingest_state': 'CLEAN'}
+UPDATE: matched=1, modified=1 -> {'telemetry_id': 9999999, 'metrics': {'temp_c': -13.5}, 'packet_seq_no': 100000, 'diagnostics': {'compressor': 'ALERT'}}
+DELETE: deleted_count=1, remaining=0
+
+=== QUERY 1 (AGGREGATION): Non-Duplicate Thermal Breaches by Hub & Category ===
+Q1 Elapsed: 49.74 ms | nReturned=12, keysExamined=0, docsExamined=50000, execMs=49, topStage=project
+  Hub=1 Cat=PHARMA       Breaches= 155 AvgTemp=11.75 MaxTemp=14.50
+  Hub=2 Cat=PHARMA       Breaches= 126 AvgTemp=11.83 MaxTemp=14.48
+  Hub=2 Cat=CITRUS_MANGO Breaches= 122 AvgTemp=13.99 MaxTemp=16.46
+  Hub=1 Cat=CITRUS_MANGO Breaches= 122 AvgTemp=14.16 MaxTemp=16.44
+  Hub=3 Cat=CITRUS_MANGO Breaches= 108 AvgTemp=14.08 MaxTemp=16.41
+  Hub=1 Cat=DAIRY_MEAT   Breaches= 108 AvgTemp=7.92 MaxTemp=10.37
+
+=== QUERY 2 (AGGREGATION): Messy Telemetry Breakdown & Top-5 Hot Reefers ===
+Q2 Elapsed: 71.51 ms | Ingest States: [{'_id': 'CLEAN', 'count': 46749}, {'_id': 'LATE', 'count': 1285}, {'_id': 'DUPLICATE', 'count': 989}, {'_id': 'OUT_OF_ORDER', 'count': 977}]
+Top-5 Hot Reefers in 50k slice: [{'_id': 22, 'unit_code': 'RF-1-0022', 'docs': 1503}, {'_id': 35, 'unit_code': 'RF-2-0035', 'docs': 1499}, {'_id': 1, 'unit_code': 'RF-1-0001', 'docs': 1494}, {'_id': 7, 'unit_code': 'RF-1-0007', 'docs': 1489}, {'_id': 15, 'unit_code': 'RF-3-0015', 'docs': 1483}]
+
+=== QUERY 3 (GEOSPATIAL 2dsphere): Door-Open Events within 25km of KHI-HUB ===
+Q3 Elapsed: 9.36 ms | Returned=10 sample docs | nReturned=10, keysExamined=700, docsExamined=761, execMs=6, topStage=LIMIT
+  Sample Geo Hit: {'telemetry_id': 9201, 'unit_code': 'RF-3-0024', 'metrics': {'temp_c': 6.7}}
+  Sample Geo Hit: {'telemetry_id': 47638, 'unit_code': 'RF-3-0024', 'metrics': {'temp_c': 6.55}}
+  Sample Geo Hit: {'telemetry_id': 18247, 'unit_code': 'RF-3-0024', 'metrics': {'temp_c': 3.62}}

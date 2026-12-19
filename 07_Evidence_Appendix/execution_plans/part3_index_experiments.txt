@@ -1,0 +1,227 @@
+Changed database context to 'CRLP_DB'.
+=== EXPERIMENT A1: Stale Statistics (Simulated ROWCOUNT=200, PAGECOUNT=5) ===
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 4 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 22 ms.
+Hub_ID      Cargo_Category       Telemetry_Events     Avg_Temp_C
+----------- -------------------- -------------------- ----------
+          1 CITRUS_MANGO                         8433       7.18
+          1 DAIRY_MEAT                           5760       2.14
+          1 PHARMA                               8481       5.21
+          1 VACCINE                              5583     -18.29
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 92, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Shipments'. Scan count 0, logical reads 91927, physical reads 194, page server reads 0, read-ahead reads 1423, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'ColdChain_Telemetry_Logs'. Scan count 1, logical reads 18728, physical reads 3, page server reads 0, read-ahead reads 18724, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Rows                 Executes             StmtText                                                                                                                                                                                                                                                                                                                                                               StmtId      NodeId      Parent      PhysicalOp                     LogicalOp                      Argument                                                                                                                                                                                                                                                                                        DefinedValues                                                                                                                                                                                    EstimateRows   EstimateIO     EstimateCPU    AvgRowSize  TotalSubtreeCost OutputList                                                  Warnings Type                                                             Parallel EstimateExecutions
+-------------------- -------------------- ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ----------- ----------- ----------- ------------------------------ ------------------------------ ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ -------------- -------------- -------------- ----------- ---------------- ----------------------------------------------------------- -------- ---------------------------------------------------------------- -------- ------------------
+                   4                    1 SELECT
+    t.Hub_ID,
+    s.Cargo_Category,
+    COUNT_BIG(*) AS Telemetry_Events,
+    CAST(AVG(t.Temp_C) AS DECIMAL(6,2)) AS Avg_Temp_C
+FROM dbo.ColdChain_Telemetry_Logs t
+INNER JOIN dbo.Shipments s
+    ON s.Shipment_ID = t.Shipment_ID
+WHERE t.Hub_ID = 1
+  AND t.Recorded_At_UTC >= '2026-11-01T00:00:00'
+GROUP BY t.Hub_ID, s.Cargo_Category
+OPTION (RECOMPILE)            1           1           0 NULL                           NULL                           NULL                                                                                                                                                                                                                                                                                            NULL                                                                                                                                                                                                        4.0           NULL           NULL        NULL        0.1098747 NULL                                                        NULL     SELECT                                                                  0               NULL
+                   0                    0   |--Compute Scalar(DEFINE:([Expr1004]=CONVERT(decimal(6,2),[Expr1003],0)))                                                                                                                                                                                                                                                                                                      1           2           1 Compute Scalar                 Compute Scalar                 DEFINE:([Expr1004]=CONVERT(decimal(6,2),[Expr1003],0))                                                                                                                                                                                                                                          [Expr1004]=CONVERT(decimal(6,2),[Expr1003],0)                                                                                                                                                               4.0            0.0      0.0000004          36        0.1098747 [t].[Hub_ID], [s].[Cargo_Category], [Expr1002], [Expr1004]  NULL     PLAN_ROW                                                                0                1.0
+                   0                    0        |--Compute Scalar(DEFINE:([Expr1003]=CASE WHEN [Expr1002]=(0) THEN NULL ELSE [Expr1011]/CONVERT_IMPLICIT(decimal(19,0),[Expr1002],0) END))                                                                                                                                                                                                                                1           3           2 Compute Scalar                 Compute Scalar                 DEFINE:([Expr1003]=CASE WHEN [Expr1002]=(0) THEN NULL ELSE [Expr1011]/CONVERT_IMPLICIT(decimal(19,0),[Expr1002],0) END)                                                                                                                                                                         [Expr1003]=CASE WHEN [Expr1002]=(0) THEN NULL ELSE [Expr1011]/CONVERT_IMPLICIT(decimal(19,0),[Expr1002],0) END                                                                                              4.0            0.0            0.0          48        0.1098743 [t].[Hub_ID], [s].[Cargo_Category], [Expr1002], [Expr1003]  NULL     PLAN_ROW                                                                0                1.0
+                   4                    1             |--Stream Aggregate(GROUP BY:([s].[Cargo_Category]) DEFINE:([Expr1002]=Count(*), [Expr1011]=SUM([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Temp_C] as [t].[Temp_C]), [t].[Hub_ID]=ANY([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Hub_ID] as [t].[Hub_ID])))                                                                                                        1           4           3 Stream Aggregate               Aggregate                      GROUP BY:([s].[Cargo_Category])                                                                                                                                                                                                                                                                 [Expr1002]=Count(*), [Expr1011]=SUM([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Temp_C] as [t].[Temp_C]), [t].[Hub_ID]=ANY([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Hub_ID] as [t].[Hub_ID])             4.0            0.0    1.937733E-5          48        0.1098743 [t].[Hub_ID], [s].[Cargo_Category], [Expr1002], [Expr1011]  NULL     PLAN_ROW                                                                0                1.0
+               28257                    1                  |--Sort(ORDER BY:([s].[Cargo_Category] ASC))                                                                                                                                                                                                                                                                                                                    1           5           4 Sort                           Sort                           ORDER BY:([s].[Cargo_Category] ASC)                                                                                                                                                                                                                                                             NULL                                                                                                                                                                                                  28.962217   1.1261261E-2   3.1943174E-4          28       0.10985492 [t].[Hub_ID], [t].[Temp_C], [s].[Cargo_Category]            NULL     PLAN_ROW                                                                0                1.0
+               28257                    1                       |--Nested Loops(Inner Join, OUTER REFERENCES:([t].[Shipment_ID], [Expr1010]) WITH UNORDERED PREFETCH)                                                                                                                                                                                                                                                      1           6           5 Nested Loops                   Inner Join                     OUTER REFERENCES:([t].[Shipment_ID], [Expr1010]) WITH UNORDERED PREFETCH                                                                                                                                                                                                                        NULL                                                                                                                                                                                                  28.962217            0.0   1.2142919E-4          28     9.8274231E-2 [t].[Hub_ID], [t].[Temp_C], [s].[Cargo_Category]            NULL     PLAN_ROW                                                                0                1.0
+               28257                    1                            |--Clustered Index Scan(OBJECT:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[PK_ColdChain_Telemetry_Logs] AS [t]), WHERE:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Hub_ID] as [t].[Hub_ID]=(1) AND [CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Recorded_At_UTC] as [t].[Recorded_At_UTC]>='2026-11-01 00:00:00.000'))                               1           8           6 Clustered Index Scan           Clustered Index Scan           OBJECT:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[PK_ColdChain_Telemetry_Logs] AS [t]), WHERE:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Hub_ID] as [t].[Hub_ID]=(1) AND [CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Recorded_At_UTC] as [t].[Recorded_At_UTC]>='2026-11-01 00:00:00.000')  [t].[Shipment_ID], [t].[Hub_ID], [t].[Temp_C]                                                                                                                                                         29.050045    6.087963E-3   3.7699999E-4          31     6.4649628E-3 [t].[Shipment_ID], [t].[Hub_ID], [t].[Temp_C]               NULL     PLAN_ROW                                                                0                1.0
+               28257                28257                            |--Clustered Index Seek(OBJECT:([CRLP_DB].[dbo].[Shipments].[PK_Shipments] AS [s]), SEEK:([s].[Shipment_ID]=[CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Shipment_ID] as [t].[Shipment_ID]) ORDERED FORWARD)                                                                                                                                           1           9           6 Clustered Index Seek           Clustered Index Seek           OBJECT:([CRLP_DB].[dbo].[Shipments].[PK_Shipments] AS [s]), SEEK:([s].[Shipment_ID]=[CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Shipment_ID] as [t].[Shipment_ID]) ORDERED FORWARD                                                                                                              [s].[Cargo_Category]                                                                                                                                                                                        1.0       0.003125      0.0001581          19     9.1511838E-2 [s].[Cargo_Category]                                        NULL     PLAN_ROW                                                                0          29.050045
+
+ SQL Server Execution Times:
+   CPU time = 610 ms,  elapsed time = 890 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+=== EXPERIMENT A2: Updated Statistics (FULLSCAN on 320,000 rows) ===
+DBCC UPDATEUSAGE: Usage counts updated for table 'ColdChain_Telemetry_Logs' (index 'PK_ColdChain_Telemetry_Logs', partition 1):
+        DATA pages (In-row Data): changed from (5) to (18679) pages.
+        ROWS count: changed from (200) to (320000) rows.
+DBCC execution completed. If DBCC printed error messages, contact your system administrator.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 1 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 10 ms.
+Hub_ID      Cargo_Category       Telemetry_Events     Avg_Temp_C
+----------- -------------------- -------------------- ----------
+          1 VACCINE                              5583     -18.29
+          1 DAIRY_MEAT                           5760       2.14
+          1 PHARMA                               8481       5.21
+          1 CITRUS_MANGO                         8433       7.18
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Workfile'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Shipments'. Scan count 1, logical reads 969, physical reads 3, page server reads 0, read-ahead reads 965, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'ColdChain_Telemetry_Logs'. Scan count 1, logical reads 18728, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Rows                 Executes             StmtText                                                                                                                                                                                                                                                                                                                                                                                                                            StmtId      NodeId      Parent      PhysicalOp                     LogicalOp                      Argument                                                                                                                                                                                                                                                                                        DefinedValues                                                                                                                                                                                    EstimateRows   EstimateIO     EstimateCPU    AvgRowSize  TotalSubtreeCost OutputList                                                  Warnings Type                                                             Parallel EstimateExecutions
+-------------------- -------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ----------- ----------- ----------- ------------------------------ ------------------------------ ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ -------------- -------------- -------------- ----------- ---------------- ----------------------------------------------------------- -------- ---------------------------------------------------------------- -------- ------------------
+                   4                    1 SELECT
+    t.Hub_ID,
+    s.Cargo_Category,
+    COUNT_BIG(*) AS Telemetry_Events,
+    CAST(AVG(t.Temp_C) AS DECIMAL(6,2)) AS Avg_Temp_C
+FROM dbo.ColdChain_Telemetry_Logs t
+INNER JOIN dbo.Shipments s
+    ON s.Shipment_ID = t.Shipment_ID
+WHERE t.Hub_ID = 1
+  AND t.Recorded_At_UTC >= '2026-11-01T00:00:00'
+GROUP BY t.Hub_ID, s.Cargo_Category
+OPTION (RECOMPILE)                                                                         1           1           0 NULL                           NULL                           NULL                                                                                                                                                                                                                                                                                            NULL                                                                                                                                                                                                        4.0           NULL           NULL        NULL        17.445194 NULL                                                        NULL     SELECT                                                                  0               NULL
+                   0                    0   |--Compute Scalar(DEFINE:([Expr1004]=CONVERT(decimal(6,2),[Expr1003],0)))                                                                                                                                                                                                                                                                                                                                                                   1           2           1 Compute Scalar                 Compute Scalar                 DEFINE:([Expr1004]=CONVERT(decimal(6,2),[Expr1003],0))                                                                                                                                                                                                                                          [Expr1004]=CONVERT(decimal(6,2),[Expr1003],0)                                                                                                                                                               4.0            0.0      0.0000004          36        17.445194 [t].[Hub_ID], [s].[Cargo_Category], [Expr1002], [Expr1004]  NULL     PLAN_ROW                                                                0                1.0
+                   0                    0        |--Compute Scalar(DEFINE:([Expr1003]=CASE WHEN [Expr1002]=(0) THEN NULL ELSE [Expr1010]/CONVERT_IMPLICIT(decimal(19,0),[Expr1002],0) END))                                                                                                                                                                                                                                                                                             1           3           2 Compute Scalar                 Compute Scalar                 DEFINE:([Expr1003]=CASE WHEN [Expr1002]=(0) THEN NULL ELSE [Expr1010]/CONVERT_IMPLICIT(decimal(19,0),[Expr1002],0) END)                                                                                                                                                                         [Expr1003]=CASE WHEN [Expr1002]=(0) THEN NULL ELSE [Expr1010]/CONVERT_IMPLICIT(decimal(19,0),[Expr1002],0) END                                                                                              4.0            0.0            0.0          48        17.445194 [t].[Hub_ID], [s].[Cargo_Category], [Expr1002], [Expr1003]  NULL     PLAN_ROW                                                                0                1.0
+                   4                    1             |--Hash Match(Aggregate, HASH:([s].[Cargo_Category]), RESIDUAL:([CRLP_DB].[dbo].[Shipments].[Cargo_Category] as [s].[Cargo_Category] = [CRLP_DB].[dbo].[Shipments].[Cargo_Category] as [s].[Cargo_Category]) DEFINE:([Expr1002]=COUNT(*), [Expr1010]=SUM([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Temp_C] as [t].[Temp_C]), [t].[Hub_ID]=ANY([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Hub_ID] as [t].[Hub_ID])))            1           4           3 Hash Match                     Aggregate                      HASH:([s].[Cargo_Category]), RESIDUAL:([CRLP_DB].[dbo].[Shipments].[Cargo_Category] as [s].[Cargo_Category] = [CRLP_DB].[dbo].[Shipments].[Cargo_Category] as [s].[Cargo_Category])                                                                                                             [Expr1002]=COUNT(*), [Expr1010]=SUM([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Temp_C] as [t].[Temp_C]), [t].[Hub_ID]=ANY([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Hub_ID] as [t].[Hub_ID])             4.0            0.0     0.32733503          48        17.445194 [t].[Hub_ID], [s].[Cargo_Category], [Expr1002], [Expr1010]  NULL     PLAN_ROW                                                                0                1.0
+               28257                    1                  |--Hash Match(Inner Join, HASH:([t].[Shipment_ID])=([s].[Shipment_ID]), RESIDUAL:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Shipment_ID] as [t].[Shipment_ID]=[CRLP_DB].[dbo].[Shipments].[Shipment_ID] as [s].[Shipment_ID]))                                                                                                                                                                                             1           5           4 Hash Match                     Inner Join                     HASH:([t].[Shipment_ID])=([s].[Shipment_ID]), RESIDUAL:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Shipment_ID] as [t].[Shipment_ID]=[CRLP_DB].[dbo].[Shipments].[Shipment_ID] as [s].[Shipment_ID])                                                                                           NULL                                                                                                                                                                                                  46339.547            0.0      1.8092849          28        17.117859 [t].[Hub_ID], [t].[Temp_C], [s].[Cargo_Category]            NULL     PLAN_ROW                                                                0                1.0
+               28257                    1                       |--Clustered Index Scan(OBJECT:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[PK_ColdChain_Telemetry_Logs] AS [t]), WHERE:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Hub_ID] as [t].[Hub_ID]=(1) AND [CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Recorded_At_UTC] as [t].[Recorded_At_UTC]>='2026-11-01 00:00:00.000'))                                                                                                 1           6           5 Clustered Index Scan           Clustered Index Scan           OBJECT:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[PK_ColdChain_Telemetry_Logs] AS [t]), WHERE:([CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Hub_ID] as [t].[Hub_ID]=(1) AND [CRLP_DB].[dbo].[ColdChain_Telemetry_Logs].[Recorded_At_UTC] as [t].[Recorded_At_UTC]>='2026-11-01 00:00:00.000')  [t].[Shipment_ID], [t].[Hub_ID], [t].[Temp_C]                                                                                                                                                         46480.074       13.83868       0.352157          31        14.190838 [t].[Shipment_ID], [t].[Hub_ID], [t].[Temp_C]               NULL     PLAN_ROW                                                                0                1.0
+              110000                    1                       |--Index Scan(OBJECT:([CRLP_DB].[dbo].[Shipments].[IX_Shipments_Origin_Cat_Val] AS [s]))                                                                                                                                                                                                                                                                                                                                1           7           5 Index Scan                     Index Scan                     OBJECT:([CRLP_DB].[dbo].[Shipments].[IX_Shipments_Origin_Cat_Val] AS [s])                                                                                                                                                                                                                       [s].[Shipment_ID], [s].[Cargo_Category]                                                                                                                                                                110000.0     0.71497685       0.121157          27       0.83613384 [s].[Shipment_ID], [s].[Cargo_Category]                     NULL     PLAN_ROW                                                                0                1.0
+
+ SQL Server Execution Times:
+   CPU time = 204 ms,  elapsed time = 210 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+=== EXPERIMENT B1: Measured B+ Tree Depth, Pages & Record Size ===
+Table_Name                                                                                                                       Index_Name                                                                                                                       Index_Type                                                   BTree_Height Level_0_Is_Leaf page_count           record_count         Avg_Record_Bytes
+-------------------------------------------------------------------------------------------------------------------------------- -------------------------------------------------------------------------------------------------------------------------------- ------------------------------------------------------------ ------------ --------------- -------------------- -------------------- ----------------
+ColdChain_Telemetry_Logs                                                                                                         IX_Telemetry_Date_Reefer                                                                                                         NONCLUSTERED                                                            3               2                    1                    5            26.00
+ColdChain_Telemetry_Logs                                                                                                         IX_Telemetry_Date_Reefer                                                                                                         NONCLUSTERED                                                            3               1                    5                 1227            26.00
+ColdChain_Telemetry_Logs                                                                                                         IX_Telemetry_Date_Reefer                                                                                                         NONCLUSTERED                                                            3               0                 1227               320000            29.00
+ColdChain_Telemetry_Logs                                                                                                         IX_Telemetry_Reefer_Date_Cover                                                                                                   NONCLUSTERED                                                            3               2                    1                    8            26.00
+ColdChain_Telemetry_Logs                                                                                                         IX_Telemetry_Reefer_Date_Cover                                                                                                   NONCLUSTERED                                                            3               1                    8                 2026            26.00
+ColdChain_Telemetry_Logs                                                                                                         IX_Telemetry_Reefer_Date_Cover                                                                                                   NONCLUSTERED                                                            3               0                 2026               320000            49.00
+ColdChain_Telemetry_Logs                                                                                                         PK_ColdChain_Telemetry_Logs                                                                                                      CLUSTERED                                                               3               2                    1                   47            15.00
+ColdChain_Telemetry_Logs                                                                                                         PK_ColdChain_Telemetry_Logs                                                                                                      CLUSTERED                                                               3               1                   47                18679            15.00
+ColdChain_Telemetry_Logs                                                                                                         PK_ColdChain_Telemetry_Logs                                                                                                      CLUSTERED                                                               3               0                18679               320000           237.63
+Table_Name                                                                                                                       Index_Name                                                                                                                       Index_Type                                                   BTree_Height Level_0_Is_Leaf page_count           record_count         Avg_Record_Bytes
+-------------------------------------------------------------------------------------------------------------------------------- -------------------------------------------------------------------------------------------------------------------------------- ------------------------------------------------------------ ------------ --------------- -------------------- -------------------- ----------------
+Shipments                                                                                                                        IX_Shipments_Origin_Cat_Status                                                                                                   NONCLUSTERED                                                            3               2                    1                    7            43.14
+Shipments                                                                                                                        IX_Shipments_Origin_Cat_Status                                                                                                   NONCLUSTERED                                                            3               1                    7                 1087            42.60
+Shipments                                                                                                                        IX_Shipments_Origin_Cat_Status                                                                                                   NONCLUSTERED                                                            3               0                 1087               110000            77.50
+Shipments                                                                                                                        PK_Shipments                                                                                                                     CLUSTERED                                                               3               2                    1                    7            15.00
+Shipments                                                                                                                        PK_Shipments                                                                                                                     CLUSTERED                                                               3               1                    7                 1960            15.00
+Shipments                                                                                                                        PK_Shipments                                                                                                                     CLUSTERED                                                               3               0                 1960               110000           141.50
+Shipments                                                                                                                        UQ_Shipments_Tracking                                                                                                            NONCLUSTERED                                                            3               2                    1                    2            25.00
+Shipments                                                                                                                        UQ_Shipments_Tracking                                                                                                            NONCLUSTERED                                                            3               1                    2                  435            25.00
+Shipments                                                                                                                        UQ_Shipments_Tracking                                                                                                            NONCLUSTERED                                                            3               0                  435               110000            30.00
+=== EXPERIMENT B2: Create 8-Bucket Hash-Partitioned Telemetry Table ===
+Partition scheme 'ps_ReeferHash8' has been created successfully. 'PRIMARY' is marked as the next used filegroup in partition scheme 'ps_ReeferHash8'.
+Partition_No Hash_Bucket Row_Count  
+------------ ----------- -----------
+           1           0       38065
+           2           1       42616
+           3           2       42252
+           4           3       42389
+           5           4       38784
+           6           5       38549
+           7           6       38659
+           8           7       38686
+=== EXPERIMENT B3: Equality Lookup Comparison (Hot Reefer 5 & Cold Reefer 2500) ===
+SQL Server parse and compile time: 
+   CPU time = 297 ms, elapsed time = 316 ms.
+-- Hot Key (Reefer_ID = 5): Full Clustered Table Scan --
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+Cnt                  Avg_Temp
+-------------------- --------
+                3709      .67
+Table 'ColdChain_Telemetry_Logs'. Scan count 1, logical reads 18728, physical reads 181, page server reads 0, read-ahead reads 18227, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 125 ms,  elapsed time = 273 ms.
+-- Hot Key (Reefer_ID = 5): B+ Tree Covering Index Seek --
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+Cnt                  Avg_Temp
+-------------------- --------
+                3709      .67
+Table 'ColdChain_Telemetry_Logs'. Scan count 1, logical reads 28, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 1 ms.
+-- Hot Key (Reefer_ID = 5): 8-Bucket Hash Partition Elimination (Bucket = 5) --
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+Cnt                  Avg_Temp
+-------------------- --------
+                3709      .67
+Table 'ColdChain_Telemetry_HashPart'. Scan count 1, logical reads 242, physical reads 0, page server reads 0, read-ahead reads 154, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 6 ms.
+-- Cold Key (Reefer_ID = 2500): B+ Tree Covering Index Seek --
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+Cnt                  Avg_Temp
+-------------------- --------
+                  50    -1.80
+Table 'ColdChain_Telemetry_Logs'. Scan count 1, logical reads 3, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+-- Cold Key (Reefer_ID = 2500): 8-Bucket Hash Partition Elimination (Bucket = 4) --
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+Cnt                  Avg_Temp
+-------------------- --------
+                  50    -1.80
+Table 'ColdChain_Telemetry_HashPart'. Scan count 1, logical reads 243, physical reads 0, page server reads 0, read-ahead reads 240, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 16 ms,  elapsed time = 6 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+=== EXPERIMENT C: Rejected Wide Telemetry Index (Write Cost vs. Read Gain) ===
+Bench_Table                                                                                                                      Base_Data_KB         Extra_Index_KB       Total_KB            
+-------------------------------------------------------------------------------------------------------------------------------- -------------------- -------------------- --------------------
+Telemetry_Bench_NoIdx                                                                                                                            3264                    0                 3264
+Telemetry_Bench_WideIdx                                                                                                                          3264                 4528                 7792
+Table 'Telemetry_Bench_NoIdx'. Scan count 0, logical reads 82262, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'ColdChain_Telemetry_Logs'. Scan count 1, logical reads 1467, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Write 25,000 rows WITHOUT wide indexes (NoIdx): 212 ms
+Table 'Telemetry_Bench_WideIdx'. Scan count 0, logical reads 244981, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 2, logical reads 51670, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'ColdChain_Telemetry_Logs'. Scan count 1, logical reads 1467, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Write 25,000 rows WITH wide indexes (WideIdx):   631 ms
+-- Analytical Read WITHOUT wide index --
+Hub_ID      DoorOpen_Breaches Avg_Temp
+----------- ----------------- --------
+          1               719     9.53
+Table 'Telemetry_Bench_NoIdx'. Scan count 1, logical reads 303, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+-- Analytical Read WITH wide index --
+Hub_ID      DoorOpen_Breaches Avg_Temp
+----------- ----------------- --------
+          1               719     9.53
+Table 'Telemetry_Bench_WideIdx'. Scan count 1, logical reads 10, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.

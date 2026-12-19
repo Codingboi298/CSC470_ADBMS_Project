@@ -1,0 +1,68 @@
+=== DEMO 1: DIRTY READ ===
+Changed database context to 'CRLP_DB'.
+Mode                        Freight_Fee_PKR
+--------------------------- ---------------
+READ_UNCOMMITTED_DIRTY_READ       999999.00
+Changed database context to 'CRLP_DB'.
+Writer rolled back uncommitted 999999.00.
+Changed database context to 'CRLP_DB'.
+Mode                     Freight_Fee_PKR
+------------------------ ---------------
+READ_COMMITTED_PREVENTED       200000.00
+Changed database context to 'CRLP_DB'.
+Writer rolled back uncommitted 999999.00.
+
+=== DEMO 2: NON-REPEATABLE READ ===
+Changed database context to 'CRLP_DB'.
+Step      Freight_Fee_PKR
+--------- ---------------
+RC_Read_1       200000.00
+Step      Freight_Fee_PKR
+--------- ---------------
+RC_Read_2       225000.00
+Changed database context to 'CRLP_DB'.
+Updater committed +25000.00.
+Changed database context to 'CRLP_DB'.
+Step      Freight_Fee_PKR
+--------- ---------------
+RR_Read_1       225000.00
+Step      Freight_Fee_PKR
+--------- ---------------
+RR_Read_2       225000.00
+Changed database context to 'CRLP_DB'.
+Updater committed +25000.00.
+
+=== DEMO 3: PHANTOM READ ===
+Changed database context to 'CRLP_DB'.
+Step              Cnt        
+----------------- -----------
+RR_Phantom_Read_1           0
+Step              Cnt        
+----------------- -----------
+RR_Phantom_Read_2           1
+Changed database context to 'CRLP_DB'.
+Inserter committed CRLP-P4-PHANTOM-1.
+Changed database context to 'CRLP_DB'.
+Step               Cnt        
+------------------ -----------
+SER_Phantom_Read_1           0
+Step               Cnt        
+------------------ -----------
+SER_Phantom_Read_2           0
+Changed database context to 'CRLP_DB'.
+Inserter committed CRLP-P4-PHANTOM-1.
+
+=== DEMO 4: LOST UPDATE ===
+Changed database context to 'CRLP_DB'.
+Result                                             Freight_Fee_PKR
+-------------------------------------------------- ---------------
+LOST_UPDATE_FINAL (Expected 220000, Actual 210000)       210000.00
+Changed database context to 'CRLP_DB'.
+Result                                    Freight_Fee_PKR
+----------------------------------------- ---------------
+UPDLOCK_PREVENTED_FINAL (Expected 220000)       220000.00
+
+=== DEMO 5: 4-SESSION HOT-ENTITY CONTENTION BENCHMARK (100 Attempts per Mode) ===
+READ COMMITTED + UPDLOCK   | Elapsed= 1357.7 ms | Committed=100/100 | Deadlock_Aborts= 0 | Throughput= 73.65 tx/s
+REPEATABLE READ            | Elapsed=13077.4 ms | Committed= 65/100 | Deadlock_Aborts=35 | Throughput=  4.97 tx/s
+SERIALIZABLE               | Elapsed=   6019 ms | Committed= 70/100 | Deadlock_Aborts=30 | Throughput= 11.63 tx/s
