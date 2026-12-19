@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$root = 'D:\CSC470_ADBMS_Project'
+$root = Split-Path -Parent $PSScriptRoot
 $raw = "$root\03_Data_Generator\raw_data"
 $logFile = "$root\07_Evidence_Appendix\timing_logs\part3_dataset_load_log.txt"
 

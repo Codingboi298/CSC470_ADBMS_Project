@@ -9,7 +9,7 @@ import subprocess
 import time
 from pymongo import ASCENDING, DESCENDING, GEOSPHERE, MongoClient
 
-ROOT = r"D:\CSC470_ADBMS_Project"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MONGO_TOOLS = os.path.join(ROOT, "tools", "mongodb")
 MONGO_DATA = os.path.join(ROOT, "06_Distributed_and_NoSQL", "mongo_data")
 JSONL_PATH = os.path.join(ROOT, "03_Data_Generator", "raw_data", "telemetry_nosql.jsonl")

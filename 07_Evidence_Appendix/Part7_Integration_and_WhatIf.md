@@ -13,7 +13,7 @@ We executed a live 3-system workflow spanning **SQL Server**, **Distributed Post
 |---|---|---|---|
 | **1** | SQL Server (`CRLP_DB`) | Book vaccine shipment `CRLP-E2E-9001` (`4.8M PKR`), lock `Dock_ID = 1` via `sp_Reserve_Dock_Slot`, and dispatch `Reefer_ID = 37` + manifest via `sp_Dispatch_Shipment_And_Manifest`. | **`1,063.2 ms`** — `Shipment_ID=110011`, `Reservation_ID=104054`, `Manifest_ID=90004`, `Initial_Risk_Score=60`. |
 | **2** | PostgreSQL (`KHI:5431 -> LHR:5432`) | Insert dispatched shipment `999990` into `shipments_khi` at `KHI-HUB` and poll `LHR-HUB` logical replica. | **`23.95 ms`** replication visibility on `LHR`. |
-| **3** | MongoDB (`27017`) + Sync Worker -> SQL Server | Ingest 3 IoT docs (1 clean `-18.5 C`, 1 duplicate `-18.5 C`, 1 late breach `-9.2 C` + door open). Worker filters out duplicate, isolates `1` breach, inserts into `ColdChain_Telemetry_Logs`, firing `trg_Telemetry_Breach_Audit`. | **`485.4 ms`** sync + trigger escalation (`<1%` cross-system traffic). |
+| **3** | MongoDB (`27017`) + Sync Worker -> SQL Server | Ingest 3 IoT docs (1 clean `-18.5 C`, 1 duplicate `-18.5 C`, 1 late breach `-9.2 C` + door open). Worker filters out duplicate, isolates `1` breach, inserts into `ColdChain_Telemetry_Logs`, firing `trg_Telemetry_Breach_Audit`. | **`485.4 ms`** sync + trigger escalation (1 of 3 readings pushed). |
 | **4** | SQL Server Compliance & OLAP | Query escalated shipment, `vw_HighValue_AtRisk_Shipments`, and `vw_Mat_Hub_Monthly_Telemetry WITH (NOEXPAND)`. | **`169.0 ms`** — `Shipment_Status='BREACHED'`, `Breach_Count=1`, `Escalated_Risk_Score=80`, `Severity='CRITICAL'`, `Found_In_HighValue_AtRisk_View=1`, MatView live (`320,001` total rows during test). |
 
 ---
@@ -54,7 +54,7 @@ We executed a live 3-system workflow spanning **SQL Server**, **Distributed Post
 ## 7.3 Five Assumptions (with Evidence / Risk) & Lessons Learned
 
 ### Five Explicit Assumptions
-1. **3-System Polyglot Sync Bound:** Syncing only verified thermal breaches from MongoDB to SQL Server keeps cross-system write traffic `< 1%` of sensor volume (**Evidence:** `7,871` alerts vs `320,000` telemetry rows = `2.46%` total, `< 1%` critical; **Risk:** if sensor calibration drifts, false breaches spike SQL trigger load).
+1. **3-System Polyglot Sync Bound:** Syncing only verified thermal breaches from MongoDB to SQL Server keeps cross-system write traffic to about `2.5%` of sensor volume (**Evidence:** `7,871` alerts vs `320,000` telemetry rows = `2.46%` total, `2.34%` critical; **Risk:** if sensor calibration drifts, false breaches spike SQL trigger load).
 2. **Idempotent Edge Keys:** `(Reefer_ID, Recorded_At_UTC, Packet_Seq_No)` uniquely identifies sensor events (**Evidence:** `6,302` duplicates & `6,485` out-of-order packets absorbed cleanly; **Risk:** clock drift on truck gateways can break sequence ordering).
 3. **45 ms Inter-City WAN RTT:** Simulated WAN overhead between Karachi, Lahore, and Islamabad stays near `35–60 ms` (**Evidence:** localhost `postgres_fdw` `40.83 ms` + 1 WAN RTT ≈ `85 ms`; **Risk:** fiber cuts degrade 2PC latency linearly).
 4. **Hot-Key Skew Concentration:** Top 1% hot reefers/docks continue receiving ~40% of workload (**Evidence:** Seed-9 `40.00%` skew; **Risk:** uniform hash sharding (`Reefer_ID % 8`) leaves buckets 10% imbalanced, so composite B+ Trees are mandatory).
@@ -75,9 +75,9 @@ We executed a live 3-system workflow spanning **SQL Server**, **Distributed Post
 sqlcmd -S .\SQLEXPRESS -E -C -I -Q "USE CRLP_DB; SELECT COUNT(*) AS Shipments FROM dbo.Shipments; SELECT COUNT(*) AS Telemetry FROM dbo.ColdChain_Telemetry_Logs;"
 
 # 2. Re-run Part 4 ACID & Backup/Restore demo
-sqlcmd -S .\SQLEXPRESS -E -C -I -b -i D:\CSC470_ADBMS_Project\05_Transactions_and_Recovery\acid_savepoints.sql
-sqlcmd -S .\SQLEXPRESS -E -C -I -b -i D:\CSC470_ADBMS_Project\05_Transactions_and_Recovery\backup_restore.sql
+sqlcmd -S .\SQLEXPRESS -E -C -I -b -i .\05_Transactions_and_Recovery\acid_savepoints.sql
+sqlcmd -S .\SQLEXPRESS -E -C -I -b -i .\05_Transactions_and_Recovery\backup_restore.sql
 
 # 3. Re-run full 3-system End-to-End Integration
-C:\Users\Neon_\AppData\Local\Python\bin\python.exe D:\CSC470_ADBMS_Project\06_Distributed_and_NoSQL\run_part7_end_to_end.py
+python .\06_Distributed_and_NoSQL\run_part7_end_to_end.py
 ```

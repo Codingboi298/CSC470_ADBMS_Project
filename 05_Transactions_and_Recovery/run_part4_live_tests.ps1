@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$root = 'D:\CSC470_ADBMS_Project'
+$root = Split-Path -Parent $PSScriptRoot
 $part4 = "$root\05_Transactions_and_Recovery"
 $logsDir = "$root\07_Evidence_Appendix\timing_logs"
 $utf8 = New-Object System.Text.UTF8Encoding($false)

@@ -65,7 +65,7 @@ flowchart TB
 
     subgraph NoSQL["Polyglot NoSQL and Sync Layer"]
         Mongo["MongoDB Document Store (ColdChain_Telemetry JSON)"]
-        Sync["Python Async Breach-Alert Worker (Less than 1% Traffic)"]
+        Sync["Python Async Breach-Alert Worker (Verified Breaches Only)"]
         Mongo --> Sync
     end
 

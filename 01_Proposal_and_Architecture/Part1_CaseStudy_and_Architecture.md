@@ -70,7 +70,7 @@ To select the distributed database layer for CRLP, we evaluated three candidates
 | 5. Operational Effort (Local Cluster) | 10% | **5/5** — Lightweight Docker footprint (~300 MB/node); familiar SQL tooling | **3/5** — Heavy RAM/CPU overhead (~1.5+ GB/node) for 3 local nodes | **3/5** — JVM heap tuning and `nodetool` complexity on 8 GB RAM |
 | 6. Cost Efficiency | 10% | **5/5** — 100% open-source, zero licensing cost | **4/5** — Free core, enterprise features gated | **5/5** — Open-source, though higher node count needed for quorum |
 | 7. Fit to Mixed OLTP + Analytical Workload | 10% | **5/5** — Native complex joins, window functions, materialized views, FDW | **4/5** — Strong SQL, weaker heavy analytical windowing | **2/5** — No native joins or ad-hoc aggregations; query-first only |
-| **Weighted Total Score** | **100%** | **4.70 / 5.00 (Selected)** | **4.25 / 5.00** | **3.65 / 5.00 (Rejected)** |
+| **Weighted Total Score** | **100%** | **4.70 / 5.00 (Selected)** | **4.30 / 5.00** | **3.75 / 5.00 (Rejected)** |
 
 ### Selected Choice & What We Give Up
 - **Selected:** **Distributed PostgreSQL (3-node cluster with horizontal fragmentation and streaming/logical replication)** alongside our SQL Server OLTP core and MongoDB for semi-structured sensor streams.
@@ -89,10 +89,10 @@ CRLP uses a **3-system polyglot architecture** (within the assignment's <= 3 sys
 |---|---|---|---|---|
 | 1. Core Transactional & Billing | `Hubs_And_Docks`, `Reefer_Vehicles_Containers`, `Customers_And_Consignees`, `Shipments`, `Dock_Reservations_And_Manifests` | Relational (3NF/BCNF) | SQL Server (OLTP Core) & Distributed PostgreSQL (3 Hub Nodes) | **CP (ACID):** Prevents double-booking docks or containers during network partitions; rejects conflicting writes rather than risking spoiled cargo or double-billing. |
 | 2. IoT Cold-Chain Telemetry & Alerts | `ColdChain_Telemetry_Logs` (GPS, temp, humidity, door-open JSON payloads) | Document (Semi-Structured) | MongoDB | **AP / BASE:** High-throughput sensor bursts (2,500 msg/sec) remain available even if a truck loses cellular connectivity, using idempotent `(Container_ID, Timestamp)` keys to absorb ~6% late/duplicate packets. |
-| 3. Regional SLA & Spoilage Summaries | Aggregated hub utilization, temperature breach trends | Relational / Materialized Views (Warehouse Layer) | SQL Server / PostgreSQL (Partitioned & Materialized Views) | **AP / Eventual Consistency:** Refreshed periodically (<= 5-minute lag acceptable) so heavy `OP8` analytical scans never block live `OP1` dock bookings. |
+| 3. Regional SLA & Spoilage Summaries | Aggregated hub utilization, temperature breach trends | Relational / Materialized Views (Warehouse Layer) | SQL Server (Indexed Views) | **CP (ACID):** SQL Server updates an indexed view inside the same transaction as the base table, so summaries are never stale. `OP8` would tolerate a 5-minute lag, but reading a few pre-aggregated rows keeps its scans away from live `OP1` dock bookings. The cost is extra work on every telemetry insert. |
 
 ### Sync Cost Justification
-Transactional shipment and dock states stay strictly in SQL. MongoDB ingests raw sensor streams independently and pushes only critical temperature-breach events (`OP6`) back to SQL via an asynchronous Python alert worker—keeping cross-system synchronization traffic under **1%** of total telemetry volume.
+Transactional shipment and dock states stay strictly in SQL. MongoDB ingests raw sensor streams independently and pushes only verified temperature-breach events (`OP6`) back to SQL via an asynchronous Python alert worker—keeping cross-system synchronization traffic low. In the Seed-9 dataset, breach alerts are **2.46%** of telemetry volume (7,871 of 320,000 readings).
 
 ---
 

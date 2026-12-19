@@ -1,11 +1,11 @@
 r"""
-CSC 470 Advanced Databases - Assignment 4 PDF Builder (Group 9, Seed 9)
+CSC 470 Advanced Databases - Semester Project PDF Builder (Group 9, Seed 9)
 Generates:
-  1. D:\CSC470_ADBMS_Project\01_Proposal_and_Architecture\Week12_Proposal.pdf (strictly 1 page)
-  2. D:\CSC470_ADBMS_Project\CRLP_Group9_Final_Report.pdf (strictly <= 18 pages)
-  3. Evidence preview PNGs in D:\CSC470_ADBMS_Project\07_Evidence_Appendix\screenshots\
+  1. 01_Proposal_and_Architecture\Week12_Proposal.pdf (strictly 1 page)
+  2. CRLP_Group9_Final_Report.pdf (strictly <= 18 pages)
+  3. Evidence preview PNGs in 07_Evidence_Appendix\screenshots\
      and scratch preview folder for visual inspection.
-Zero third-party dependencies beyond PyMuPDF (fitz) and headless Chrome/Edge.
+Zero third-party dependencies beyond PyMuPDF and headless Chrome/Edge.
 """
 
 from __future__ import annotations
@@ -17,19 +17,31 @@ import subprocess
 import sys
 from pathlib import Path
 
-import fitz  # PyMuPDF
+import pymupdf
 
-ROOT = Path(r"D:\CSC470_ADBMS_Project")
+ROOT = Path(__file__).resolve().parent
 PROPOSAL_MD = ROOT / "01_Proposal_and_Architecture" / "Week12_Proposal.md"
 PROPOSAL_PDF = ROOT / "01_Proposal_and_Architecture" / "Week12_Proposal.pdf"
 FINAL_PDF = ROOT / "CRLP_Group9_Final_Report.pdf"
 SCREENSHOTS_DIR = ROOT / "07_Evidence_Appendix" / "screenshots"
-SCRATCH_PREVIEW_DIR = Path(
-    r"C:\Users\Neon_\.gemini\antigravity\brain\a9c068e1-76ed-4162-b963-80f1022e42fc\scratch\pdf_previews"
-)
+SCRATCH_PREVIEW_DIR = ROOT / ".build" / "pdf_previews"
 
-CHROME_PATH = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
-EDGE_PATH = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+BROWSER_PATHS = [
+    Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+    Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+    Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+]
+
+
+def find_browser() -> Path:
+    for path in BROWSER_PATHS:
+        if path.exists():
+            return path
+    for name in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge", "chrome", "msedge"):
+        found = shutil.which(name)
+        if found:
+            return Path(found)
+    raise FileNotFoundError("No Chrome, Edge or Chromium browser was found.")
 
 
 # ---------------------------------------------------------------------------
@@ -91,7 +103,7 @@ def svg_architecture_diagram() -> str:
 
     <rect x="540" y="176" width="360" height="70" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
     <text x="720" y="196" text-anchor="middle" font-size="10.2" font-weight="700" fill="#991B1B">Async Cross-System Breach Sync Worker (Python)</text>
-    <text x="720" y="213" text-anchor="middle" font-size="9" fill="#7F1D1D">Deduplicates bursts; pushes ONLY verified breaches (&lt; 1% traffic)</text>
+    <text x="720" y="213" text-anchor="middle" font-size="9" fill="#7F1D1D">Deduplicates bursts; pushes ONLY verified breaches (2.46% of readings)</text>
     <text x="720" y="228" text-anchor="middle" font-size="9" fill="#7F1D1D">Fires SQL Server trg_Telemetry_Breach_Audit -> CRITICAL / BREACHED</text>
 
     <line x1="720" y1="158" x2="720" y2="174" stroke="#DC2626" stroke-width="1.6" marker-end="url(#arrRed)"/>
@@ -153,7 +165,7 @@ def svg_er_diagram() -> str:
     <rect x="18" y="14" width="188" height="20" rx="5" fill="#0F2942"/>
     <text x="112" y="28" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">Hubs (3 rows)</text>
     <text x="26" y="46" font-size="8.2" font-weight="700" fill="#1E3A8A">PK Hub_ID (INT)</text>
-    <text x="26" y="59" font-size="8.2" fill="#334155">UK Hub_Code, Hub_Name</text>
+    <text x="26" y="59" font-size="8.2" fill="#334155">UK Hub_Code | Hub_Name</text>
     <text x="26" y="72" font-size="8.2" fill="#334155">City, Province, Region_Zone</text>
     <text x="26" y="85" font-size="8.2" fill="#334155">Created_At (DATETIME2)</text>
 
@@ -165,7 +177,7 @@ def svg_er_diagram() -> str:
     <text x="250" y="59" font-size="8.2" font-weight="600" fill="#0369A1">FK Hub_ID -&gt; Hubs</text>
     <text x="250" y="72" font-size="8.2" fill="#334155">UK (Hub_ID, Dock_Code), (Dock_ID, Hub_ID)</text>
     <text x="250" y="85" font-size="8.2" fill="#334155">Temp_Zone_Min/Max_C, Max_Cap_Kg</text>
-    <text x="250" y="98" font-size="8.2" fill="#334155">Dock_Status (AVAILABLE/OFFLINE)</text>
+    <text x="250" y="98" font-size="8.2" fill="#334155">Dock_Status (OPERATIONAL/OFFLINE...)</text>
 
     <!-- Reefer_Units -->
     <rect x="478" y="14" width="204" height="92" rx="5" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.5"/>
@@ -173,7 +185,7 @@ def svg_er_diagram() -> str:
     <text x="580" y="28" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">Reefer_Units (3,500 rows)</text>
     <text x="486" y="46" font-size="8.2" font-weight="700" fill="#1E3A8A">PK Reefer_ID (INT)</text>
     <text x="486" y="59" font-size="8.2" font-weight="600" fill="#0369A1">FK Home_Hub_ID -&gt; Hubs</text>
-    <text x="486" y="72" font-size="8.2" fill="#334155">UK Unit_Code, Unit_Type</text>
+    <text x="486" y="72" font-size="8.2" fill="#334155">UK Unit_Code | Unit_Type</text>
     <text x="486" y="85" font-size="8.2" fill="#334155">Min/Max_Temp_Cap_C, Payload_Cap_Kg</text>
     <text x="486" y="98" font-size="8.2" fill="#334155">Health_Status, Last_Calibration_Date</text>
 
@@ -184,7 +196,7 @@ def svg_er_diagram() -> str:
     <text x="716" y="46" font-size="8.2" font-weight="700" fill="#1E3A8A">PK Customer_ID (INT)</text>
     <text x="716" y="59" font-size="8.2" font-weight="600" fill="#0369A1">FK Primary_Hub_ID -&gt; Hubs</text>
     <text x="716" y="72" font-size="8.2" fill="#334155">Company_Name, Customer_Tier</text>
-    <text x="716" y="85" font-size="8.2" fill="#334155">UK Tax_NTN, Credit_Limit_PKR</text>
+    <text x="716" y="85" font-size="8.2" fill="#334155">UK Tax_NTN | Credit_Limit_PKR</text>
     <text x="716" y="98" font-size="8.2" fill="#334155">Contact_Email, Created_At</text>
 
     <!-- Row 2: Dock_Reservations, Shipments, Cargo_Manifests -->
@@ -205,7 +217,7 @@ def svg_er_diagram() -> str:
     <text x="452" y="162" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">Shipments (110,000 rows — Core Hub)</text>
     <text x="322" y="180" font-size="8.2" font-weight="700" fill="#1E3A8A">PK Shipment_ID (BIGINT) | UK Tracking_Number</text>
     <text x="322" y="193" font-size="8.2" font-weight="600" fill="#0369A1">FK Customer_ID, Origin_Hub_ID, Dest_Hub_ID, Reefer_ID</text>
-    <text x="322" y="206" font-size="8.2" fill="#334155">Cargo_Category (VACCINE/PHARMA/PRODUCE...)</text>
+    <text x="322" y="206" font-size="8.2" fill="#334155">Cargo_Category (VACCINE/PHARMA/DAIRY...)</text>
     <text x="322" y="219" font-size="8.2" fill="#334155">Req_Min/Max_Temp_C, Cargo_Weight_Kg</text>
     <text x="322" y="232" font-size="8.2" fill="#334155">Declared_Value_PKR, Freight_Fee_PKR, SLA_Deadline</text>
     <text x="322" y="245" font-size="8.2" fill="#334155">Shipment_Status, Dispatched_At, Delivered_At</text>
@@ -220,7 +232,7 @@ def svg_er_diagram() -> str:
     <text x="660" y="210" font-size="8.2" fill="#334155">Customs_Code, Total_Packages</text>
     <text x="660" y="223" font-size="8.2" fill="#334155">Gross_Weight_Kg, Billing_Amount_PKR</text>
     <text x="660" y="236" font-size="8.2" fill="#334155">Payment_Status, Issued_At</text>
-    <text x="660" y="250" font-size="7.8" fill="#475569">CK_CargoManifests_Amount (&gt;= 0)</text>
+    <text x="660" y="250" font-size="7.8" fill="#475569">CK_CargoManifests_Amount (&gt; 0)</text>
 
     <!-- Row 3: Dock_Audit_Log, ColdChain_Telemetry_Logs, Compliance_Breach_Alerts -->
     <!-- Dock_Audit_Log -->
@@ -231,7 +243,7 @@ def svg_er_diagram() -> str:
     <text x="26" y="353" font-size="8.2" fill="#334155">Reservation_ID, Dock_ID, Shipment_ID</text>
     <text x="26" y="366" font-size="8.2" fill="#334155">Action_Type, Old_Status, New_Status</text>
     <text x="26" y="379" font-size="8.2" fill="#334155">Changed_By, Changed_At_UTC</text>
-    <text x="26" y="393" font-size="7.8" fill="#475569">Written by trg_Dock_Reservation_Guard</text>
+    <text x="26" y="393" font-size="7.8" fill="#475569">Written by trg_Dock_Reservation_Guard_And_Audit</text>
 
     <!-- ColdChain_Telemetry_Logs -->
     <rect x="278" y="304" width="320" height="106" rx="5" fill="#ECFDF5" stroke="#047857" stroke-width="1.7"/>
@@ -419,7 +431,7 @@ def svg_e2e_pipeline() -> str:
     <text x="576" y="50" text-anchor="middle" font-size="8.4" fill="#047857">3 IoT Docs (Clean, Dup, -9.2 C)</text>
     <text x="576" y="64" text-anchor="middle" font-size="8.4" fill="#047857">Dedup -&gt; Sync 1 Breach -&gt; SQL</text>
     <rect x="512" y="76" width="128" height="22" rx="11" fill="#059669"/>
-    <text x="576" y="91" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">485.4 ms (&lt;1% Sync)</text>
+    <text x="576" y="91" text-anchor="middle" font-size="8.5" font-weight="700" fill="#FFFFFF">485.4 ms (Sync + Trigger)</text>
 
     <line x1="678" y1="64" x2="702" y2="64" stroke="#0F2942" stroke-width="1.8" marker-end="url(#eArr)"/>
 
@@ -831,20 +843,20 @@ def build_final_report_html() -> str:
     # Part 2 SQL queries & views/procs/triggers verified summary from consolidated report
     part2_sql_md = """
 ### 2.2 Advanced SQL Queries (`02_Relational_SQL\\02_advanced_queries.sql`)
-Six production queries executed live on `CRLP_DB` (`part2_verification_output.txt`), exercising multi-table joins, multi-branch `CASE` risk classification, correlated subqueries (`EXISTS` / `NOT EXISTS`, per-hub aggregate comparisons), and non-correlated subqueries (`NOT IN`, global average comparison):
-- **`Q1` (Multi-Table Dispatch Join & Risk Classification):** Joins `Shipments`, `Customers`, `Loading_Docks`, `Reefer_Units`, and `Cargo_Manifests`; classifies shipments as `CRITICAL_DISPATCH`, `HIGH_EXPOSURE`, or `STANDARD` via `CASE`.
-- **`Q2` (Correlated Subquery — Above-Hub-Average Breach Rate):** Finds active reefers whose `Compliance_Breach_Alerts` count exceeds the correlated average breach count of reefers homed at the same hub.
-- **`Q3` (Non-Correlated Subquery — High-Value Unbreached vs. Global Avg):** Uses `Shipment_ID NOT IN (...)` and global `AVG(Declared_Value_PKR)` to isolate clean priority consignments.
-- **`Q4` (4-Table Hub Utilization & SLA Breach Ratio):** Aggregates `Dock_Reservations`, `Loading_Docks`, and `Shipments` per hub.
-- **`Q5` (Correlated `EXISTS` / `NOT EXISTS` Late Pharma Audit):** Detects `PHARMA`/`VACCINE` shipments having telemetry packets delayed `> 120 s` while excluding resolved audits.
-- **`Q6` (Correlated Latest Telemetry Snapshot):** Uses correlated `MAX(Recorded_At_UTC)` to fetch each active reefer's most recent temperature & GPS coordinates.
+Six queries executed live on `CRLP_DB` (`part2_verification_output.txt`), covering multi-table joins, multi-branch `CASE`, correlated subqueries and non-correlated subqueries:
+- **`Q1` (Hub & Cargo Risk Tiering):** Joins `Hubs`, `Shipments`, `Customers` and `Compliance_Breach_Alerts`; a multi-branch `CASE` assigns `TIER_1_SEVERE_PHARMA_RISK`, `TIER_2_MODERATE_COLD_RISK` or `TIER_3_COMPLIANT`.
+- **`Q2` (Correlated Subquery):** Finds reefers whose breach alert count exceeds the average of reefers with the same home hub.
+- **`Q3` (Non-Correlated Subqueries):** Uses `NOT IN` to exclude customers with a `BREACHED` shipment, and a scalar `AVG` to keep those whose freight spend is at or above the global average.
+- **`Q4` (Dock Utilization & Bottlenecks):** Joins `Hubs`, `Loading_Docks`, `Dock_Reservations`, `Shipments` and `Cargo_Manifests`; `CASE` bands each dock as `IDLE`, `MODERATE`, `BUSY` or unavailable.
+- **`Q5` (Correlated `EXISTS` / `NOT EXISTS`):** Finds `PHARMA`/`VACCINE` shipments with telemetry delayed `> 120 s` and no breach alert.
+- **`Q6` (Latest Reading per Reefer):** A correlated `MAX(Recorded_At_UTC)` fetches each reefer's latest reading; `CASE` classifies it against the cargo's allowed range.
 
 ### 2.3 Views, Functions, Procedures & Triggers (`02_Relational_SQL\\03_views_procs_triggers.sql`)
-All programmable objects were verified live with explicit **PASS** and **FAIL** test cases (`part2_verification_output.txt`):
-- **Views (3):** `vw_Hub_Operational_Load`, `vw_HighValue_AtRisk_Shipments`, and `vw_Mat_Hub_Monthly_Telemetry` (`WITH SCHEMABINDING`, materialized via `PK_vw_Mat_HubMonthly`).
-- **Functions (2):** `fn_Calculate_ColdChain_RiskScore` (deterministic scalar scoring Cargo + Value + Breaches) and `fn_Get_Reefer_Telemetry_Window` (inline TVF).
-- **Stored Procedures (2):** `sp_Reserve_Dock_Slot` (locks dock via `UPDLOCK, HOLDLOCK`; passes clean booking, rejects out-of-hub dock `50003` and overlapping slot `50004`); `sp_Dispatch_Shipment_And_Manifest` (atomic dispatch; rejects `MAINTENANCE` reefer `50012` and overweight manifest `50014`).
-- **Triggers (2):** `trg_Telemetry_Breach_Audit` (`AFTER INSERT` on `ColdChain_Telemetry_Logs` — auto-inserts `Compliance_Breach_Alerts`, escalates `VACCINE` breaches to `CRITICAL`/`BREACHED`, increments `Shipments.Breach_Count`); `trg_Dock_Reservation_Guard_And_Audit` (`AFTER INSERT, UPDATE` on `Dock_Reservations` — blocks `OFFLINE` docks `50020` and writes `Dock_Audit_Log`).
+Verified live with **PASS** and expected **FAIL** test cases (`part2_verification_output.txt`):
+- **Views (3):** `vw_Hub_Dock_Availability`, `vw_ColdChain_Compliance_Summary` and `vw_HighValue_AtRisk_Shipments`. Part 3 adds two indexed views: `vw_Mat_Hub_Monthly_Telemetry` and `vw_Mat_HubCat_Shipment_Stats`.
+- **Functions (2):** `fn_Calculate_ColdChain_RiskScore` (scalar score from cargo type, breaches and value) and `fn_Get_Compatible_Docks` (inline table-valued function listing free docks with a suitable temperature zone).
+- **Stored Procedures (2):** `sp_Reserve_Dock_Slot` (locks the dock via `UPDLOCK, HOLDLOCK`; rejects a temperature zone mismatch with `50003` and an overlapping slot with `50004`); `sp_Dispatch_Shipment_And_Manifest` (atomic dispatch; rejects an unavailable reefer with `50012` and overweight cargo with `50014`).
+- **Triggers (2):** `trg_Telemetry_Breach_Audit` (`AFTER INSERT` on `ColdChain_Telemetry_Logs`: inserts `Compliance_Breach_Alerts`, marks `VACCINE`/`PHARMA` breaches `CRITICAL`, sets the shipment to `BREACHED` and increments `Breach_Count`); `trg_Dock_Reservation_Guard_And_Audit` (`AFTER INSERT, UPDATE` on `Dock_Reservations`: blocks docks that are not operational with `50020` and writes `Dock_Audit_Log`).
 """
 
     part3_md = strip_top_header((ROOT / "04_Indexing_and_Optimization" / "Part3_Optimization_Report.md").read_text(encoding="utf-8"))
@@ -856,7 +868,7 @@ All programmable objects were verified live with explicit **PASS** and **FAIL** 
     part5_6_md = part5_6_md.replace("## 5.", "### 5.").replace("## 6.", "### 6.")
 
     part7_md = strip_top_header((ROOT / "07_Evidence_Appendix" / "Part7_Integration_and_WhatIf.md").read_text(encoding="utf-8"))
-    decl_md = strip_top_header((ROOT / "AI_AND_SOURCES_DECLARATION.md").read_text(encoding="utf-8"))
+    decl_md = strip_top_header((ROOT / "SOURCES_DECLARATION.md").read_text(encoding="utf-8"))
 
     # Render each part cleanly
     p1_html = md_to_html(part1_md) + svg_architecture_diagram()
@@ -889,7 +901,7 @@ All programmable objects were verified live with explicit **PASS** and **FAIL** 
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>CSC 470 Assignment 4 Final Report — ColdRoute Logistics Pakistan (Group 9)</title>
+<title>CSC 470 Semester Project Final Report — ColdRoute Logistics Pakistan (Group 9)</title>
 <style>
   @page {{
     size: A4 portrait;
@@ -1144,7 +1156,7 @@ All programmable objects were verified live with explicit **PASS** and **FAIL** 
   <h2 class="part-hdr">Part 7: End-to-End Integration, What-If Analysis &amp; Viva Readiness</h2>
   {p7_html}
 
-  <h2 class="part-hdr">Deliverable #5: AI Tools &amp; External Sources Declaration</h2>
+  <h2 class="part-hdr">Deliverable #5: AI &amp; Sources Declaration</h2>
   {decl_html}
 </body>
 </html>
@@ -1152,9 +1164,7 @@ All programmable objects were verified live with explicit **PASS** and **FAIL** 
 
 
 def html_to_pdf(html_path: Path, pdf_path: Path) -> None:
-    browser = CHROME_PATH if CHROME_PATH.exists() else EDGE_PATH
-    if not browser.exists():
-        raise FileNotFoundError("Neither Google Chrome nor Microsoft Edge was found.")
+    browser = find_browser()
 
     uri = html_path.resolve().as_uri()
     attempts = [
@@ -1177,8 +1187,8 @@ def render_previews(proposal_pdf: Path, final_pdf: Path) -> dict[str, int]:
             old_png.unlink(missing_ok=True)
     SCRATCH_PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
-    p_doc = fitz.open(proposal_pdf)
-    f_doc = fitz.open(final_pdf)
+    p_doc = pymupdf.open(proposal_pdf)
+    f_doc = pymupdf.open(final_pdf)
 
     counts = {"proposal_pages": p_doc.page_count, "final_report_pages": f_doc.page_count}
 
@@ -1236,7 +1246,7 @@ def main() -> int:
     if counts["final_report_pages"] > 18:
         print(f"WARNING: CRLP_Group9_Final_Report.pdf is {counts['final_report_pages']} pages (must be <= 18)!", file=sys.stderr)
         return 3
-    print("PASS: Both PDFs meet exact Assignment 4 page-limit rules.")
+    print("PASS: Both PDFs meet the project page limits.")
     return 0
 
 

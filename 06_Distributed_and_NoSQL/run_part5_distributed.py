@@ -8,14 +8,13 @@ import statistics
 import subprocess
 import sys
 import time
-PG_BIN_EARLY = r"D:\CSC470_ADBMS_Project\tools\pgsql\bin"
-os.environ["PATH"] = PG_BIN_EARLY + os.pathsep + os.environ.get("PATH", "")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PG_BIN = os.path.join(ROOT, "tools", "pgsql", "bin")
+os.environ["PATH"] = PG_BIN + os.pathsep + os.environ.get("PATH", "")
 os.environ["PSYCOPG_IMPL"] = "python"
-os.add_dll_directory(PG_BIN_EARLY)
+os.add_dll_directory(PG_BIN)
 import psycopg
 
-ROOT = r"D:\CSC470_ADBMS_Project"
-PG_BIN = os.path.join(ROOT, "tools", "pgsql", "bin")
 RAW_DIR = os.path.join(ROOT, "03_Data_Generator", "raw_data")
 CLUSTER_DIR = os.path.join(ROOT, "06_Distributed_and_NoSQL", "pg_cluster_data")
 LOG_OUT = os.path.join(ROOT, "07_Evidence_Appendix", "timing_logs", "part5_distributed_output.txt")

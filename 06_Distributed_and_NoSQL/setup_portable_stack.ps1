@@ -2,13 +2,14 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$toolsDir = 'D:\CSC470_ADBMS_Project\tools'
+$root = Split-Path -Parent $PSScriptRoot
+$toolsDir = "$root\tools"
 New-Item -ItemType Directory -Path $toolsDir -Force | Out-Null
 
-Write-Output '=== 1. Installing pymongo Python package ==='
-& 'C:\Users\Neon_\AppData\Local\Python\bin\python.exe' -m pip install --quiet pymongo
-if ($LASTEXITCODE -ne 0) { throw 'pip install pymongo failed.' }
-& 'C:\Users\Neon_\AppData\Local\Python\bin\python.exe' -c "import pymongo, psycopg; print('pymongo:', pymongo.__version__, '| psycopg:', psycopg.__version__)"
+Write-Output '=== 1. Installing Python packages ==='
+python -m pip install --quiet -r "$root\requirements.txt"
+if ($LASTEXITCODE -ne 0) { throw 'Python package installation failed.' }
+python -c "import pymongo, psycopg; print('pymongo:', pymongo.__version__, '| psycopg:', psycopg.__version__)"
 
 function Find-FirstValidUrl([string[]]$candidates) {
     foreach ($url in $candidates) {

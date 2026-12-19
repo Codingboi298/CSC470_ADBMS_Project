@@ -7,7 +7,7 @@ import subprocess
 import time
 from pymongo import MongoClient
 
-ROOT = r"D:\CSC470_ADBMS_Project"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PG_BIN = os.path.join(ROOT, "tools", "pgsql", "bin")
 os.environ["PATH"] = PG_BIN + os.pathsep + os.environ.get("PATH", "")
 os.environ["PSYCOPG_IMPL"] = "python"

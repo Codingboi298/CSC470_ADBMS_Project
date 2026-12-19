@@ -1,4 +1,4 @@
-# CSC 470: Advanced Databases — Assignment 4 Final Report
+# CSC 470: Advanced Databases — Semester Project Final Report
 
 **Organization / Case Study:** ColdRoute Logistics Pakistan (CRLP) — Distributed Smart Freight & Cold-Chain Fleet Logistics  
 **Group / Random Seed:** Group `9` (`SEED = 9`) | **Course:** BSCS 7th A, B — Bahria University, Lahore Campus  
@@ -28,20 +28,20 @@
 3. **Data Locality vs. Cross-Site Replication Cost:** Fragment by `Hub_ID` for <30 ms local ops & provincial audit residency; replicate asynchronously cross-hub.
 
 ### 1.3 Distributed DB Selection (Weighted Score)
-- **Selected:** **Distributed PostgreSQL (`4.70 / 5.00`)** — Full ACID, 2PC, `postgres_fdw`, logical/streaming replication, lightweight local footprint. *Trade-off:* Explicit `Hub_ID` routing and scripted failover vs. CockroachDB's automatic Raft rebalancing (`4.25 / 5.00`).
-- **Rejected:** **Apache Cassandra (`3.65 / 5.00`)** — Sacrifices multi-row ACID transactions, FKs, and cross-hub joins needed by `OP1`/`OP2`/`OP7`.
+- **Selected:** **Distributed PostgreSQL (`4.70 / 5.00`)** — Full ACID, 2PC, `postgres_fdw`, logical/streaming replication, lightweight local footprint. *Trade-off:* Explicit `Hub_ID` routing and scripted failover vs. CockroachDB's automatic Raft rebalancing (`4.30 / 5.00`).
+- **Rejected:** **Apache Cassandra (`3.75 / 5.00`)** — Sacrifices multi-row ACID transactions, FKs, and cross-hub joins needed by `OP1`/`OP2`/`OP7`.
 
 ### 1.4 Polyglot Data Models & CAP/BASE Mapping
 1. **Relational (`SQL Server` + `Distributed PostgreSQL`) — CP (ACID):** Core hubs, docks, reefers, shipments, manifests.
-2. **Document (`MongoDB`) — AP / BASE:** Semi-structured IoT telemetry JSON payloads; async Python worker syncs only verified breaches back to SQL (`<1%` cross-system traffic).
-3. **Materialized Views (`SQL Server` Indexed Views) — AP / Eventual:** Regional monthly aggregations (`OP8`).
+2. **Document (`MongoDB`) — AP / BASE:** Semi-structured IoT telemetry JSON payloads; async Python worker syncs only verified breaches back to SQL (breach alerts are `2.46%` of Seed-9 telemetry).
+3. **Materialized Views (`SQL Server` Indexed Views) — CP (ACID):** Regional monthly aggregations (`OP8`), maintained in the same transaction as the base table.
 
 ### 1.5 Architecture Diagram
 ```mermaid
 flowchart TB
     Dispatch["Hub Dispatch Terminals (OLTP - CP)"] --> DBMS["Internal DBMS (Query Processor -> Lock/Tx Mgr -> Buffer/WAL)"]
     IoT["Reefer IoT Gateways (2500 msg/s - AP)"] --> Mongo["MongoDB (Telemetry JSON)"]
-    Mongo -->|"Async Breach Sync (<1%)"| DBMS
+    Mongo -->|"Async Breach Sync (verified breaches only)"| DBMS
     DBMS --> KHI["Site 1: KHI-HUB (Hub_ID=1, Port 5431)"]
     DBMS --> LHR["Site 2: LHR-HUB (Hub_ID=2, Port 5432)"]
     DBMS --> ISB["Site 3: ISB-HUB (Hub_ID=3, Port 5433)"]
@@ -109,4 +109,4 @@ In `Q1`/`Q5`, selection/projection pushdown and SARGable rewrites eliminated ful
 
 - **7.1 Live End-to-End Integration:** SQL Server dispatch (`1,063.2 ms`) -> PostgreSQL `KHI->LHR` replication (`23.95 ms`) -> MongoDB 3-doc ingest + sync worker -> SQL Server `trg_Telemetry_Breach_Audit` (`485.4 ms`) -> `CRLP-E2E-9001` escalated to `CRITICAL`/`BREACHED` (`Risk=80`, `vw_Mat_Hub_Monthly_Telemetry` live in `169.0 ms`).
 - **7.2 What-If Summary:** (1) *3x Peak:* Fix hot-key deadlocks via `READ COMMITTED + UPDLOCK` & no wide telemetry indexes; (2) *Site Failure:* `199.1 ms` standby failover / `1.48 s` PITR; (3) *30% Budget Cut (`~$700/mo`):* `ISB` Single-AZ + MongoDB `M20` + 7-day PITR; (4) *Data Residency:* Disable cross-province replication, split `customers_billing_pii`, keep localized `postgres_fdw` aggregates.
-- **7.3–7.4 Assumptions, Lessons & Appendices:** Detailed in [Part7_Integration_and_WhatIf.md](07_Evidence_Appendix/Part7_Integration_and_WhatIf.md), [EVIDENCE_INDEX.md](07_Evidence_Appendix/EVIDENCE_INDEX.md), [AI_AND_SOURCES_DECLARATION.md](AI_AND_SOURCES_DECLARATION.md), and [README.md](README.md).
+- **7.3–7.4 Assumptions, Lessons & Appendices:** Detailed in [Part7_Integration_and_WhatIf.md](07_Evidence_Appendix/Part7_Integration_and_WhatIf.md), [EVIDENCE_INDEX.md](07_Evidence_Appendix/EVIDENCE_INDEX.md), [SOURCES_DECLARATION.md](SOURCES_DECLARATION.md), and [README.md](README.md).
