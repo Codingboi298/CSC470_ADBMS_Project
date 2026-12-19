@@ -1,76 +1,68 @@
-"""Part 7.1: one shipment through the core database, the hubs and MongoDB.
+"""Part 7.1: one shipment through every system, using the running services.
 
-The test plays the part of the sync worker itself. Everything it adds is removed again.
+The test only talks to the API, as staff and as a truck. The sync worker moves the data.
 """
 from __future__ import annotations
 
 import time
-from datetime import datetime, timedelta, timezone
 
 from common import core, mongo
 from harness import Report, wait_until
-from hubs import TEST_IDS, fee_at, heal, hub, write_shipment
-
-TRACKING = "TEST-E2E-1"
-
-
-def clean() -> None:
-    with core() as conn:
-        row = conn.execute("SELECT shipment_id, reefer_id FROM shipments WHERE tracking_number = %s", (TRACKING,)).fetchone()
-        if row:
-            for table in ("compliance_breach_alerts", "coldchain_telemetry_logs", "cargo_manifests", "dock_audit_log", "dock_reservations", "shipments"):
-                conn.execute(f"DELETE FROM {table} WHERE shipment_id = %s", (row[0],))
-            conn.execute("UPDATE reefer_units SET health_status = 'AVAILABLE' WHERE reefer_id = %s", (row[1],))
-    with mongo() as client:
-        client["crlp_telemetry"]["sensor_logs"].delete_many({"unit_code": TRACKING})
+from hubs import hub
+from pipeline import Api, Session, hubs_equal_core, send, settle
+from simulator import trip
 
 
 def main() -> bool:
     out = Report("part7_end_to_end", "Part 7.1: one shipment through every system")
-    clean()
-    heal()
+    s = Session()
     started = time.perf_counter()
+    try:
+        out.section("1. Staff book and dispatch a vaccine shipment (API -> core database)")
+        ship, truck = s.on_the_road(cargo_category="VACCINE", min_temp_c=-22, max_temp_c=-15, weight_kg=9500, declared_value_pkr=4_800_000, freight_fee_pkr=310_000)
+        _, detail = s.dispatcher("GET", f"/shipments/{ship}")
+        risk = detail["risk_score"]
+        out(f"{detail['tracking_number']} left {detail['origin']} for {detail['destination']} with truck {detail['truck']}. Risk score {risk}.")
 
-    out.section("1. Core database: book, reserve a dock, dispatch")
-    with core() as conn:
-        truck = conn.execute("SELECT min(reefer_id) FROM reefer_units WHERE health_status = 'AVAILABLE' AND min_temp_capability_c <= -22 AND payload_capacity_kg >= 15000").fetchone()[0]
-        ship = conn.execute("""INSERT INTO shipments (tracking_number, customer_id, origin_hub_id, dest_hub_id, cargo_category, req_min_temp_c, req_max_temp_c, cargo_weight_kg,
-            declared_value_pkr, freight_fee_pkr, sla_deadline_utc) VALUES (%s, 1, 1, 2, 'VACCINE', -22, -15, 9500, 4800000, 310000, '2031-06-03') RETURNING shipment_id""", (TRACKING,)).fetchone()[0]
-        conn.execute("CALL sp_reserve_dock_slot(1, %s, '2031-06-01 08:00+00', '2031-06-01 10:00+00')", (ship,))
-        conn.execute("CALL sp_dispatch_shipment_and_manifest(%s, %s, 'PK-E2E', 160)", (ship, truck))
-        risk = conn.execute("SELECT fn_calculate_coldchain_riskscore(%s)", (ship,)).fetchone()[0]
-    out(f"Shipment {ship} left with truck {truck}. Risk score {risk}.")
+        out.section("2. The hubs learn about it (core outbox -> worker -> Karachi -> Lahore)")
+        seen = "SELECT shipment_status FROM shipments_khi WHERE shipment_id = %s"
+        with hub("lhr", autocommit=True) as lhr:
+            wait_until(lambda: (lhr.execute(seen, (ship,)).fetchone() or [""])[0] == "DISPATCHED", 10, "Lahore to see the shipment", 0.005)
+        with core() as conn:
+            delivered = conn.execute("SELECT round(extract(epoch FROM max(delivered_at - created_at)) * 1000) FROM outbox_events WHERE (payload ->> 'shipment_id')::bigint = %s", (ship,)).fetchone()[0]
+        out.check("Lahore shows the shipment that left Karachi", True, f"the slowest change was confirmed by two hubs after {delivered} ms")
 
-    out.section("2. Hubs: the Karachi copy reaches Lahore")
-    with hub("khi", autocommit=True) as khi, hub("lhr", autocommit=True) as lhr:
-        write_shipment(khi, "khi", TEST_IDS + 900, 310000, quorum=True)
-        delay = wait_until(lambda: fee_at(lhr, "khi", TEST_IDS + 900) == 310000, 10, "Lahore", 0.001)
-    out(f"Visible at Lahore {delay:.1f} ms after the quorum commit.")
+        out.section("3. The truck sends readings, and its cooling fails (API -> MongoDB)")
+        packets = trip("cooling-failure", ship, truck, -22, -15)
+        answer = [send(packets[n:n + 10])[1] for n in range(0, 120, 10)]
+        send(packets[:10])  # the truck repeats its first packets
+        out.check("MongoDB stored every packet once", sum(a["stored"] for a in answer) == 120)
 
-    out.section("3. MongoDB: three sensor packets arrive")
-    now = datetime.now(timezone.utc).replace(microsecond=0)
-    with mongo() as client:
-        logs = client["crlp_telemetry"]["sensor_logs"]
-        for packet, temp, duplicate in ((1, -18.5, False), (1, -18.5, True), (2, -9.2, False)):
-            logs.insert_one({"unit_code": TRACKING, "reefer_id": truck, "shipment_id": ship, "hub_id": 1, "cargo_category": "VACCINE", "recorded_at_utc": now + timedelta(minutes=packet),
-                             "metrics": {"temp_c": temp, "allowed_min_c": -22, "allowed_max_c": -15, "humidity_pct": 50, "door_open": False},
-                             "location": {"type": "Point", "coordinates": [67.0, 24.86]}, "packet_seq_no": packet, "is_duplicate": duplicate})
-        breaches = list(logs.find({"shipment_id": ship, "is_duplicate": False, "$expr": {"$gt": ["$metrics.temp_c", "$metrics.allowed_max_c"]}}))
-    out.check("One of three packets is a real breach", len(breaches) == 1)
+        out.section("4. The breach reaches the core database (worker -> trigger -> alert)")
+        settle()
+        _, detail = s.dispatcher("GET", f"/shipments/{ship}")
+        out.check("The shipment is marked and has one critical alert", detail["shipment_status"] == "BREACHED" and [a["severity"] for a in detail["alerts"]] == ["CRITICAL"], f"risk score {risk} -> {detail['risk_score']}")
+        out.check("It is on the manager's at-risk list", ship in [r["shipment_id"] for r in Api("manager")("GET", "/reports/at-risk?limit=500")[1]])
+        with mongo() as client:
+            raw = client["crlp_telemetry"]["sensor_logs"].count_documents({"shipment_id": ship})
+        with core() as conn:
+            kept = conn.execute("SELECT count(*) FROM coldchain_telemetry_logs WHERE shipment_id = %s", (ship,)).fetchone()[0]
+        out(f"MongoDB keeps all {raw} readings. The core database keeps the {kept} that matter: the first one and those out of range.")
 
-    out.section("4. The breach goes back to the core database")
-    with core() as conn:
-        for b in breaches:
-            conn.execute("""INSERT INTO coldchain_telemetry_logs (reefer_id, shipment_id, hub_id, recorded_at_utc, received_at_utc, temp_c, humidity_pct, latitude, longitude, door_open, packet_seq_no, sensor_payload_json)
-                VALUES (%s, %s, 1, %s, now(), %s, 50, 24.86, 67.0, false, %s, '{"source": "sync"}')""", (truck, ship, b["recorded_at_utc"], b["metrics"]["temp_c"], b["packet_seq_no"]))
-    with core() as conn:
-        status, count, severity = conn.execute("SELECT shipment_status, breach_count, (SELECT string_agg(severity, ',') FROM compliance_breach_alerts a WHERE a.shipment_id = s.shipment_id) FROM shipments s WHERE shipment_id = %s", (ship,)).fetchone()
-        after = conn.execute("SELECT fn_calculate_coldchain_riskscore(%s)", (ship,)).fetchone()[0]
-        listed = conn.execute("SELECT count(*) FROM vw_highvalue_atrisk_shipments WHERE shipment_id = %s", (ship,)).fetchone()[0]
-    out.check("The trigger marked the shipment and raised one alert", (status, count, severity) == ("BREACHED", 1, "CRITICAL"), f"risk score {risk} -> {after}")
-    out.check("It appears in the at-risk view", listed == 1)
-    out.metrics = {"seconds": round(time.perf_counter() - started, 2), "hub_delay_ms": round(delay, 1), "risk": [risk, after]}
-    out(f"\nWhole scenario: {out.metrics['seconds']} s.")
-    clean()
-    heal()
+        out.section("5. The compliance officer acts, and the cargo is delivered")
+        alert = detail["alerts"][0]["alert_id"]
+        compliance = Api("compliance")
+        out.check("Alert acknowledged and closed", [compliance("POST", f"/alerts/{alert}", body)[0] for body in ({"status": "ACKNOWLEDGED"}, {"status": "QUARANTINED", "note": "Vaccine set aside for testing"})] == [204, 204])
+        out.check("Delivered, and the truck is free again", s.dispatcher("POST", f"/shipments/{ship}/deliver")[0] == 204 and truck in [t["reefer_id"] for t in s.dispatcher("GET", f"/trucks?status=AVAILABLE&after={truck - 1}&limit=1")[1]])
+        for h in s.dispatcher("GET", f"/shipments/{ship}")[1]["history"]:
+            out(f"  {h['entity']:<9}{h['old_status'] or '-':<13}-> {h['new_status']:<13}{h['changed_by']}{': ' + h['note'] if h['note'] else ''}")
+
+        out.section("6. Every system agrees")
+        settle()
+        equal, text = hubs_equal_core()
+        out.check("All three hubs equal the core database", equal, text)
+        out.metrics = {"seconds": round(time.perf_counter() - started, 1), "slowest_hub_delivery_ms": delivered, "risk": [risk, detail["risk_score"]], "mongo_readings": raw, "core_readings": kept}
+        out(f"Whole scenario: {out.metrics['seconds']} s, including these checks.")
+    finally:
+        s.remove()
     return out.close()

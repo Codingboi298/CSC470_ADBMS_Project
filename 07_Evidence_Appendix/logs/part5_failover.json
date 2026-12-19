@@ -1,7 +1,7 @@
 {
   "detected_s": 12.2,
-  "rto_s": 14.9,
-  "acknowledged": 280,
+  "rto_s": 14.8,
+  "acknowledged": 260,
   "lost": 0,
-  "back_to_normal_s": 9.7
+  "back_to_normal_s": 11.4
 }

@@ -1,0 +1,82 @@
+CRLP Group 9 (Seed 9) - Preventing spoilage: warnings, door openings, rescue, record
+Run at 2026-12-19 14:22:38 UTC
+
+=== The rules on 2,400 simulated trips (200 per row, each with its own noise) ===
+  Cargo and scenario            | Left the limits | Warned | Breach | Lead time min/median/max (min)
+  ------------------------------+-----------------+--------+--------+-------------------------------
+  PHARMA, normal                |               0 |      0 |      0 |                              -
+  PHARMA, door-open             |             200 |      0 |      0 |                              -
+  PHARMA, cooling-failure       |             200 |    200 |    200 |                   22 / 25 / 28
+  VACCINE, normal               |               0 |      0 |      0 |                              -
+  VACCINE, door-open            |             200 |      0 |      0 |                              -
+  VACCINE, cooling-failure      |             200 |    200 |    200 |                   27 / 31 / 33
+  DAIRY_MEAT, normal            |               0 |      0 |      0 |                              -
+  DAIRY_MEAT, door-open         |             200 |      0 |      0 |                              -
+  DAIRY_MEAT, cooling-failure   |             200 |    200 |    200 |                   13 / 15 / 18
+  CITRUS_MANGO, normal          |               0 |      0 |      0 |                              -
+  CITRUS_MANGO, door-open       |             200 |      0 |      0 |                              -
+  CITRUS_MANGO, cooling-failure |             200 |    200 |    200 |                   22 / 25 / 28
+Estimated minus real minutes left, 0 minutes after the warning: median -1.3, from -10.9 to +20.4
+Estimated minus real minutes left, 5 minutes after the warning: median -1.4, from -12.6 to +7.3
+[PASS] Every cooling failure is warned about before the limit: 800 of 800
+[PASS] A door opening or a normal trip is never called a breach: 0 of 1600
+[PASS] A door opening or a normal trip gives no early warning: 0 of 1600
+
+=== Limits of the door rule ===
+[PASS] A door left open is still a breach after 15 minutes outside the limits: breach 15 minutes after leaving them
+[PASS] Without a door opening, the first reading outside is a breach
+
+=== Cooling failure, live: one packet at a time ===
+PHARMA         warning 24 minutes before the breach (the system estimated 32.4)
+VACCINE        warning 30 minutes before the breach (the system estimated 33.5)
+DAIRY_MEAT     warning 17 minutes before the breach (the system estimated 18.9)
+CITRUS_MANGO   warning 25 minutes before the breach (the system estimated 24.9)
+[PASS] One warning, then one alert (or one that rises from WARNING to CRITICAL), and the warning ends as TOO_LATE: 4 shipments
+[PASS] Every warning came before the breach: lead time 17 to 30 minutes
+
+=== Door opened for five minutes, live ===
+[PASS] The air left its limits, but no alert and no warning was raised: 12 readings marked as door opening, 0 alerts, 0 warnings
+
+=== Every recommended dock and truck can really be booked ===
+[PASS] All options accepted by the ordinary booking and dispatch procedures: 120 docks and 110 trucks, 4 kinds of cargo
+
+=== A shipment saved, live ===
+[PASS] Booked, with a cold dock, and checked in there: KHI-D001
+Minute 44: -18.03 C and rising, limit -15 C. The warning is on the staff list.
+[PASS] Its value is counted as at risk: PKR 4,800,000
+About 39.1 minutes left. Options:
+  Option          |     Hub | Distance km | Minutes | In time
+  ----------------+---------+-------------+---------+--------
+  TRUCK RF-1-0160 | KHI-HUB |        34.4 |      23 |     yes
+  TRUCK RF-1-0166 | KHI-HUB |        34.4 |      23 |     yes
+  DOCK KHI-D001   | KHI-HUB |        34.4 |      45 |      no
+  DOCK KHI-D003   | KHI-HUB |        34.4 |      45 |      no
+  TRUCK RF-2-0038 | LHR-HUB |       998.7 |     650 |      no
+  TRUCK RF-2-0044 | LHR-HUB |       998.7 |     650 |      no
+  DOCK LHR-D001   | LHR-HUB |       998.7 |    1299 |      no
+  DOCK LHR-D003   | LHR-HUB |       998.7 |    1299 |      no
+  DOCK ISB-D001   | ISB-HUB |      1109.4 |    1443 |      no
+  DOCK ISB-D003   | ISB-HUB |      1109.4 |    1443 |      no
+[PASS] At least one option is in time, and the quickest is first
+[PASS] A manager cannot order the rescue
+[PASS] Load moved to the spare truck: RF-1-0160
+[PASS] Delivered
+[PASS] The customer sees it as delivered: CRLP-9-0110133
+[PASS] It arrived without a breach: 150 readings from both trucks
+[PASS] Without the rescue it would have broken the limit: in minute 74
+[PASS] Its value is counted as saved: PKR 4,800,000
+[PASS] The faulty truck went to maintenance: RF-1-0154
+
+=== Compliance record ===
+[PASS] It shows the temperature chart, the warning and the decision: 5,490 characters
+[PASS] It needs no other files
+
+=== Cooling failure far from every hub ===
+Nearest option is 230 minutes away, 11.9 minutes are left.
+[PASS] The system says plainly that nothing can be reached in time
+[PASS] After the limit is crossed, no time is left
+
+=== After cleaning up ===
+[PASS] Every hub equals the core database: 304,050 rows identical
+
+25 checks passed, 0 failed.

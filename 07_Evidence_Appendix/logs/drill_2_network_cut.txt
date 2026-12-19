@@ -1,0 +1,9 @@
+CRLP Group 9 (Seed 9) - Drill 2: the link between Karachi and Lahore is cut
+Run at 2026-12-19 14:29:42 UTC
+The link was cut while staff were booking Karachi shipments. Both hubs can still reach Islamabad.
+[PASS] Staff could book all the time: 75 bookings, median 20 ms, longest 73 ms
+[PASS] Every change reached Karachi, confirmed by Islamabad as the second copy
+[PASS] Lahore shows old data, Islamabad is up to date: shipment 110893 at Lahore: False, at Islamabad: True
+[PASS] After the repair all copies agree: 3 fragments on 3 hubs, 3.1 s after the link came back
+
+4 checks passed, 0 failed.

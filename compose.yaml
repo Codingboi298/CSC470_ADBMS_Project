@@ -193,7 +193,9 @@ services:
       MONGO_PASSWORD: ${MONGO_PASSWORD}
       API_DB_PASSWORD: ${API_DB_PASSWORD}
       WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
       APP_PASSWORD: ${APP_PASSWORD}
+      DEVICE_KEY: ${DEVICE_KEY}
     mem_limit: 768m
     volumes:
       - seed_data:/app/03_Data_Generator/raw_data
@@ -204,6 +206,51 @@ services:
       pg_isb: {condition: service_healthy}
       pg_khi_standby: {condition: service_healthy}
       mongo: {condition: service_healthy}
+
+  # The services log in with their own accounts and never hold the owner's password
+  api:
+    build: &services-build
+      context: .
+      dockerfile: services/Dockerfile
+    image: crlp-services
+    restart: unless-stopped
+    networks: [hq, hq_khi, hq_lhr, hq_isb]
+    environment:
+      API_DB_PASSWORD: ${API_DB_PASSWORD}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
+      DEVICE_KEY: ${DEVICE_KEY}
+      TOKEN_SECRET: ${TOKEN_SECRET}
+    mem_limit: 384m
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    depends_on: &after-setup
+      setup: {condition: service_completed_successfully}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+
+  # Moves breaches from MongoDB to the core database, and core changes to the hubs
+  worker:
+    image: crlp-services
+    build: *services-build
+    command: ["python", "worker.py"]
+    init: true
+    restart: unless-stopped
+    networks: [hq, hq_khi, hq_lhr, hq_isb]
+    environment:
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
+    mem_limit: 256m
+    depends_on: *after-setup
+
+  # Plays a truck on demand ("crlp simulate")
+  simulator:
+    profiles: [simulate]
+    image: crlp-services
+    build: *services-build
+    entrypoint: ["python", "simulator.py"]
+    networks: [hq]
+    environment:
+      DEVICE_KEY: ${DEVICE_KEY}
 
   # Runs the course tests and saves their logs ("crlp test"). It stops containers and
   # cuts networks for the failure tests, so it needs access to Docker itself. It only

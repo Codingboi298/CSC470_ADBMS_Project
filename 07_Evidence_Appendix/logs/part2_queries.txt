@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Part 2.2: advanced queries
-Run at 2026-12-19 13:48:43 UTC
+Run at 2026-12-19 14:24:06 UTC
 
 Q1: cold-chain risk tier per hub and cargo category (joins, GROUP BY, CASE)
  hub_code | cargo_category | total_shipments | total_alerts | critical_alerts |    risk_tier    

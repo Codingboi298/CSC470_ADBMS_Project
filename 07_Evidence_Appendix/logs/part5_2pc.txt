@@ -1,11 +1,11 @@
 CRLP Group 9 (Seed 9) - Part 5.4: two-phase commit between Karachi and Lahore
-Run at 2026-12-19 13:39:16 UTC
+Run at 2026-12-19 14:20:06 UTC
 One change spans two hubs: a Karachi shipment is stored at Karachi and its dock booking at Lahore.
 
 === Case 1: both vote yes ===
   votes: {'khi': 'yes', 'lhr': 'yes'}
   coordinator logs COMMIT for crlp-1
-[PASS] Both hubs stored the change: 75.8 ms in total
+[PASS] Both hubs stored the change: 77.1 ms in total
 
 === Case 2: Lahore votes no, because the slot ends before it starts ===
   votes: {'khi': 'yes', 'lhr': 'no (dock_reservations_lhr_check)'}
@@ -17,8 +17,8 @@ One change spans two hubs: a Karachi shipment is stored at Karachi and its dock 
   coordinator logs COMMIT for crlp-3
   pg_lhr was killed before it heard the decision
   Karachi committed
-  Lahore is back after 1.6 s
-  in doubt at Lahore: crlp-3-lhr, prepared 13:39:18
+  Lahore is back after 1.8 s
+  in doubt at Lahore: crlp-3-lhr, prepared 14:20:09
 [PASS] The prepared change survived the crash
 [PASS] It still holds its locks: another session that needs the same row waits
 [PASS] The change is half visible until it is resolved

@@ -1,0 +1,68 @@
+CRLP Group 9 (Seed 9) - API, sync worker and simulator
+Run at 2026-12-19 14:21:16 UTC
+
+=== Sign-in and roles ===
+[PASS] Wrong password refused
+[PASS] Unknown user gets the same answer
+[PASS] No token refused
+[PASS] Changed token refused
+[PASS] Manager cannot dispatch
+[PASS] Dispatcher cannot read reports
+[PASS] Compliance officer can
+[PASS] Every reading page answers with data: 14 pages
+
+=== Clear errors ===
+[PASS] Same origin and destination: 422 Origin and destination must be different hubs.
+[PASS] Deliver a shipment that never left: 409 Shipment 110045 does not exist or is not on the road.
+[PASS] Unknown shipment: 404 This shipment was not found.
+[PASS] Unknown tracking number: 404 This tracking number was not found.
+
+=== One shipment from booking to delivery, through the API only ===
+[PASS] Dock booked from the list of suitable docks: 15 docks offered
+[PASS] Checked in
+[PASS] First reading set it in transit, without any alert
+[PASS] Delivered
+History: BOOKED -> DISPATCHED -> IN_TRANSIT -> DELIVERED, by dispatcher
+[PASS] All 120 readings can be read back
+[PASS] Public tracking shows the status and nothing private: tracking_number, status, from_city, to_city, created_at, dispatched_at, delivered_at, promised_by
+[PASS] Cancelled with a reason
+
+=== Competing users ===
+[PASS] Two users, one dock slot: exactly one wins, 20 times out of 20: Dock KHI-D001 is already booked for part of that time.
+[PASS] Fifteen users, one slot: one wins: {409: 14, 201: 1}
+[PASS] Five users, one truck: one wins: {409: 4, 200: 1}
+
+=== Sensor packets ===
+[PASS] Unknown device refused
+[PASS] Reading from the future refused
+[PASS] Scenario duplicate: {'stored': 120, 'duplicates': 24}, 0 alerts
+[PASS] Scenario duplicate: read back in time order
+[PASS] Scenario late: {'stored': 120, 'duplicates': 0}, 0 alerts
+[PASS] Scenario late: read back in time order
+
+=== A breach becomes an alert with no manual step ===
+[PASS] Scenario cooling-failure: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}
+[PASS] Delay from sending a packet to the stored alert is below 2 s: median 171 ms, 95% 197 ms, longest 222 ms, 30 runs
+
+=== Worker stopped, then started again ===
+While it was off, 120 readings and 5 hub changes collected.
+[PASS] Nothing lost, nothing twice: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}, caught up in 1.0 s
+
+=== Worker killed five times during a stream ===
+[PASS] Every reading once, one alert per shipment: 720 readings, 312 in the core database, 6 alerts
+
+=== Hub stopped, then started again ===
+[PASS] Booking goes on, and only Karachi's changes wait: waiting per hub: {1: 15}
+[PASS] After the restart every hub equals the core database: 304,196 rows identical, caught up in 1.6 s
+
+=== Core database stopped, then started again ===
+[PASS] Trucks can still deliver readings
+[PASS] Staff get a clear message: The main database is not available. Please try again shortly.
+[PASS] Hub copies can still be read
+[PASS] The breach is found afterwards: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}
+[PASS] Every hub equals the core database: 304,198 rows identical
+
+=== After cleaning up ===
+[PASS] Every hub equals the core database: 304,050 rows identical
+
+40 checks passed, 0 failed.

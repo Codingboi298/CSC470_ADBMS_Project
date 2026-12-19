@@ -1,4 +1,4 @@
-"""Runs the course tests: "crlp test" for all of them, or "crlp test 3" for one part."""
+"""Runs the tests: "crlp test" for all except the long ones, "crlp test 3" for one part, "crlp test drills 2" for one drill."""
 from __future__ import annotations
 
 import runpy
@@ -15,11 +15,20 @@ PARTS = {
     "5": "06_Distributed_and_NoSQL/run_part5.py",
     "6": "06_Distributed_and_NoSQL/run_part6.py",
     "7": "06_Distributed_and_NoSQL/run_part7.py",
+    "api": "services/test_services.py",
+    "spoilage": "services/test_spoilage.py",
+    "story": "services/test_story.py",
+    "drills": "services/test_drills.py",
+    "load": "services/test_load.py",
 }
+BY_NAME_ONLY = ("drills", "load")
 
 
 def main() -> int:
-    wanted = sys.argv[1:] or list(PARTS)
+    wanted = sys.argv[1:] or [part for part in PARTS if part not in BY_NAME_ONLY]
+    options = []
+    if wanted[0] == "drills":
+        wanted, options = wanted[:1], wanted[1:]
     if any(part not in PARTS for part in wanted):
         print(f"Choose from: {', '.join(PARTS)}")
         return 2
@@ -28,7 +37,7 @@ def main() -> int:
         started = time.perf_counter()
         print(f"\n######## Part {part} ########")
         try:
-            ok = runpy.run_path(str(ROOT / PARTS[part]), run_name="part")["main"]()
+            ok = runpy.run_path(str(ROOT / PARTS[part]), run_name="part")["main"](*options)
         except Exception:
             traceback.print_exc()
             ok = False

@@ -1,0 +1,33 @@
+CRLP Group 9 (Seed 9) - Early warnings, rescue options and decisions
+Run at 2026-12-19 14:24:12 UTC
+ n  | result |                                test                                |              expected               |                                 actual                                 
+----+--------+--------------------------------------------------------------------+-------------------------------------+------------------------------------------------------------------------
+  1 | PASS   | Rescue: refused before dispatch                                    | CR031                               | CR031 Shipment 110009 does not exist or is not on the road.
+  2 | PASS   | Options: none before dispatch                                      | 0                                   | 0
+  3 | PASS   | Warning: one, however often it is raised                           | 1 OPEN                              | 1 OPEN
+  4 | PASS   | Value: counted as under early warning                              | 1 2000000.00                        | 1 2000000.00
+  5 | PASS   | Options: docks and trucks from all three hubs                      | 12                                  | 12
+  6 | PASS   | Options: quickest first                                            | true                                | true
+  7 | PASS   | Distance: Karachi to Lahore is about 1,020 km                      | true                                | true
+  8 | PASS   | Options: each offered dock and truck can be booked                 | OK                                  | OK
+  9 | PASS   | Truck: too warm refused                                            | CR013                               | CR013 Truck TEST-WARM cannot hold 2.00 to 8.00 C.
+ 10 | PASS   | Truck: too small refused                                           | CR014                               | CR014 The cargo weighs 5000.00 kg, above the truck limit of 900.00 kg.
+ 11 | PASS   | Truck: same truck refused                                          | CR012                               | CR012 Truck 900001 does not exist or is not available.
+ 12 | PASS   | Truck: load moved                                                  | OK                                  | OK
+ 13 | PASS   | Truck: old one to maintenance, new one on the road, warning closed | MAINTENANCE IN_TRANSIT 900002 ACTED | MAINTENANCE IN_TRANSIT 900002 ACTED
+ 14 | PASS   | Value: counted as saved after delivery                             | 1 2000000.00                        | 1 2000000.00
+ 15 | PASS   | Rescue: refused after delivery                                     | CR031                               | CR031 Shipment 110009 does not exist or is not on the road.
+ 16 | PASS   | Breach: open warning becomes TOO_LATE                              | TOO_LATE                            | TOO_LATE
+ 17 | PASS   | Warning: none while a breach is open                               | 1                                   | 1
+ 18 | PASS   | Warning: a finished one cannot be closed                           | CR032                               | CR032 Warning 2 does not exist or is not open.
+ 19 | PASS   | Dock: rescue after a breach is still possible                      | OK                                  | OK
+ 20 | PASS   | Value: a breached shipment is not counted as saved                 | 1                                   | 1
+
+        summary        
+-----------------------
+ 20 of 20 tests passed
+
+
+[PASS] Success and failure cases
+
+1 checks passed, 0 failed.

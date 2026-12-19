@@ -140,9 +140,9 @@ flowchart LR
 - Continuous worker: MongoDB to the core database for breaches, and the core outbox to the hub nodes.
 
 **Done when**
-- [ ] A simulated breach appears as an alert in the core database with no manual step, and the delay is measured.
-- [ ] Stopping the worker or a hub and restarting it loses and duplicates nothing.
-- [ ] API tests pass, including two users competing for the same dock slot.
+- [x] A simulated breach appears as an alert in the core database with no manual step, and the delay is measured.
+- [x] Stopping the worker or a hub and restarting it loses and duplicates nothing.
+- [x] API tests pass, including two users competing for the same dock slot.
 
 ## Phase 6: Web app
 
@@ -174,9 +174,9 @@ flowchart LR
 These are clear, explainable rules, so the team can defend them in the viva.
 
 **Done when**
-- [ ] In a simulated cooling failure, the warning appears before the breach, and the lead time is measured.
-- [ ] A normal door opening raises no critical alert.
-- [ ] Every recommended dock or truck passes the same checks as a real booking.
+- [x] In a simulated cooling failure, the warning appears before the breach, and the lead time is measured.
+- [x] A normal door opening raises no critical alert.
+- [x] Every recommended dock or truck passes the same checks as a real booking.
 
 ## Phase 8: Full system testing
 
@@ -221,8 +221,8 @@ Phase 8 is never skipped; it shrinks to cover whatever has been built.
 | 2. Docker foundation | Done |
 | 3. Course tasks in Docker | Done |
 | 4. Business logic | Done |
-| 5. API and pipeline | In progress |
+| 5. API and pipeline | Done |
 | 6. Web app | Not started |
-| 7. Preventing spoilage | Not started |
-| 8. Full testing | Not started |
+| 7. Preventing spoilage | Done (back end; its screens come with Phase 6) |
+| 8. Full testing | In progress |
 | 9. Report and viva | Not started |

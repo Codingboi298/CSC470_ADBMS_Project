@@ -1,0 +1,38 @@
+CRLP Group 9 (Seed 9) - One vaccine shipment: booked, warned, rescued, delivered
+Run at 2026-12-19 14:28:29 UTC
+
+=== A shipment saved, live ===
+[PASS] Booked, with a cold dock, and checked in there: KHI-D001
+Minute 44: -18.03 C and rising, limit -15 C. The warning is on the staff list.
+[PASS] Its value is counted as at risk: PKR 4,800,000
+About 39.1 minutes left. Options:
+  Option          |     Hub | Distance km | Minutes | In time
+  ----------------+---------+-------------+---------+--------
+  TRUCK RF-1-0052 | KHI-HUB |        34.4 |      23 |     yes
+  TRUCK RF-1-0058 | KHI-HUB |        34.4 |      23 |     yes
+  DOCK KHI-D001   | KHI-HUB |        34.4 |      45 |      no
+  DOCK KHI-D003   | KHI-HUB |        34.4 |      45 |      no
+  TRUCK RF-2-0038 | LHR-HUB |       998.7 |     650 |      no
+  TRUCK RF-2-0044 | LHR-HUB |       998.7 |     650 |      no
+  DOCK LHR-D001   | LHR-HUB |       998.7 |    1299 |      no
+  DOCK LHR-D003   | LHR-HUB |       998.7 |    1299 |      no
+  DOCK ISB-D001   | ISB-HUB |      1109.4 |    1443 |      no
+  DOCK ISB-D003   | ISB-HUB |      1109.4 |    1443 |      no
+[PASS] At least one option is in time, and the quickest is first
+[PASS] A manager cannot order the rescue
+[PASS] Load moved to the spare truck: RF-1-0052
+[PASS] Delivered
+[PASS] The customer sees it as delivered: CRLP-9-0110656
+[PASS] It arrived without a breach: 150 readings from both trucks
+[PASS] Without the rescue it would have broken the limit: in minute 74
+[PASS] Its value is counted as saved: PKR 4,800,000
+[PASS] The faulty truck went to maintenance: RF-1-0040
+
+=== Compliance record ===
+[PASS] It shows the temperature chart, the warning and the decision: 5,490 characters
+[PASS] It needs no other files
+
+=== Every database agrees ===
+[PASS] All three hubs equal the core database: 304,053 rows identical
+
+14 checks passed, 0 failed.

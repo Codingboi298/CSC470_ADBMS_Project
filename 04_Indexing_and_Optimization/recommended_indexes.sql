@@ -24,6 +24,9 @@ CREATE INDEX ix_alerts_shipment ON compliance_breach_alerts (shipment_id, severi
 CREATE INDEX ix_shipments_customer ON shipments (customer_id);
 CREATE INDEX ix_dock_res_shipment ON dock_reservations (shipment_id);
 
+-- Access pattern 6: which shipment a truck carried at a given time (sync worker)
+CREATE INDEX ix_shipments_truck ON shipments (reefer_id, dispatched_at) WHERE dispatched_at IS NOT NULL;
+
 -- Monthly sensor summary per hub (Q2). Refreshed on a schedule, so it can be a
 -- few minutes old. The unique index allows a refresh without blocking readers.
 CREATE MATERIALIZED VIEW mv_hub_monthly_telemetry AS

@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Part 6.1: telemetry documents in MongoDB
-Run at 2026-12-19 13:40:06 UTC
+Run at 2026-12-19 14:20:58 UTC
 [PASS] Documents: 50,000
 
 One document:
@@ -10,8 +10,8 @@ One document:
   "shipment_id": 34309,
   "cargo_category": "PHARMA",
   "hub_id": 3,
-  "recorded_at_utc": "2026-10-10 11:05:14",
-  "received_at_utc": "2026-10-10 11:41:56",
+  "recorded_at_utc": "2026-10-10 11:05:14+00:00",
+  "received_at_utc": "2026-10-10 11:41:56+00:00",
   "metrics": {
     "temp_c": 3.39,
     "allowed_min_c": 2.0,
@@ -50,11 +50,11 @@ One document:
 [PASS] Q1 returns rows: 2
 
 === Q2 Largest temperature rises of truck 5 in October 2026 ===
-  {"shipment_id": 64807, "recorded_at_utc": "2026-10-31 13:03:44", "rise_c": 3.76}
-  {"shipment_id": 69639, "recorded_at_utc": "2026-10-08 04:37:52", "rise_c": 3.68}
-  {"shipment_id": 44468, "recorded_at_utc": "2026-10-23 06:13:54", "rise_c": 2.55}
-  {"shipment_id": 75526, "recorded_at_utc": "2026-10-16 02:54:08", "rise_c": 2.45}
-  {"shipment_id": 81691, "recorded_at_utc": "2026-10-24 13:56:45", "rise_c": 2.11}
+  {"shipment_id": 64807, "recorded_at_utc": "2026-10-31 13:03:44+00:00", "rise_c": 3.76}
+  {"shipment_id": 69639, "recorded_at_utc": "2026-10-08 04:37:52+00:00", "rise_c": 3.68}
+  {"shipment_id": 44468, "recorded_at_utc": "2026-10-23 06:13:54+00:00", "rise_c": 2.55}
+  {"shipment_id": 75526, "recorded_at_utc": "2026-10-16 02:54:08+00:00", "rise_c": 2.45}
+  {"shipment_id": 81691, "recorded_at_utc": "2026-10-24 13:56:45+00:00", "rise_c": 2.11}
 [PASS] Q2 reads fewer documents with its index
 [PASS] Q2 returns rows: 5
 
@@ -69,11 +69,11 @@ One document:
 === Effect of the indexes ===
   Query     | Median ms | Documents read | Keys read |                      Index
   ----------+-----------+----------------+-----------+---------------------------
-  Q1 before |      33.0 |         50,000 |         0 |                       none
-  Q1 after  |      14.3 |          9,035 |     9,035 |            idx_hub_cat_dup
-  Q2 before |      36.3 |         50,000 |         0 |                       none
-  Q2 after  |       4.4 |            270 |       270 | idx_reefer_rec, uq_reading
-  Q3 after  |      39.2 |         15,191 |     9,120 |           idx_geo_location
+  Q1 before |      31.8 |         50,000 |         0 |                       none
+  Q1 after  |      53.0 |          9,035 |     9,035 |            idx_hub_cat_dup
+  Q2 before |      38.1 |         50,000 |         0 |                       none
+  Q2 after  |       5.1 |            270 |       270 | idx_reefer_rec, uq_reading
+  Q3 after  |      76.6 |         15,191 |     9,120 |           idx_geo_location
 Q3 has no "before": MongoDB refuses a $geoNear query without a 2dsphere index.
 
 10 checks passed, 0 failed.

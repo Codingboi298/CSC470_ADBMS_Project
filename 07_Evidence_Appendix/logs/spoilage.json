@@ -1,0 +1,33 @@
+{
+  "lead_minutes_simulated": {
+    "n": 800,
+    "min": 13,
+    "median": 25.0,
+    "p95": 31,
+    "max": 33
+  },
+  "false_warnings_of_1600": 0,
+  "estimate_error_minutes": {
+    "0 min after the warning": {
+      "n": 800,
+      "min": -10.9,
+      "median": -1.31,
+      "p95": 10.99,
+      "max": 20.43
+    },
+    "5 min after the warning": {
+      "n": 800,
+      "min": -12.62,
+      "median": -1.35,
+      "p95": 2.86,
+      "max": 7.31
+    }
+  },
+  "lead_minutes_live": {
+    "n": 4,
+    "min": 17.0,
+    "median": 24.5,
+    "p95": 30.0,
+    "max": 30.0
+  }
+}

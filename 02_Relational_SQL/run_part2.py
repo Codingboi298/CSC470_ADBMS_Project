@@ -21,5 +21,11 @@ def main() -> bool:
     out(done.stdout)
     out.check("Success and failure cases", done.returncode == 0 and "FAIL" not in done.stdout)
     ok = out.close() and ok
+
+    out = Report("part2_spoilage_tests", "Early warnings, rescue options and decisions")
+    done = psql("crlp_lab", "02_Relational_SQL/08_spoilage_prevention_tests.sql")
+    out(done.stdout)
+    out.check("Success and failure cases", done.returncode == 0 and "FAIL" not in done.stdout)
+    ok = out.close() and ok
     drop_lab()
     return ok

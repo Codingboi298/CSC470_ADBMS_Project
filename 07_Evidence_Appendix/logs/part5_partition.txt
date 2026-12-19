@@ -1,9 +1,9 @@
 CRLP Group 9 (Seed 9) - Part 5.5: network partition between the hubs
-Run at 2026-12-19 13:39:22 UTC
+Run at 2026-12-19 14:20:13 UTC
 Islamabad was killed and the Karachi-Lahore link was cut. Every node still answers its own users.
 
 === Availability first (local commit) ===
-Karachi changed the fee to 2,000 in 15.0 ms. Lahore stored a shipment of its own in 11.2 ms.
+Karachi changed the fee to 2,000 in 9.7 ms. Lahore stored a shipment of its own in 11.3 ms.
 [PASS] Both sides keep working, but Lahore reads old data: Karachi has 2,000, Lahore shows 1,000
 
 === Consistency first (quorum commit) ===
@@ -11,10 +11,10 @@ Karachi changed the fee to 2,000 in 15.0 ms. Lahore stored a shipment of its own
 Until it is confirmed, other sessions do not see the row (read returned None).
 
 === Healing ===
-Lahore showed the new fee 1.6 s after the link came back. Both directions were equal after 1.6 s.
-[PASS] The waiting quorum write completed by itself: it waited 9.5 s in total
+Lahore showed the new fee 1.5 s after the link came back. Both directions were equal after 1.6 s.
+[PASS] The waiting quorum write completed by itself: it waited 9.6 s in total
 [PASS] No write was lost
-[PASS] The killed hub caught up after its restart: 1.3 s
+[PASS] The killed hub caught up after its restart: 1.9 s
 
 === Design choice (PACELC) ===
 Hub copies are for reading, so during a partition they stay available and may be old (PA). Without a partition

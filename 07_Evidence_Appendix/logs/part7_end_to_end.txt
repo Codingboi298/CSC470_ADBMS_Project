@@ -1,19 +1,36 @@
 CRLP Group 9 (Seed 9) - Part 7.1: one shipment through every system
-Run at 2026-12-19 13:49:53 UTC
+Run at 2026-12-19 14:21:02 UTC
 
-=== 1. Core database: book, reserve a dock, dispatch ===
-Shipment 110001 left with truck 37. Risk score 60.
+=== 1. Staff book and dispatch a vaccine shipment (API -> core database) ===
+CRLP-9-0110043 left KHI-HUB for LHR-HUB with truck RF-1-0040. Risk score 60.
 
-=== 2. Hubs: the Karachi copy reaches Lahore ===
-Visible at Lahore 3.9 ms after the quorum commit.
+=== 2. The hubs learn about it (core outbox -> worker -> Karachi -> Lahore) ===
+[PASS] Lahore shows the shipment that left Karachi: the slowest change was confirmed by two hubs after 1305 ms
 
-=== 3. MongoDB: three sensor packets arrive ===
-[PASS] One of three packets is a real breach
+=== 3. The truck sends readings, and its cooling fails (API -> MongoDB) ===
+[PASS] MongoDB stored every packet once
 
-=== 4. The breach goes back to the core database ===
-[PASS] The trigger marked the shipment and raised one alert: risk score 60 -> 80
-[PASS] It appears in the at-risk view
+=== 4. The breach reaches the core database (worker -> trigger -> alert) ===
+[PASS] The shipment is marked and has one critical alert: risk score 60 -> 80
+[PASS] It is on the manager's at-risk list
+MongoDB keeps all 120 readings. The core database keeps the 47 that matter: the first one and those out of range.
 
-Whole scenario: 0.91 s.
+=== 5. The compliance officer acts, and the cargo is delivered ===
+[PASS] Alert acknowledged and closed
+[PASS] Delivered, and the truck is free again
+  shipment -            -> BOOKED       dispatcher
+  shipment BOOKED       -> DISPATCHED   dispatcher
+  warning  -            -> OPEN         crlp_worker
+  shipment DISPATCHED   -> IN_TRANSIT   crlp_worker
+  alert    -            -> OPEN         crlp_worker
+  warning  OPEN         -> TOO_LATE     crlp_worker
+  shipment IN_TRANSIT   -> BREACHED     crlp_worker
+  alert    OPEN         -> ACKNOWLEDGED compliance
+  alert    ACKNOWLEDGED -> QUARANTINED  compliance: Vaccine set aside for testing
+  shipment BREACHED     -> DELIVERED    dispatcher
 
-3 checks passed, 0 failed.
+=== 6. Every system agrees ===
+[PASS] All three hubs equal the core database: 304,052 rows identical
+Whole scenario: 14.0 s, including these checks.
+
+7 checks passed, 0 failed.

@@ -55,6 +55,7 @@ SELECT pg_temp.expect('Reserve: overweight cargo refused', 'CR003', $$CALL sp_re
 SELECT pg_temp.expect('Reserve: offline dock refused', 'CR002', $$CALL sp_reserve_dock_slot(900003, 900001, '2099-01-01 08:00+00', '2099-01-01 10:00+00')$$);
 SELECT pg_temp.expect('Reserve: cancelled shipment refused', 'CR003', $$CALL sp_reserve_dock_slot(900001, 900003, '2099-01-02 08:00+00', '2099-01-02 10:00+00')$$);
 SELECT pg_temp.expect('Reserve: slot ending before start refused', 'CR001', $$CALL sp_reserve_dock_slot(900001, 900001, '2099-01-01 12:00+00', '2099-01-01 10:00+00')$$);
+SELECT pg_temp.expect('Reserve: slot in the past refused', 'CR001', $$CALL sp_reserve_dock_slot(900001, 900001, '2024-01-01 08:00+00', '2024-01-01 10:00+00')$$);
 
 -- sp_dispatch_shipment_and_manifest
 SELECT pg_temp.expect('Dispatch: truck in maintenance refused', 'CR012', $$CALL sp_dispatch_shipment_and_manifest(900001, 900004, 'PK-T-1', 10)$$);

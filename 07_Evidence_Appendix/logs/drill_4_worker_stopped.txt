@@ -1,0 +1,8 @@
+CRLP Group 9 (Seed 9) - Drill 4: the sync worker dies during a cooling failure
+Run at 2026-12-19 14:30:39 UTC
+The worker was killed. The truck keeps sending, and its cargo passes the limit.
+[PASS] Readings are still accepted: {'stored': 60, 'duplicates': 0}
+[PASS] The status page shows that the worker is silent: last sign of life 5.9 s ago, 120 readings waiting
+[PASS] After the restart the breach is found, with nothing lost or doubled: alert 0.7 s after the restart, 120 of 120 readings, 52 rows in the core database, all different
+
+3 checks passed, 0 failed.

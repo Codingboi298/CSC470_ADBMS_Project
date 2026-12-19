@@ -6,6 +6,6 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 RUN pip install --no-cache-dir --disable-pip-version-check "psycopg[binary]==3.3.10" pymongo==4.20.3
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/project/docker/setup:/project/docker/tests
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/project/docker/setup:/project/docker/tests:/project/services
 WORKDIR /project
 ENTRYPOINT ["python", "docker/tests/run.py"]

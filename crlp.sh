@@ -36,11 +36,12 @@ prepare() {
 
 start_stack() {
     began=$(date +%s)
-    docker compose up --detach --build || fail "The stack did not start. See the messages above."
+    docker compose up --detach --build setup || fail "The databases did not start. See the messages above."
     id=$(docker compose ps --all --quiet setup)
     docker logs --follow --since "$(docker inspect --format '{{.State.StartedAt}}' "$id")" "$id"
     code=$(docker wait "$id")
     [ "$code" = 0 ] || fail 'Setup failed. Run "./crlp.sh logs setup" for the full output.'
+    docker compose up --detach --build --wait --no-deps api worker || fail 'The services did not start. Run "./crlp.sh logs api" for details.'
     echo "CRLP is ready. Total time: $(($(date +%s) - began)) seconds."
 }
 
@@ -50,7 +51,8 @@ case "${1:-help}" in
     status) prepare; docker compose ps --all ;;
     logs) prepare; shift; docker compose logs "$@" ;;
     verify) prepare; docker compose run --rm --no-deps setup python verify.py ;;
-    test) prepare; shift; docker compose --profile test run --rm --build tests "$@" ;;
+    test) prepare; shift; docker compose build --quiet tests && docker compose run --rm tests "$@" ;;
+    simulate) prepare; shift; docker compose run --rm --no-deps simulator "$@" ;;
     backup) prepare; docker compose exec -T -u postgres core_db backup.sh ;;
     reset)
         prepare
@@ -70,7 +72,8 @@ Usage: ./crlp.sh <command>
   stop           Stop everything and keep the data
   status         Show each container and its health
   verify         Check the data in every database
-  test [part]    Run the course tests, or one part (2 to 7), and save the logs
+  test [part]    Run the course tests, or one part (2 to 7, api, spoilage, story, drills, load), and save the logs
+  simulate ...   Send sensor readings as a truck (--help lists the scenarios)
   backup         Back up the core database and start archiving its log
   logs [name]    Show logs, for one service or all of them
   reset [yes]    Delete all data and load it again

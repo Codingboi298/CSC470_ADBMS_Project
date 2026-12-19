@@ -1,8 +1,10 @@
 {
-  "seconds": 0.91,
-  "hub_delay_ms": 3.9,
+  "seconds": 14.0,
+  "slowest_hub_delivery_ms": "1305",
   "risk": [
     60,
     80
-  ]
+  ],
+  "mongo_readings": 120,
+  "core_readings": 47
 }

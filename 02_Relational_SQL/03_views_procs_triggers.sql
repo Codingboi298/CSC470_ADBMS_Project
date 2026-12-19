@@ -105,6 +105,9 @@ BEGIN
     IF p_slot_end <= p_slot_start THEN
         RAISE EXCEPTION 'The slot must end after it starts.' USING ERRCODE = 'CR001';
     END IF;
+    IF p_slot_end <= now() THEN
+        RAISE EXCEPTION 'This slot is already over.' USING ERRCODE = 'CR001';
+    END IF;
 
     SELECT * INTO v_ship FROM shipments WHERE shipment_id = p_shipment_id FOR NO KEY UPDATE;
     IF NOT FOUND OR v_ship.shipment_status IN ('CANCELLED', 'DELIVERED') THEN

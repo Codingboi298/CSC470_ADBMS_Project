@@ -40,29 +40,29 @@
   "equality": {
     "tracking number": {
       "btree": {
-        "build_s": 0.07,
+        "build_s": 0.12,
         "mb": 3.3,
-        "lookup_ms": 0.284,
+        "lookup_ms": 0.351,
         "ranges": true
       },
       "hash": {
-        "build_s": 0.17,
+        "build_s": 0.15,
         "mb": 4.0,
-        "lookup_ms": 0.187,
+        "lookup_ms": 0.243,
         "ranges": false
       }
     },
     "truck": {
       "btree": {
-        "build_s": 0.15,
+        "build_s": 0.17,
         "mb": 2.2,
-        "lookup_ms": 0.412,
+        "lookup_ms": 0.53,
         "ranges": true
       },
       "hash": {
-        "build_s": 0.62,
+        "build_s": 0.67,
         "mb": 12.6,
-        "lookup_ms": 0.449,
+        "lookup_ms": 0.471,
         "ranges": false
       }
     }
@@ -71,29 +71,29 @@
     "5": {
       "full scan": {
         "pages": 1580,
-        "ms": 36.58
+        "ms": 28.54
       },
       "hash partition": {
         "pages": 1103,
-        "ms": 4.04
+        "ms": 3.79
       },
       "B+ tree": {
         "pages": 31,
-        "ms": 0.86
+        "ms": 0.94
       }
     },
     "2500": {
       "full scan": {
         "pages": 1580,
-        "ms": 26.18
+        "ms": 27.92
       },
       "hash partition": {
         "pages": 909,
-        "ms": 3.32
+        "ms": 4.36
       },
       "B+ tree": {
         "pages": 4,
-        "ms": 0.07
+        "ms": 0.13
       }
     }
   },

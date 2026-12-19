@@ -38,7 +38,11 @@ INSERT INTO status_rules VALUES
     ('truck', 'AVAILABLE', 'MAINTENANCE'),
     ('truck', 'IN_TRANSIT', 'AVAILABLE'),
     ('truck', 'IN_TRANSIT', 'MAINTENANCE'),
-    ('truck', 'MAINTENANCE', 'AVAILABLE');
+    ('truck', 'MAINTENANCE', 'AVAILABLE'),
+    ('truck', 'AVAILABLE', 'QUARANTINED'),
+    ('truck', 'IN_TRANSIT', 'QUARANTINED'),
+    ('truck', 'QUARANTINED', 'AVAILABLE'),
+    ('truck', 'QUARANTINED', 'MAINTENANCE');
 
 -- ------------------------------------------------------------ 2. Audit trail
 -- Dock bookings keep their own trail in dock_audit_log.

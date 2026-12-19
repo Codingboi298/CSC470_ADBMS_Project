@@ -1,5 +1,5 @@
 # CRLP commands for Windows. Run from the project folder as: .\crlp <command>
-param([string]$Command = 'help', [string]$Option = '')
+param([string]$Command = 'help', [string]$Option = '', [Parameter(ValueFromRemainingArguments)][string[]]$Rest)
 
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
@@ -35,12 +35,14 @@ function Initialize-Crlp {
 
 function Start-Stack {
     $timer = [Diagnostics.Stopwatch]::StartNew()
-    docker compose up --detach --build
-    if ($LASTEXITCODE -ne 0) { Stop-WithError 'The stack did not start. See the messages above.' }
+    docker compose up --detach --build setup  # the databases, then the set-up program
+    if ($LASTEXITCODE -ne 0) { Stop-WithError 'The databases did not start. See the messages above.' }
     $id = docker compose ps --all --quiet setup
     docker logs --follow --since (docker inspect --format '{{.State.StartedAt}}' $id) $id
     $code = docker wait $id
     if ($code -ne '0') { Stop-WithError 'Setup failed. Run ".\crlp logs setup" for the full output.' }
+    docker compose up --detach --build --wait --no-deps api worker
+    if ($LASTEXITCODE -ne 0) { Stop-WithError 'The services did not start. Run ".\crlp logs api" for details.' }
     Write-Host ('CRLP is ready. Total time: {0:N0} seconds.' -f $timer.Elapsed.TotalSeconds) -ForegroundColor Green
 }
 
@@ -50,7 +52,8 @@ switch ($Command) {
     'status' { Initialize-Crlp; docker compose ps --all; exit $LASTEXITCODE }
     'logs' { Initialize-Crlp; if ($Option) { docker compose logs $Option } else { docker compose logs }; exit $LASTEXITCODE }
     'verify' { Initialize-Crlp; docker compose run --rm --no-deps setup python verify.py; exit $LASTEXITCODE }
-    'test' { Initialize-Crlp; $parts = @($Option) -ne ''; docker compose --profile test run --rm --build tests @parts; exit $LASTEXITCODE }
+    'test' { Initialize-Crlp; $parts = @(@($Option) + @($Rest) | Where-Object { $_ }); docker compose build --quiet tests; docker compose run --rm tests @parts; exit $LASTEXITCODE }
+    'simulate' { Initialize-Crlp; docker compose run --rm --no-deps simulator $Option @Rest; exit $LASTEXITCODE }
     'backup' { Initialize-Crlp; docker compose exec -T -u postgres core_db backup.sh; exit $LASTEXITCODE }
     'reset' {
         Initialize-Crlp
@@ -70,7 +73,8 @@ Usage: .\crlp <command>
   stop           Stop everything and keep the data
   status         Show each container and its health
   verify         Check the data in every database
-  test [part]    Run the course tests, or one part (2 to 7), and save the logs
+  test [part]    Run the course tests, or one part (2 to 7, api, spoilage, story, drills, load), and save the logs
+  simulate ...   Send sensor readings as a truck (--help lists the scenarios)
   backup         Back up the core database and start archiving its log
   logs [name]    Show logs, for one service or all of them
   reset [yes]    Delete all data and load it again

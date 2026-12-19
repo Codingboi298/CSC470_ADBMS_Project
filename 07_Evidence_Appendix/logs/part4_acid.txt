@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Part 4.1: COMMIT, SAVEPOINT and ROLLBACK
-Run at 2026-12-19 13:48:59 UTC
+Run at 2026-12-19 14:18:56 UTC
 SET
 
 Case A: booking, dock, truck and bill are committed together
@@ -29,7 +29,7 @@ INSERT 0 1
 SAVEPOINT
 The next statement breaks ck_cargo_manifests_amount on purpose:
 psql:/project/05_Transactions_and_Recovery/acid_savepoints.sql:33: ERROR:  new row for relation "cargo_manifests" violates check constraint "ck_cargo_manifests_amount"
-DETAIL:  Failing row contains (90002, 110002, PK-P4-BAD, 90, 8500.00, -500.00, AUTHORIZED, 2026-12-19 13:48:59.719+00).
+DETAIL:  Failing row contains (90002, 110002, PK-P4-BAD, 90, 8500.00, -500.00, AUTHORIZED, 2026-12-19 14:18:56.686+00).
 ROLLBACK
 INSERT 0 1
 COMMIT
@@ -44,7 +44,7 @@ INSERT 0 1
 UPDATE 1
 The next statement breaks ck_dock_res_slot_time on purpose:
 psql:/project/05_Transactions_and_Recovery/acid_savepoints.sql:48: ERROR:  new row for relation "dock_reservations" violates check constraint "ck_dock_res_slot_time"
-DETAIL:  Failing row contains (104053, 1, 1, 110003, 2031-01-10 18:00:00+00, 2031-01-10 16:00:00+00, CONFIRMED, 2026-12-19 13:48:59.74+00).
+DETAIL:  Failing row contains (104053, 1, 1, 110003, 2031-01-10 18:00:00+00, 2031-01-10 16:00:00+00, CONFIRMED, 2026-12-19 14:18:56.706+00).
 PostgreSQL now refuses every statement until the transaction ends:
 psql:/project/05_Transactions_and_Recovery/acid_savepoints.sql:50: ERROR:  current transaction is aborted, commands ignored until end of transaction block
 ROLLBACK

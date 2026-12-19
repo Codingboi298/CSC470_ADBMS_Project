@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Shipment life cycle: status rules, audit, outbox, duplicates and privileges
-Run at 2026-12-19 13:48:47 UTC
+Run at 2026-12-19 14:24:12 UTC
  n  | result |                      test                       |                             expected                             |                                   actual                                    
 ----+--------+-------------------------------------------------+------------------------------------------------------------------+-----------------------------------------------------------------------------
   1 | PASS   | Create: booked with a tracking number           | BOOKED CRLP-9-0110001                                            | BOOKED CRLP-9-0110001

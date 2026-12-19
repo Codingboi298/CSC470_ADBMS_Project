@@ -29,7 +29,7 @@ RAW = APP / "03_Data_Generator" / "raw_data"
 SQL = APP / "02_Relational_SQL"
 CORE_SCHEMA = SQL / "01_schema_3nf.sql"
 # Installed after the load, so the triggers do not fire for historic rows
-CORE_PROGRAMS = [SQL / "03_views_procs_triggers.sql", SQL / "04_business_logic.sql"]
+CORE_PROGRAMS = [SQL / "03_views_procs_triggers.sql", SQL / "04_business_logic.sql", SQL / "07_spoilage_prevention.sql"]
 CORE_INDEXES = APP / "04_Indexing_and_Optimization" / "recommended_indexes.sql"
 HUB_SCHEMA = APP / "06_Distributed_and_NoSQL" / "hub_schema.sql"
 HUB_LINKS = APP / "06_Distributed_and_NoSQL" / "hub_links.sql"
@@ -266,6 +266,16 @@ def load_mongo() -> None:
     print(f"MongoDB: loaded in {time.perf_counter() - started:.2f}s.")
 
 
+def finish_mongo() -> None:
+    """The services' own account and the index the sync worker reads by."""
+    with mongo() as client:
+        db = client["crlp_telemetry"]
+        db["sensor_logs"].create_index([("sync_state", ASCENDING), ("_id", ASCENDING)], name="idx_waiting_for_sync", partialFilterExpression={"sync_state": "NEW"})
+        db["sensor_logs"].create_index([("shipment_id", ASCENDING), ("recorded_at_utc", ASCENDING)], name="idx_shipment_time")
+        command = "updateUser" if db.command("usersInfo", "crlp_app")["users"] else "createUser"
+        db.command(command, "crlp_app", pwd=os.environ["MONGO_APP_PASSWORD"], roles=["readWrite"])
+
+
 def main() -> int:
     started = time.perf_counter()
     print("=== CRLP setup ===")
@@ -278,6 +288,7 @@ def main() -> int:
         load_hub(hub)
     link_hubs()
     load_mongo()
+    finish_mongo()
     print(f"=== Setup finished in {time.perf_counter() - started:.1f}s ===\n")
     return verify.main()
 
