@@ -1,17 +1,17 @@
 CRLP Group 9 (Seed 9) - Part 5.6: the Karachi node dies and its standby takes over
-Run at 2026-12-19 14:20:28 UTC
-Karachi was killed under load, after 260 confirmed writes.
-Failure detected after 12.2 s. The promoted standby accepted its first write after 14.8 s (RTO).
-0 of 260 confirmed writes are missing on the new primary (RPO). Seed shipments there: 45,807.
-[PASS] RTO is within the 30 second target: 14.8 s
+Run at 2026-12-19 16:42:08 UTC
+Karachi was killed under load, after 261 confirmed writes.
+Failure detected after 12.1 s. The promoted standby accepted its first write after 14.9 s (RTO).
+0 of 261 confirmed writes are missing on the new primary (RPO). Seed shipments there: 45,807.
+[PASS] RTO is within the 30 second target: 14.9 s
 [PASS] At most one second of writes was lost: 0 writes
 The standby copies asynchronously, so a few writes can be lost. A quorum write would also wait for another hub.
 
 === Returning to normal ===
-  pg_rewind: servers diverged at WAL location 0/6CA1A30 on timeline 1
-  pg_rewind: rewinding from last common checkpoint at 0/6BC8828 on timeline 1
+  pg_rewind: servers diverged at WAL location 0/6D7A458 on timeline 1
+  pg_rewind: rewinding from last common checkpoint at 0/6C21458 on timeline 1
   pg_rewind: Done!
-[PASS] The old primary leads again and the standby follows it: 11.4 s
+[PASS] The old primary leads again and the standby follows it: 9.4 s
 [PASS] pg_rewind removed the write that only the promoted standby had
 This was a drill: the test write on the promoted node was meant to be discarded. After a real failover the
 promoted node stays primary, and the old one is rewound and follows it.

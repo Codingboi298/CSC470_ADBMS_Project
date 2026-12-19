@@ -2,3 +2,6 @@
 # Keep captured evidence exactly as recorded
 07_Evidence_Appendix/**/*.txt -text
 *.cmd text eol=crlf
+# Not part of the submission ZIP
+PROJECT_PLAN.md export-ignore
+Project-*.docx export-ignore

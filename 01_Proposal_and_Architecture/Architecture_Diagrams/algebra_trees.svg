@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 350" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Relational algebra trees of Q1 and Q5 before and after the optimizer&#x27;s rewrites"><rect width="960" height="350" fill="#ffffff"/><defs><marker id="a5a6875" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#5a6875"/></marker><marker id="a1f5fa8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#1f5fa8"/></marker><marker id="a1d7a55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#1d7a55"/></marker><marker id="ab3322b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#b3322b"/></marker><marker id="a9a6200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#9a6200"/></marker></defs>
+<path d="M262 8 L262 342" fill="none" stroke="#d5dbe1" stroke-width="1.4"/>
+<path d="M566 8 L566 342" fill="none" stroke="#d5dbe1" stroke-width="1.4"/>
+<path d="M772 8 L772 342" fill="none" stroke="#d5dbe1" stroke-width="1.4"/>
+<text x="131" y="18" font-size="12" fill="#1f5fa8" text-anchor="middle" font-weight="600">Q1 as written</text>
+<text x="131" y="44" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">τ value ↓</text>
+<path d="M131 50 L131 62" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="131" y="74" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">π 8 columns</text>
+<path d="M131 80 L131 92" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="131" y="106" font-size="11" fill="#b3322b" text-anchor="middle" font-weight="600">σ Karachi, medicine, breached</text>
+<path d="M131 112 L131 126" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="131" y="140" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">⟕ reefer_id</text>
+<path d="M124 146 L100 168" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<path d="M140 146 L185 168" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="205" y="181" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">reefer_units</text>
+<text x="95" y="181" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">⋈ shipment_id</text>
+<path d="M88 187 L70 209" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<path d="M104 187 L150 209" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="168" y="222" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">cargo_manifests</text>
+<text x="65" y="222" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">⋈ customer_id</text>
+<path d="M58 228 L42 250" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<path d="M74 228 L112 250" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="42" y="263" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">shipments</text>
+<text x="42" y="276" font-size="9.8" fill="#5a6875" text-anchor="middle">110,000 rows</text>
+<text x="125" y="263" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">customers</text>
+<text x="414" y="18" font-size="12" fill="#1f5fa8" text-anchor="middle" font-weight="600">Q1 as executed</text>
+<text x="414" y="44" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">τ value ↓  (sort)</text>
+<path d="M414 50 L414 62" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="414" y="74" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">π 8 columns</text>
+<path d="M414 80 L414 92" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="414" y="106" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">⟕ reefer_id</text>
+<text x="414" y="119" font-size="9.8" fill="#5a6875" text-anchor="middle">hash join</text>
+<path d="M405 123 L375 142" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<path d="M424 123 L495 142" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="510" y="155" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">reefer_units</text>
+<text x="370" y="155" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">⋈ customer_id</text>
+<text x="370" y="168" font-size="9.8" fill="#5a6875" text-anchor="middle">hash join</text>
+<path d="M361 172 L335 192" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<path d="M380 172 L455 192" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="470" y="205" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">customers</text>
+<text x="330" y="205" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">⋈ shipment_id</text>
+<text x="330" y="218" font-size="9.8" fill="#5a6875" text-anchor="middle">hash join</text>
+<path d="M322 222 L312 244" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<path d="M340 222 L420 244" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="435" y="257" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">cargo_manifests</text>
+<text x="330" y="257" font-size="11" fill="#1d7a55" text-anchor="middle" font-weight="600">σ pushed down</text>
+<text x="330" y="270" font-size="9.8" fill="#5a6875" text-anchor="middle">441 of 110,000 rows</text>
+<path d="M330 275 L330 292" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="330" y="305" font-size="11" fill="#1d7a55" text-anchor="middle" font-weight="600">π pushed down</text>
+<path d="M330 310 L330 324" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="330" y="337" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">shipments</text>
+<text x="669" y="18" font-size="12" fill="#1f5fa8" text-anchor="middle" font-weight="600">Q5 as written</text>
+<text x="669" y="60" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">τ time</text>
+<path d="M669 66 L669 90" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="669" y="104" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">π 6 columns</text>
+<path d="M669 110 L669 134" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="669" y="148" font-size="11" fill="#b3322b" text-anchor="middle" font-weight="600">σ truck = 5 and</text>
+<text x="669" y="163" font-size="11" fill="#b3322b" text-anchor="middle" font-weight="600">day(time) in 1–15 Oct</text>
+<text x="669" y="178" font-size="9.8" fill="#5a6875" text-anchor="middle">a function hides the column:</text>
+<text x="669" y="191" font-size="9.8" fill="#5a6875" text-anchor="middle">every row must be read</text>
+<path d="M669 197 L669 220" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="669" y="234" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">readings</text>
+<text x="669" y="247" font-size="9.8" fill="#5a6875" text-anchor="middle">full scan, 320,000 rows</text>
+<text x="866" y="18" font-size="12" fill="#1f5fa8" text-anchor="middle" font-weight="600">Q5 rewritten</text>
+<text x="866" y="60" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">τ time  (almost free)</text>
+<text x="866" y="73" font-size="9.8" fill="#5a6875" text-anchor="middle">index order, ties only</text>
+<path d="M866 78 L866 94" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="866" y="108" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">π 6 columns</text>
+<path d="M866 114 L866 134" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="866" y="148" font-size="11" fill="#1d7a55" text-anchor="middle" font-weight="600">σ truck = 5 and</text>
+<text x="866" y="163" font-size="11" fill="#1d7a55" text-anchor="middle" font-weight="600">1 Oct ≤ time &lt; 16 Oct</text>
+<text x="866" y="178" font-size="9.8" fill="#5a6875" text-anchor="middle">matches the index key</text>
+<path d="M866 186 L866 220" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="866" y="234" font-size="11" fill="#1b2733" text-anchor="middle" font-weight="600">readings</text>
+<text x="866" y="247" font-size="9.8" fill="#5a6875" text-anchor="middle">index scan, 340 rows</text>
+</svg>

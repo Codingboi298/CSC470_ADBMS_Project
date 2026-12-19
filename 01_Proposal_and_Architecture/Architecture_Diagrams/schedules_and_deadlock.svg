@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 190" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Precedence graphs of schedules A and B, and the wait-for graph of the deadlock"><rect width="960" height="190" fill="#ffffff"/><defs><marker id="a5a6875" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#5a6875"/></marker><marker id="a1f5fa8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#1f5fa8"/></marker><marker id="a1d7a55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#1d7a55"/></marker><marker id="ab3322b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#b3322b"/></marker><marker id="a9a6200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#9a6200"/></marker></defs>
+<path d="M330 8 L330 182" fill="none" stroke="#d5dbe1" stroke-width="1.4"/>
+<path d="M620 8 L620 182" fill="none" stroke="#d5dbe1" stroke-width="1.4"/>
+<text x="165" y="20" font-size="12" fill="#1d7a55" text-anchor="middle" font-weight="600">Schedule A: no cycle</text>
+<text x="165" y="182" font-size="10.5" fill="#5a6875" text-anchor="middle">equivalent serial order: T1, T3, T2, T4</text>
+<path d="M62 92 Q88 79 113 66" fill="none" stroke="#1d7a55" stroke-width="1.5" marker-end="url(#a1d7a55)"/>
+<path d="M143 72 Q168 100 192 128" fill="none" stroke="#1d7a55" stroke-width="1.5" marker-end="url(#a1d7a55)"/>
+<path d="M222 133 Q246 121 271 109" fill="none" stroke="#1d7a55" stroke-width="1.5" marker-end="url(#a1d7a55)"/>
+<path d="M63 105 Q125 121 187 137" fill="none" stroke="#1d7a55" stroke-width="1.5" marker-end="url(#a1d7a55)"/>
+<path d="M148 63 Q209 79 270 95" fill="none" stroke="#1d7a55" stroke-width="1.5" marker-end="url(#a1d7a55)"/>
+<path d="M64 100 Q166 100 269 100" fill="none" stroke="#1d7a55" stroke-width="1.5" marker-end="url(#a1d7a55)"/>
+<circle cx="45" cy="100" r="17" fill="#ebf7f1" stroke="#1d7a55" stroke-width="1.5"/>
+<text x="45" y="104" font-size="12" fill="#1d7a55" text-anchor="middle" font-weight="600">T1</text>
+<circle cx="130" cy="58" r="17" fill="#ebf7f1" stroke="#1d7a55" stroke-width="1.5"/>
+<text x="130" y="62" font-size="12" fill="#1d7a55" text-anchor="middle" font-weight="600">T3</text>
+<circle cx="205" cy="142" r="17" fill="#ebf7f1" stroke="#1d7a55" stroke-width="1.5"/>
+<text x="205" y="146" font-size="12" fill="#1d7a55" text-anchor="middle" font-weight="600">T2</text>
+<circle cx="288" cy="100" r="17" fill="#ebf7f1" stroke="#1d7a55" stroke-width="1.5"/>
+<text x="288" y="104" font-size="12" fill="#1d7a55" text-anchor="middle" font-weight="600">T4</text>
+<text x="62" y="72" font-size="9.8" fill="#5a6875" text-anchor="middle">R1</text>
+<text x="178" y="92" font-size="9.8" fill="#5a6875" text-anchor="middle">S1</text>
+<text x="252" y="140" font-size="9.8" fill="#5a6875" text-anchor="middle">D1, S1</text>
+<text x="110" y="136" font-size="9.8" fill="#5a6875" text-anchor="middle">D1</text>
+<text x="222" y="70" font-size="9.8" fill="#5a6875" text-anchor="middle">S1</text>
+<text x="200" y="112" font-size="9.8" fill="#5a6875" text-anchor="middle">D1</text>
+<text x="475" y="20" font-size="12" fill="#b3322b" text-anchor="middle" font-weight="600">Schedule B: cycle T1 and T2</text>
+<text x="475" y="182" font-size="10.5" fill="#5a6875" text-anchor="middle">a lost update on dock D1</text>
+<path d="M383 93 Q418 78 452 93" fill="none" stroke="#b3322b" stroke-width="1.5" marker-end="url(#ab3322b)"/>
+<path d="M452 107 Q418 122 383 107" fill="none" stroke="#b3322b" stroke-width="1.5" marker-end="url(#ab3322b)"/>
+<path d="M488 93 Q525 78 562 62" fill="none" stroke="#5a6875" stroke-width="1.5" marker-end="url(#a5a6875)"/>
+<path d="M580 74 Q580 100 580 126" fill="none" stroke="#5a6875" stroke-width="1.5" marker-end="url(#a5a6875)"/>
+<path d="M488 107 Q525 122 562 138" fill="none" stroke="#5a6875" stroke-width="1.5" marker-end="url(#a5a6875)"/>
+<path d="M381 90 Q464 36 561 52" fill="none" stroke="#5a6875" stroke-width="1.5" marker-end="url(#a5a6875)"/>
+<path d="M381 110 Q464 164 561 148" fill="none" stroke="#5a6875" stroke-width="1.5" marker-end="url(#a5a6875)"/>
+<circle cx="365" cy="100" r="17" fill="#fdf0ef" stroke="#b3322b" stroke-width="1.5"/>
+<text x="365" y="104" font-size="12" fill="#b3322b" text-anchor="middle" font-weight="600">T1</text>
+<circle cx="470" cy="100" r="17" fill="#fdf0ef" stroke="#b3322b" stroke-width="1.5"/>
+<text x="470" y="104" font-size="12" fill="#b3322b" text-anchor="middle" font-weight="600">T2</text>
+<circle cx="580" cy="55" r="17" fill="#f5f7f9" stroke="#5a6875" stroke-width="1.5"/>
+<text x="580" y="59" font-size="12" fill="#5a6875" text-anchor="middle" font-weight="600">T3</text>
+<circle cx="580" cy="145" r="17" fill="#f5f7f9" stroke="#5a6875" stroke-width="1.5"/>
+<text x="580" y="149" font-size="12" fill="#5a6875" text-anchor="middle" font-weight="600">T4</text>
+<text x="418" y="104" font-size="9.8" fill="#b3322b" text-anchor="middle">both on D1</text>
+<text x="790" y="20" font-size="12" fill="#b3322b" text-anchor="middle" font-weight="600">Deadlock: each waits for the other</text>
+<text x="790" y="182" font-size="10.5" fill="#5a6875" text-anchor="middle">PostgreSQL aborts one session with error 40P01</text>
+<rect x="645" y="78" width="110" height="44" rx="5" fill="#fdf6e7" stroke="#9a6200" stroke-width="1.2"/>
+<text x="700" y="97" font-size="11.5" fill="#1b2733" text-anchor="middle" font-weight="600">Session A</text>
+<text x="700" y="113" font-size="10" fill="#5a6875" text-anchor="middle">holds dock 1</text>
+<rect x="825" y="78" width="110" height="44" rx="5" fill="#fdf0ef" stroke="#b3322b" stroke-width="1.2"/>
+<text x="880" y="97" font-size="11.5" fill="#1b2733" text-anchor="middle" font-weight="600">Session B</text>
+<text x="880" y="113" font-size="10" fill="#5a6875" text-anchor="middle">holds dock 2</text>
+<path d="M715 77 Q790 34 865 77" fill="none" stroke="#b3322b" stroke-width="1.5" marker-end="url(#ab3322b)"/>
+<path d="M865 123 Q790 166 715 123" fill="none" stroke="#b3322b" stroke-width="1.5" marker-end="url(#ab3322b)"/>
+<text x="790" y="50" font-size="10" fill="#b3322b" text-anchor="middle">waits for dock 2</text>
+<text x="790" y="158" font-size="10" fill="#b3322b" text-anchor="middle">waits for dock 1</text>
+</svg>

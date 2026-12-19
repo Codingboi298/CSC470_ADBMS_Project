@@ -1,0 +1,43 @@
+End-to-end tests three times, each from a clean reset (all data deleted and rebuilt)
+
+=== Round 1, 2026-12-19 16:21 UTC ===
+reset exit code 0
+=== ALL CHECKS PASSED ===
+CRLP is ready. Total time: 163 seconds.
+test exit code 0
+7 checks passed, 0 failed.
+40 checks passed, 0 failed.
+25 checks passed, 0 failed.
+14 checks passed, 0 failed.
+Part 7: PASS (11s)
+Part api: PASS (70s)
+Part spoilage: PASS (34s)
+Part story: PASS (17s)
+
+=== Round 2, 2026-12-19 16:26 UTC ===
+reset exit code 0
+=== ALL CHECKS PASSED ===
+CRLP is ready. Total time: 155 seconds.
+test exit code 0
+7 checks passed, 0 failed.
+40 checks passed, 0 failed.
+25 checks passed, 0 failed.
+14 checks passed, 0 failed.
+Part 7: PASS (12s)
+Part api: PASS (71s)
+Part spoilage: PASS (36s)
+Part story: PASS (17s)
+
+=== Round 3, 2026-12-19 16:31 UTC ===
+reset exit code 0
+=== ALL CHECKS PASSED ===
+CRLP is ready. Total time: 149 seconds.
+test exit code 0
+7 checks passed, 0 failed.
+40 checks passed, 0 failed.
+25 checks passed, 0 failed.
+14 checks passed, 0 failed.
+Part 7: PASS (11s)
+Part api: PASS (71s)
+Part spoilage: PASS (36s)
+Part story: PASS (17s)

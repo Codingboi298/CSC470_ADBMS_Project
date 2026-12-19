@@ -1,11 +1,11 @@
 CRLP Group 9 (Seed 9) - Part 7.1: one shipment through every system
-Run at 2026-12-19 14:21:02 UTC
+Run at 2026-12-19 16:42:39 UTC
 
 === 1. Staff book and dispatch a vaccine shipment (API -> core database) ===
-CRLP-9-0110043 left KHI-HUB for LHR-HUB with truck RF-1-0040. Risk score 60.
+CRLP-9-0110094 left KHI-HUB for LHR-HUB with truck RF-1-0040. Risk score 60.
 
 === 2. The hubs learn about it (core outbox -> worker -> Karachi -> Lahore) ===
-[PASS] Lahore shows the shipment that left Karachi: the slowest change was confirmed by two hubs after 1305 ms
+[PASS] Lahore shows the shipment that left Karachi: the slowest change was confirmed by two hubs after 1142 ms
 
 === 3. The truck sends readings, and its cooling fails (API -> MongoDB) ===
 [PASS] MongoDB stored every packet once
@@ -20,8 +20,8 @@ MongoDB keeps all 120 readings. The core database keeps the 47 that matter: the 
 [PASS] Delivered, and the truck is free again
   shipment -            -> BOOKED       dispatcher
   shipment BOOKED       -> DISPATCHED   dispatcher
-  warning  -            -> OPEN         crlp_worker
   shipment DISPATCHED   -> IN_TRANSIT   crlp_worker
+  warning  -            -> OPEN         crlp_worker
   alert    -            -> OPEN         crlp_worker
   warning  OPEN         -> TOO_LATE     crlp_worker
   shipment IN_TRANSIT   -> BREACHED     crlp_worker
@@ -31,6 +31,6 @@ MongoDB keeps all 120 readings. The core database keeps the 47 that matter: the 
 
 === 6. Every system agrees ===
 [PASS] All three hubs equal the core database: 304,052 rows identical
-Whole scenario: 14.0 s, including these checks.
+Whole scenario: 13.4 s, including these checks.
 
 7 checks passed, 0 failed.

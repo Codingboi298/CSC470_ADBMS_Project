@@ -35,10 +35,21 @@ TOKEN_HOURS = 12
 SECRET = os.environ["TOKEN_SECRET"].encode()
 NO_USER_HASH = make_hash("no such user")  # so an unknown name takes as long as a wrong password
 
-pool = ConnectionPool(kwargs={**pg_settings("core_db", "crlp_core", "crlp_api"), "row_factory": dict_row}, min_size=2, max_size=15, timeout=5, open=False,
-                      check=ConnectionPool.check_connection)  # drops connections that died with a restarted database
-hub_pools = {hub["tag"]: ConnectionPool(kwargs={**pg_settings(hub["host"], hub["db"], "crlp_api"), "row_factory": dict_row, "connect_timeout": 3}, min_size=1, max_size=5, timeout=3,
-                                        open=False, check=ConnectionPool.check_connection) for hub in HUBS}
+
+
+def connect_again(lost: ConnectionPool) -> None:
+    """Keeps a pool trying every second during an outage.
+
+    By itself it doubles its wait after every failure, so staff would still be refused long
+    after the database is back.
+    """
+    if not lost.closed:
+        lost.resize(lost.min_size, lost.max_size)
+
+
+RETRY = {"reconnect_timeout": 1, "reconnect_failed": connect_again, "open": False, "check": ConnectionPool.check_connection}  # check drops connections that died with a restarted database
+pool = ConnectionPool(kwargs={**pg_settings("core_db", "crlp_core", "crlp_api"), "row_factory": dict_row}, min_size=2, max_size=15, timeout=5, **RETRY)
+hub_pools = {hub["tag"]: ConnectionPool(kwargs={**pg_settings(hub["host"], hub["db"], "crlp_api"), "row_factory": dict_row, "connect_timeout": 3}, min_size=1, max_size=5, timeout=3, **RETRY) for hub in HUBS}
 client = mongo("crlp_app")
 readings = client["crlp_telemetry"]["sensor_logs"]
 

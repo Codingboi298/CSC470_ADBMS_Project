@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Part 5.1: fragmentation and allocation
-Run at 2026-12-19 14:19:42 UTC
+Run at 2026-12-19 16:41:23 UTC
 [PASS] shipments: complete: 110,000 of 110,000 keys
 [PASS] shipments: disjoint: no key is in two fragments
 [PASS] shipments: reconstruction: the union equals the original rows
@@ -20,8 +20,8 @@ Run at 2026-12-19 14:19:42 UTC
   dock_reservations | 41,518 | 41,485 | 21,047 | 104,050
 
 === Localization: a query for Karachi reads only the Karachi fragment ===
-Aggregate  (cost=1651.14..1651.15 rows=1 width=8)
-  ->  Seq Scan on shipments_khi  (cost=0.00..1649.11 rows=815 width=0)
+Aggregate  (cost=1652.94..1652.95 rows=1 width=8)
+  ->  Seq Scan on shipments_khi  (cost=0.00..1650.82 rows=848 width=0)
         Filter: ((origin_hub_id = 1) AND ((shipment_status)::text = 'BREACHED'::text))
 [PASS] The other two fragments are skipped
 

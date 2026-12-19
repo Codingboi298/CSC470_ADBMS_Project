@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Preventing spoilage: warnings, door openings, rescue, record
-Run at 2026-12-19 14:54:24 UTC
+Run at 2026-12-19 16:52:11 UTC
 
 === The rules on 2,400 simulated trips (200 per row, each with its own noise) ===
   Cargo and scenario            | Left the limits | Warned | Breach | Lead time min/median/max (min)
@@ -61,7 +61,7 @@ About 39.1 minutes left. Options:
 [PASS] A manager cannot order the rescue
 [PASS] Load moved to the spare truck: RF-1-0160
 [PASS] Delivered
-[PASS] The customer sees it as delivered: CRLP-9-0117174
+[PASS] The customer sees it as delivered: CRLP-9-0110496
 [PASS] It arrived without a breach: 150 readings from both trucks
 [PASS] Without the rescue it would have broken the limit: in minute 74
 [PASS] Its value is counted as saved: PKR 4,800,000

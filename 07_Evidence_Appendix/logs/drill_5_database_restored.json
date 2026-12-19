@@ -1,6 +1,6 @@
 {
-  "backup_s": 11.1,
-  "restore_s": 7.2,
-  "archive_ms": 179,
+  "backup_s": 10.3,
+  "restore_s": 8.1,
+  "archive_ms": 102,
   "manifests": 90000
 }

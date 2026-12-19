@@ -3,14 +3,14 @@
     "estimated": 12,
     "actual": 28257,
     "join": "Nested Loop",
-    "ms": 109.9,
+    "ms": 101.8,
     "pages": 93896
   },
   "fresh": {
-    "estimated": 28634,
+    "estimated": 28055,
     "actual": 28257,
     "join": "Hash Join",
-    "ms": 111.7,
+    "ms": 88.3,
     "pages": 11365
   }
 }

@@ -1,22 +1,38 @@
-# Evidence Appendix Index (Deliverable #4)
+# Evidence index
 
-All execution plans, IO/timing benchmarks, deadlock captures, replication lag measurements, and backup/restore logs below were generated directly from live runs on this machine (`.\SQLEXPRESS`, 3-node PostgreSQL 17.5, and MongoDB 8.0.10) using Group 9's deterministic Seed-`9` dataset.
+Everything here was written by our own runs. The first lines of each log show when it ran. Files in `logs` with the ending `.json` hold the same results as numbers.
 
-| File | Assignment Section | Evidence Contents |
+## Logs
+
+| Report section | File in `logs` | Shows |
 |---|---|---|
-| [part2_verification_output.txt](timing_logs/part2_verification_output.txt) | Part 2.1–2.3 | 10-table schema creation, PASS/FAIL tests for `sp_Reserve_Dock_Slot` (`50003`, `50004`), `sp_Dispatch_Shipment_And_Manifest` (`50012`, `50014`), triggers (`50020`, `CRITICAL` breach escalation), 3 views, 2 functions, 6 advanced queries. |
-| [part3_dataset_load_log.txt](timing_logs/part3_dataset_load_log.txt) | Part 3.1 | `bcp.exe` bulk-load timings (`15.87s`), exact row counts (`657,574` total; `320,000` telemetry), `40.00%` top-1% skew, `6.52%` dirty telemetry breakdown. |
-| [part3_baseline_plans.txt](execution_plans/part3_baseline_plans.txt) | Part 3.2–3.3 | Unindexed `STATISTICS IO, TIME, PROFILE` plans for `B1`–`B5` (`Clustered Index Scan`, `Hash Match`, `Sort`). |
-| [part3_optimized_plans.txt](execution_plans/part3_optimized_plans.txt) | Part 3.4 | Optimized `STATISTICS IO, TIME, PROFILE` plans for `O1`–`O5` (`IX_*` seeks, `vw_Mat_Hub_Monthly_Telemetry`, `vw_Mat_HubCat_Shipment_Stats`, SARGable seek). |
-| [part3_index_experiments.txt](execution_plans/part3_index_experiments.txt) | Part 3.3, 3.5, 3.6 | Stale vs. updated stats (`Nested Loops` `110,655` reads / `890 ms` -> `Hash Match` `19,697` reads / `210 ms`), `sys.dm_db_index_physical_stats` (`BTree_Height = 3`), 8-bucket hash partitioning (`242–243` reads vs `3–28` B+ Tree seeks), and rejected wide index write amplification (`212 ms` -> `631 ms`). |
-| [part4_acid_output.txt](timing_logs/part4_acid_output.txt) | Part 4.1 | `COMMIT`, `SAVE TRANSACTION sp_AfterDockReserve` partial rollback (`Error 547`), and full `ROLLBACK` (`0` rows remaining). |
-| [part4_concurrency_output.txt](timing_logs/part4_concurrency_output.txt) | Part 4.3 | Live multi-session reproduction + prevention of Dirty, Non-Repeatable, Phantom, Lost Update, and 4-session contention throughput (`73.65 tx/s` vs `4.97` / `11.63 tx/s`). |
-| [part4_deadlock_output.txt](timing_logs/part4_deadlock_output.txt) | Part 4.4 | Live 2-session `Msg 1205` (`PID 74` victim) and canonical lock-ordering prevention (`0` deadlocks). |
-| [part4_backup_restore_output.txt](timing_logs/part4_backup_restore_output.txt) | Part 4.5 | `FULL` backup (`646 ms`), `LOG` backup (`74 ms`), point-in-time `RESTORE ... WITH STOPAT` (`RTO = 1,477 ms`, `RPO = 0 s`, `Keep=1`, `Disaster=0`). |
-| [part5_distributed_output.txt](timing_logs/part5_distributed_output.txt) | Part 5.1–5.6 | 3-node fragment counts, logical replication lag (`2.45 ms` / `3.02 ms`), `postgres_fdw` (`532.63 ms` -> `40.83 ms`), 2PC commit & abort, node stop/partition heal (`109.2 ms`), `pg_basebackup` failover (`199.1 ms`). |
-| [part6_nosql_output.txt](timing_logs/part6_nosql_output.txt) | Part 6.1 | MongoDB 8.0.10 bulk load (`50,000` docs in `3.10 s`), CRUD verification, 2 aggregation pipelines (`49.74 ms`, `71.51 ms`), and `2dsphere` geospatial query (`9.36 ms`). |
-| [part7_end_to_end_output.txt](timing_logs/part7_end_to_end_output.txt) | Part 7.1 | Live 3-system flow: SQL Server dispatch -> PostgreSQL `KHI->LHR` replication -> MongoDB telemetry ingest + sync worker -> SQL Server `trg_Telemetry_Breach_Audit` -> `vw_Mat_Hub_Monthly_Telemetry`. |
-| [week12_proposal_preview.png](screenshots/week12_proposal_preview.png) | Deliverable #1 | High-DPI PNG render of the 1-page `Week12_Proposal.pdf`. |
-| [report_architecture_diagram.png](screenshots/report_architecture_diagram.png) | Part 1.5 / 2.1 | Rendered Page 3 of `CRLP_Group9_Final_Report.pdf` containing **Figure 1.1** (Architecture) & **Figure 2.1** (10-table ER diagram). |
-| [report_concurrency_graphs.png](screenshots/report_concurrency_graphs.png) | Part 4.2 / 4.4 | Rendered Page 7 of `CRLP_Group9_Final_Report.pdf` containing **Figure 4.1** (`S_A`/`S_B` Precedence Graphs & `Msg 1205` Wait-For Graph). |
-| [report_e2e_pipeline.png](screenshots/report_e2e_pipeline.png) | Part 7.1 | Rendered Page 12 of `CRLP_Group9_Final_Report.pdf` containing **Figure 7.1** (Live 3-System End-to-End Trace). |
+| 2.2 | `part2_queries.txt` | results of the six queries |
+| 2.3 | `part2_programming_tests.txt`, `part2_life_cycle_tests.txt`, `part2_spoilage_tests.txt` | 85 success and failure cases |
+| 3.2 to 3.4 | `part3_optimization.txt` | all plans with EXPLAIN ANALYZE, before and after |
+| 3.3 | `part3_statistics.txt` | old against fresh statistics |
+| 3.5 | `part3_index_types.txt` | tree height and fan-out, hash index, hash partitions |
+| 3.6 | `part3_rejected_index.txt` | write cost against read gain |
+| 4.1 | `part4_acid.txt` | COMMIT, SAVEPOINT, ROLLBACK |
+| 4.2 | `part4_schedules.txt` | both schedules, checked by program |
+| 4.3 | `part4_concurrency.txt` | concurrency problems and the cost of each level |
+| 4.4 | `part4_deadlock.txt` | wait-for graph and the server's own report |
+| 4.5 | `part4_recovery.txt` | log exercise, backup and restore |
+| 5.1 | `part5_fragments.txt` | completeness, disjointness, reconstruction |
+| 5.2 | `part5_replication.txt` | delays and quorum |
+| 5.3 | `part5_joins.txt` | three join strategies |
+| 5.4 | `part5_2pc.txt` | two-phase commit with failures |
+| 5.5 | `part5_partition.txt`, `drill_1_hub_stopped.txt`, `drill_2_network_cut.txt`, `drill_4_worker_stopped.txt` | failures and partitions |
+| 5.6 | `part5_failover.txt`, `drill_3_primary_lost.txt` | standby takes over |
+| 6.1 | `part6_mongodb.txt` | documents, queries and indexes |
+| 7.1 | `part7_end_to_end.txt`, `spoilage.txt`, `story.txt`, `services.txt` | whole system, early warnings, rescue, crashes |
+| 7.2 | `load.txt`, `drill_5_database_restored.txt` | four load levels; live database restored |
+
+## Other files
+
+| File | Shows |
+|---|---|
+| `docker/setup_and_verify.txt` | a first start from nothing: data generated, loaded and checked (3.1) |
+| `docker/three_clean_resets.txt` | end-to-end tests passed three times, each after deleting and rebuilding all data |
+| `screenshots/drill_*.png` | each failure drill as it looked on the screen |
+| `compliance_record_example.html` | the printable record of a rescued shipment |
+| `rescued_shipment.svg` | Figure 5, taken from that record |

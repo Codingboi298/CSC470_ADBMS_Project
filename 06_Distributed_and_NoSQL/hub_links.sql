@@ -9,6 +9,8 @@
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO replicator, crlp_api, crlp_worker;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO crlp_api, crlp_worker;
 GRANT INSERT, UPDATE ON shipments_{own}, dock_reservations_{own}, cargo_manifests_{own} TO crlp_worker;
+-- Lets the worker wake a stalled link (services/worker.py, watch_links)
+GRANT EXECUTE ON FUNCTION pg_reload_conf() TO crlp_worker;
 CREATE PUBLICATION pub_{own} FOR TABLE shipments_{own}, dock_reservations_{own};
 
 -- All three fragments together, readable at any hub. Other hubs' rows may be

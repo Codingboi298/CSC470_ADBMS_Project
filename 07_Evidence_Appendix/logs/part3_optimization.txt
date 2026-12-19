@@ -1,198 +1,195 @@
 CRLP Group 9 (Seed 9) - Part 3.2 and 3.4: query plans before and after
-Run at 2026-12-19 14:14:20 UTC
+Run at 2026-12-19 16:37:03 UTC
 
 === Q1 Join: breached medicine shipments from Karachi ===
 
 -- Baseline plan
-Sort  (cost=6986.80..6987.63 rows=333 width=84) (actual time=37.528..37.574 rows=441 loops=1)
+Sort  (cost=7053.41..7054.21 rows=318 width=84) (actual time=35.010..35.049 rows=441 loops=1)
   Sort Key: s.declared_value_pkr DESC
   Sort Method: quicksort  Memory: 69kB
-  Buffers: shared hit=3556
-  ->  Hash Left Join  (cost=4718.84..6972.85 rows=333 width=84) (actual time=23.984..37.258 rows=441 loops=1)
+  Buffers: shared hit=3763
+  ->  Hash Left Join  (cost=577.04..7040.20 rows=318 width=84) (actual time=4.865..34.536 rows=441 loops=1)
         Hash Cond: (s.reefer_id = r.reefer_id)
-        Buffers: shared hit=3556
-        ->  Hash Join  (cost=4598.09..6851.22 rows=333 width=78) (actual time=23.070..36.228 rows=441 loops=1)
-              Hash Cond: (s.customer_id = c.customer_id)
-              Buffers: shared hit=3514
-              ->  Hash Join  (cost=4142.09..6394.35 rows=333 width=60) (actual time=19.393..32.353 rows=441 loops=1)
-                    Hash Cond: (m.shipment_id = s.shipment_id)
-                    Buffers: shared hit=3328
-                    ->  Seq Scan on cargo_manifests m  (cost=0.00..2016.00 rows=90000 width=16) (actual time=0.012..5.019 rows=90000 loops=1)
-                          Buffers: shared hit=1116
-                    ->  Hash  (cost=4137.00..4137.00 rows=407 width=52) (actual time=19.265..19.266 rows=441 loops=1)
-                          Buckets: 1024  Batches: 1  Memory Usage: 45kB
+        Buffers: shared hit=3763
+        ->  Nested Loop  (cost=456.29..6918.61 rows=318 width=78) (actual time=3.838..33.078 rows=441 loops=1)
+              Buffers: shared hit=3721
+              ->  Hash Join  (cost=456.00..4594.02 rows=389 width=70) (actual time=3.812..31.195 rows=441 loops=1)
+                    Hash Cond: (s.customer_id = c.customer_id)
+                    Buffers: shared hit=2398
+                    ->  Seq Scan on shipments s  (cost=0.00..4137.00 rows=389 width=52) (actual time=0.103..27.118 rows=441 loops=1)
+                          Filter: (((cargo_category)::text = ANY ('{VACCINE,PHARMA}'::text[])) AND (origin_hub_id = 1) AND ((shipment_status)::text = 'BREACHED'::text))
+                          Rows Removed by Filter: 109559
                           Buffers: shared hit=2212
-                          ->  Seq Scan on shipments s  (cost=0.00..4137.00 rows=407 width=52) (actual time=0.102..19.062 rows=441 loops=1)
-                                Filter: (((cargo_category)::text = ANY ('{VACCINE,PHARMA}'::text[])) AND (origin_hub_id = 1) AND ((shipment_status)::text = 'BREACHED'::text))
-                                Rows Removed by Filter: 109559
-                                Buffers: shared hit=2212
-              ->  Hash  (cost=306.00..306.00 rows=12000 width=26) (actual time=3.606..3.606 rows=12000 loops=1)
-                    Buckets: 16384  Batches: 1  Memory Usage: 832kB
-                    Buffers: shared hit=186
-                    ->  Seq Scan on customers c  (cost=0.00..306.00 rows=12000 width=26) (actual time=0.007..1.314 rows=12000 loops=1)
+                    ->  Hash  (cost=306.00..306.00 rows=12000 width=26) (actual time=3.625..3.627 rows=12000 loops=1)
+                          Buckets: 16384  Batches: 1  Memory Usage: 832kB
                           Buffers: shared hit=186
-        ->  Hash  (cost=77.00..77.00 rows=3500 width=14) (actual time=0.852..0.852 rows=3500 loops=1)
+                          ->  Seq Scan on customers c  (cost=0.00..306.00 rows=12000 width=26) (actual time=0.010..1.288 rows=12000 loops=1)
+                                Buffers: shared hit=186
+              ->  Index Scan using uq_cargo_manifests_shipment on cargo_manifests m  (cost=0.29..5.98 rows=1 width=16) (actual time=0.003..0.003 rows=1 loops=441)
+                    Index Cond: (shipment_id = s.shipment_id)
+                    Buffers: shared hit=1323
+        ->  Hash  (cost=77.00..77.00 rows=3500 width=14) (actual time=0.995..0.996 rows=3500 loops=1)
               Buckets: 4096  Batches: 1  Memory Usage: 197kB
               Buffers: shared hit=42
-              ->  Seq Scan on reefer_units r  (cost=0.00..77.00 rows=3500 width=14) (actual time=0.012..0.292 rows=3500 loops=1)
+              ->  Seq Scan on reefer_units r  (cost=0.00..77.00 rows=3500 width=14) (actual time=0.008..0.365 rows=3500 loops=1)
                     Buffers: shared hit=42
 Planning:
   Buffers: shared hit=21
-Planning Time: 0.528 ms
-Execution Time: 38.087 ms
+Planning Time: 0.628 ms
+Execution Time: 35.646 ms
 
-Most expensive operators: Seq Scan on shipments 19 ms; Hash Join 8 ms
+Most expensive operators: Seq Scan on shipments 29 ms; Hash 4 ms
 [PASS] Q1 with A returns the same rows: 441 rows
 [PASS] Q1 with A and B returns the same rows
 
 -- Plan with A (partitioning) and B (ix_shipments_breached, ix_lab_q1)
-Sort  (cost=3581.08..3582.10 rows=409 width=84) (actual time=19.116..19.143 rows=441 loops=1)
+Sort  (cost=3600.05..3601.11 rows=424 width=84) (actual time=19.633..19.664 rows=441 loops=1)
   Sort Key: s.declared_value_pkr DESC
   Sort Method: quicksort  Memory: 69kB
   Buffers: shared hit=1790
-  ->  Hash Left Join  (cost=1203.60..3563.34 rows=409 width=84) (actual time=5.903..18.834 rows=441 loops=1)
+  ->  Hash Left Join  (cost=1221.58..3581.55 rows=424 width=84) (actual time=6.435..19.361 rows=441 loops=1)
         Hash Cond: (s.reefer_id = r.reefer_id)
         Buffers: shared hit=1790
-        ->  Hash Join  (cost=1082.85..3441.52 rows=409 width=78) (actual time=4.980..17.797 rows=441 loops=1)
+        ->  Hash Join  (cost=1100.83..3459.68 rows=424 width=78) (actual time=4.998..17.789 rows=441 loops=1)
               Hash Cond: (s.customer_id = c.customer_id)
               Buffers: shared hit=1748
-              ->  Hash Join  (cost=626.85..2984.44 rows=409 width=60) (actual time=0.654..13.277 rows=441 loops=1)
+              ->  Hash Join  (cost=644.83..3002.57 rows=424 width=60) (actual time=1.146..13.735 rows=441 loops=1)
                     Hash Cond: (m.shipment_id = s.shipment_id)
                     Buffers: shared hit=1562
-                    ->  Seq Scan on cargo_manifests m  (cost=0.00..2016.00 rows=90000 width=16) (actual time=0.009..4.957 rows=90000 loops=1)
+                    ->  Seq Scan on cargo_manifests m  (cost=0.00..2016.00 rows=90000 width=16) (actual time=0.008..4.955 rows=90000 loops=1)
                           Buffers: shared hit=1116
-                    ->  Hash  (cost=621.74..621.74 rows=409 width=52) (actual time=0.535..0.535 rows=441 loops=1)
+                    ->  Hash  (cost=639.53..639.53 rows=424 width=52) (actual time=0.874..0.876 rows=441 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 45kB
                           Buffers: shared hit=446
-                          ->  Index Scan using shipments_hub1_origin_hub_id_cargo_category_declared_value__idx on shipments_hub1 s  (cost=0.28..621.74 rows=409 width=52) (actual time=0.029..0.394 rows=441 loops=1)
+                          ->  Index Scan using shipments_hub1_origin_hub_id_cargo_category_declared_value__idx on shipments_hub1 s  (cost=0.28..639.53 rows=424 width=52) (actual time=0.029..0.647 rows=441 loops=1)
                                 Index Cond: ((origin_hub_id = 1) AND ((cargo_category)::text = ANY ('{VACCINE,PHARMA}'::text[])))
                                 Buffers: shared hit=446
-              ->  Hash  (cost=306.00..306.00 rows=12000 width=26) (actual time=4.254..4.255 rows=12000 loops=1)
+              ->  Hash  (cost=306.00..306.00 rows=12000 width=26) (actual time=3.777..3.777 rows=12000 loops=1)
                     Buckets: 16384  Batches: 1  Memory Usage: 832kB
                     Buffers: shared hit=186
-                    ->  Seq Scan on customers c  (cost=0.00..306.00 rows=12000 width=26) (actual time=0.009..1.435 rows=12000 loops=1)
+                    ->  Seq Scan on customers c  (cost=0.00..306.00 rows=12000 width=26) (actual time=0.008..1.360 rows=12000 loops=1)
                           Buffers: shared hit=186
-        ->  Hash  (cost=77.00..77.00 rows=3500 width=14) (actual time=0.891..0.891 rows=3500 loops=1)
+        ->  Hash  (cost=77.00..77.00 rows=3500 width=14) (actual time=1.311..1.311 rows=3500 loops=1)
               Buckets: 4096  Batches: 1  Memory Usage: 197kB
               Buffers: shared hit=42
-              ->  Seq Scan on reefer_units r  (cost=0.00..77.00 rows=3500 width=14) (actual time=0.007..0.300 rows=3500 loops=1)
+              ->  Seq Scan on reefer_units r  (cost=0.00..77.00 rows=3500 width=14) (actual time=0.017..0.449 rows=3500 loops=1)
                     Buffers: shared hit=42
 Planning:
   Buffers: shared hit=18
-Planning Time: 0.600 ms
-Execution Time: 19.756 ms
+Planning Time: 0.664 ms
+Execution Time: 20.499 ms
 
 === Q2 Aggregation: monthly sensor summary per hub over 320,000 readings ===
 
 -- Baseline plan
-GroupAggregate  (cost=52071.08..63271.08 rows=320000 width=76) (actual time=466.783..563.084 rows=18 loops=1)
+GroupAggregate  (cost=52071.08..63271.08 rows=320000 width=76) (actual time=423.474..511.662 rows=18 loops=1)
   Group Key: h.hub_id, (date_trunc('month'::text, t.recorded_at_utc, 'UTC'::text))
-  Buffers: shared hit=2111 read=7015, temp read=1680 written=1681
-  ->  Sort  (cost=52071.08..52871.08 rows=320000 width=28) (actual time=460.385..506.991 rows=320000 loops=1)
+  Buffers: shared hit=2765 read=6361, temp read=1680 written=1681
+  ->  Sort  (cost=52071.08..52871.08 rows=320000 width=28) (actual time=416.243..459.673 rows=320000 loops=1)
         Sort Key: h.hub_id, (date_trunc('month'::text, t.recorded_at_utc, 'UTC'::text))
         Sort Method: external merge  Disk: 13440kB
-        Buffers: shared hit=2111 read=7015, temp read=1680 written=1681
-        ->  Hash Join  (cost=1.07..15152.74 rows=320000 width=28) (actual time=0.073..275.922 rows=320000 loops=1)
+        Buffers: shared hit=2765 read=6361, temp read=1680 written=1681
+        ->  Hash Join  (cost=1.07..15152.74 rows=320000 width=28) (actual time=0.076..253.555 rows=320000 loops=1)
               Hash Cond: (t.hub_id = h.hub_id)
-              Buffers: shared hit=2111 read=7015
-              ->  Seq Scan on coldchain_telemetry_logs t  (cost=0.00..12325.00 rows=320000 width=20) (actual time=0.029..37.956 rows=320000 loops=1)
-                    Buffers: shared hit=2110 read=7015
-              ->  Hash  (cost=1.03..1.03 rows=3 width=12) (actual time=0.025..0.026 rows=3 loops=1)
+              Buffers: shared hit=2765 read=6361
+              ->  Seq Scan on coldchain_telemetry_logs t  (cost=0.00..12325.00 rows=320000 width=20) (actual time=0.031..34.393 rows=320000 loops=1)
+                    Buffers: shared hit=2764 read=6361
+              ->  Hash  (cost=1.03..1.03 rows=3 width=12) (actual time=0.020..0.021 rows=3 loops=1)
                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
                     Buffers: shared hit=1
-                    ->  Seq Scan on hubs h  (cost=0.00..1.03 rows=3 width=12) (actual time=0.005..0.005 rows=3 loops=1)
+                    ->  Seq Scan on hubs h  (cost=0.00..1.03 rows=3 width=12) (actual time=0.005..0.006 rows=3 loops=1)
                           Buffers: shared hit=1
 Planning:
   Buffers: shared hit=7
-Planning Time: 0.223 ms
-Execution Time: 566.141 ms
+Planning Time: 0.236 ms
+Execution Time: 513.702 ms
 
-Most expensive operators: Hash Join 238 ms; Sort 206 ms
+Most expensive operators: Hash Join 219 ms; Sort 204 ms
 [PASS] Q2 with A returns the same rows: 18 rows
 [PASS] Q2 with A and B returns the same rows
 
 -- Plan with A (materialized view) and B (ix_lab_q2)
-Sort  (cost=2.74..2.78 rows=18 width=49) (actual time=0.095..0.099 rows=18 loops=1)
+Sort  (cost=2.74..2.78 rows=18 width=49) (actual time=0.063..0.065 rows=18 loops=1)
   Sort Key: h.hub_id, m.month_utc
   Sort Method: quicksort  Memory: 26kB
   Buffers: shared hit=2
-  ->  Hash Join  (cost=1.07..2.36 rows=18 width=49) (actual time=0.059..0.070 rows=18 loops=1)
+  ->  Hash Join  (cost=1.07..2.36 rows=18 width=49) (actual time=0.043..0.048 rows=18 loops=1)
         Hash Cond: (m.hub_id = h.hub_id)
         Buffers: shared hit=2
-        ->  Seq Scan on mv_hub_monthly_telemetry m  (cost=0.00..1.18 rows=18 width=41) (actual time=0.014..0.017 rows=18 loops=1)
+        ->  Seq Scan on mv_hub_monthly_telemetry m  (cost=0.00..1.18 rows=18 width=41) (actual time=0.008..0.009 rows=18 loops=1)
               Buffers: shared hit=1
-        ->  Hash  (cost=1.03..1.03 rows=3 width=12) (actual time=0.024..0.025 rows=3 loops=1)
+        ->  Hash  (cost=1.03..1.03 rows=3 width=12) (actual time=0.015..0.015 rows=3 loops=1)
               Buckets: 1024  Batches: 1  Memory Usage: 9kB
               Buffers: shared hit=1
-              ->  Seq Scan on hubs h  (cost=0.00..1.03 rows=3 width=12) (actual time=0.008..0.010 rows=3 loops=1)
+              ->  Seq Scan on hubs h  (cost=0.00..1.03 rows=3 width=12) (actual time=0.004..0.005 rows=3 loops=1)
                     Buffers: shared hit=1
 Planning:
   Buffers: shared hit=4
-Planning Time: 0.373 ms
-Execution Time: 0.210 ms
+Planning Time: 0.243 ms
+Execution Time: 0.124 ms
 
 === Q3 Correlated subquery: critical shipments worth more than their hub and cargo average ===
 
 -- Baseline plan
-Sort  (cost=28038522.90..28038523.01 rows=46 width=44) (actual time=21729.967..21730.034 rows=990 loops=1)
+Sort  (cost=28038522.86..28038522.97 rows=45 width=44) (actual time=20842.043..20842.110 rows=990 loops=1)
   Sort Key: s.declared_value_pkr DESC
   Sort Method: quicksort  Memory: 88kB
   Buffers: shared hit=4436823
-  ->  Nested Loop  (cost=227.43..28038521.63 rows=46 width=44) (actual time=432.693..21726.327 rows=990 loops=1)
+  ->  Nested Loop  (cost=227.43..28038521.63 rows=45 width=44) (actual time=352.417..20839.103 rows=990 loops=1)
         Buffers: shared hit=4436823
-        ->  HashAggregate  (cost=227.13..299.27 rows=7214 width=8) (actual time=407.915..414.536 rows=7187 loops=1)
+        ->  HashAggregate  (cost=227.13..299.27 rows=7214 width=8) (actual time=327.150..333.123 rows=7187 loops=1)
               Group Key: a.shipment_id
               Batches: 1  Memory Usage: 913kB
               Buffers: shared hit=110
-              ->  Seq Scan on compliance_breach_alerts a  (cost=0.00..208.39 rows=7499 width=8) (actual time=404.301..405.513 rows=7499 loops=1)
+              ->  Seq Scan on compliance_breach_alerts a  (cost=0.00..208.39 rows=7499 width=8) (actual time=324.464..325.383 rows=7499 loops=1)
                     Filter: ((severity)::text = 'CRITICAL'::text)
                     Rows Removed by Filter: 372
                     Buffers: shared hit=110
-        ->  Index Scan using pk_shipments on shipments s  (cost=0.29..3886.64 rows=1 width=44) (actual time=2.964..2.964 rows=0 loops=7187)
+        ->  Index Scan using pk_shipments on shipments s  (cost=0.29..3886.64 rows=1 width=44) (actual time=2.852..2.852 rows=0 loops=7187)
               Index Cond: (shipment_id = a.shipment_id)
               Filter: (((shipment_status)::text = 'BREACHED'::text) AND (declared_value_pkr > (SubPlan 1)))
               Rows Removed by Filter: 1
               Buffers: shared hit=4436713
               SubPlan 1
-                ->  Aggregate  (cost=3884.92..3884.93 rows=1 width=32) (actual time=10.645..10.646 rows=1 loops=1996)
+                ->  Aggregate  (cost=3884.92..3884.93 rows=1 width=32) (actual time=10.244..10.244 rows=1 loops=1996)
                       Buffers: shared hit=4415152
-                      ->  Seq Scan on shipments p  (cost=0.00..3862.00 rows=9167 width=8) (actual time=0.003..9.042 rows=10350 loops=1996)
+                      ->  Seq Scan on shipments p  (cost=0.00..3862.00 rows=9167 width=8) (actual time=0.003..8.754 rows=10350 loops=1996)
                             Filter: ((origin_hub_id = s.origin_hub_id) AND ((cargo_category)::text = (s.cargo_category)::text))
                             Rows Removed by Filter: 99650
                             Buffers: shared hit=4415152
 Planning:
   Buffers: shared hit=3
-Planning Time: 0.394 ms
+Planning Time: 0.229 ms
 JIT:
   Functions: 23
   Options: Inlining true, Optimization true, Expressions true, Deforming true
-  Timing: Generation 2.271 ms (Deform 1.299 ms), Inlining 27.830 ms, Optimization 234.533 ms, Emission 142.004 ms, Total 406.638 ms
-Execution Time: 21732.839 ms
+  Timing: Generation 1.453 ms (Deform 0.871 ms), Inlining 30.145 ms, Optimization 177.956 ms, Emission 116.368 ms, Total 325.922 ms
+Execution Time: 20843.989 ms
 
-Most expensive operators: Seq Scan on shipments x1996 18906 ms; Aggregate x1996 3439 ms
+Most expensive operators: Seq Scan on shipments x1996 16834 ms; Aggregate x1996 2920 ms
 [PASS] Q3 with A returns the same rows: 990 rows
 [PASS] Q3 with A and B returns the same rows
 
 -- Plan with A (rewrite) and B (ix_shipments_breached, ix_alerts_shipment)
-Sort  (cost=6401.56..6401.57 rows=4 width=44) (actual time=65.838..65.893 rows=990 loops=1)
+Sort  (cost=6401.59..6401.60 rows=4 width=44) (actual time=46.578..46.637 rows=990 loops=1)
   Sort Key: s.declared_value_pkr DESC
   Sort Method: quicksort  Memory: 88kB
   Buffers: shared hit=5192
-  ->  Nested Loop Semi Join  (cost=4141.64..6401.52 rows=4 width=44) (actual time=62.901..65.379 rows=990 loops=1)
+  ->  Nested Loop Semi Join  (cost=4141.64..6401.55 rows=4 width=44) (actual time=43.622..46.118 rows=990 loops=1)
         Buffers: shared hit=5192
-        ->  Nested Loop  (cost=4141.35..6379.48 rows=58 width=44) (actual time=62.864..64.163 rows=990 loops=1)
+        ->  Nested Loop  (cost=4141.35..6379.48 rows=58 width=44) (actual time=43.558..44.854 rows=990 loops=1)
               Buffers: shared hit=3211
-              ->  HashAggregate  (cost=4137.00..4137.15 rows=12 width=45) (actual time=62.802..62.816 rows=12 loops=1)
+              ->  HashAggregate  (cost=4137.00..4137.15 rows=12 width=45) (actual time=43.495..43.507 rows=12 loops=1)
                     Group Key: shipments.origin_hub_id, shipments.cargo_category
                     Batches: 1  Memory Usage: 24kB
                     Buffers: shared hit=2212
-                    ->  Seq Scan on shipments  (cost=0.00..3312.00 rows=110000 width=21) (actual time=0.011..9.998 rows=110000 loops=1)
+                    ->  Seq Scan on shipments  (cost=0.00..3312.00 rows=110000 width=21) (actual time=0.018..6.885 rows=110000 loops=1)
                           Buffers: shared hit=2212
-              ->  Bitmap Heap Scan on shipments s  (cost=4.35..186.28 rows=58 width=44) (actual time=0.026..0.097 rows=82 loops=12)
+              ->  Bitmap Heap Scan on shipments s  (cost=4.35..186.28 rows=58 width=44) (actual time=0.028..0.098 rows=82 loops=12)
                     Recheck Cond: ((shipments.origin_hub_id = origin_hub_id) AND ((shipments.cargo_category)::text = (cargo_category)::text) AND (declared_value_pkr > (avg(shipments.declared_value_pkr))) AND ((shipment_status)::text = 'BREACHED'::text))
                     Heap Blocks: exact=967
                     Buffers: shared hit=999
-                    ->  Bitmap Index Scan on ix_shipments_breached  (cost=0.00..4.34 rows=58 width=0) (actual time=0.016..0.016 rows=82 loops=12)
+                    ->  Bitmap Index Scan on ix_shipments_breached  (cost=0.00..4.34 rows=58 width=0) (actual time=0.018..0.018 rows=82 loops=12)
                           Index Cond: ((origin_hub_id = shipments.origin_hub_id) AND ((cargo_category)::text = (shipments.cargo_category)::text) AND (declared_value_pkr > (avg(shipments.declared_value_pkr))))
                           Buffers: shared hit=32
         ->  Index Only Scan using ix_alerts_shipment on compliance_breach_alerts a  (cost=0.28..0.38 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=990)
@@ -201,67 +198,67 @@ Sort  (cost=6401.56..6401.57 rows=4 width=44) (actual time=65.838..65.893 rows=9
               Buffers: shared hit=1981
 Planning:
   Buffers: shared hit=14
-Planning Time: 1.203 ms
-Execution Time: 66.140 ms
+Planning Time: 1.052 ms
+Execution Time: 46.956 ms
 
 === Q4 Top-N: the 20 busiest trucks since 1 October 2026 ===
 
 -- Baseline plan
-Limit  (cost=16282.67..16282.72 rows=20 width=62) (actual time=138.910..138.916 rows=20 loops=1)
-  Buffers: shared hit=3017 read=6151
-  ->  Sort  (cost=16282.67..16308.92 rows=10500 width=62) (actual time=138.909..138.912 rows=20 loops=1)
+Limit  (cost=16305.26..16305.31 rows=20 width=62) (actual time=198.334..198.341 rows=20 loops=1)
+  Buffers: shared hit=3671 read=5497
+  ->  Sort  (cost=16305.26..16331.51 rows=10500 width=62) (actual time=198.333..198.337 rows=20 loops=1)
         Sort Key: (count(*)) DESC, r.reefer_id
         Sort Method: top-N heapsort  Memory: 27kB
-        Buffers: shared hit=3017 read=6151
-        ->  HashAggregate  (cost=15845.77..16003.27 rows=10500 width=62) (actual time=136.041..138.185 rows=3500 loops=1)
+        Buffers: shared hit=3671 read=5497
+        ->  HashAggregate  (cost=15868.36..16025.86 rows=10500 width=62) (actual time=195.278..197.493 rows=3500 loops=1)
               Group Key: r.reefer_id, h.hub_code
               Batches: 1  Memory Usage: 2449kB
-              Buffers: shared hit=3017 read=6151
-              ->  Hash Join  (cost=121.82..14475.12 rows=137065 width=28) (actual time=1.048..94.450 rows=138041 loops=1)
+              Buffers: shared hit=3671 read=5497
+              ->  Hash Join  (cost=121.82..14485.80 rows=138256 width=28) (actual time=1.718..135.964 rows=138041 loops=1)
                     Hash Cond: (r.home_hub_id = h.hub_id)
-                    Buffers: shared hit=3017 read=6151
-                    ->  Hash Join  (cost=120.75..13605.98 rows=137065 width=24) (actual time=1.002..72.177 rows=138041 loops=1)
+                    Buffers: shared hit=3671 read=5497
+                    ->  Hash Join  (cost=120.75..13609.12 rows=138256 width=24) (actual time=1.666..105.844 rows=138041 loops=1)
                           Hash Cond: (t.reefer_id = r.reefer_id)
-                          Buffers: shared hit=3016 read=6151
-                          ->  Seq Scan on coldchain_telemetry_logs t  (cost=0.00..13125.00 rows=137065 width=10) (actual time=0.021..40.718 rows=138041 loops=1)
+                          Buffers: shared hit=3670 read=5497
+                          ->  Seq Scan on coldchain_telemetry_logs t  (cost=0.00..13125.00 rows=138256 width=10) (actual time=0.022..61.887 rows=138041 loops=1)
                                 Filter: (recorded_at_utc >= '2026-10-01 00:00:00+00'::timestamp with time zone)
                                 Rows Removed by Filter: 181959
-                                Buffers: shared hit=2974 read=6151
-                          ->  Hash  (cost=77.00..77.00 rows=3500 width=18) (actual time=0.954..0.955 rows=3500 loops=1)
+                                Buffers: shared hit=3628 read=5497
+                          ->  Hash  (cost=77.00..77.00 rows=3500 width=18) (actual time=1.589..1.590 rows=3500 loops=1)
                                 Buckets: 4096  Batches: 1  Memory Usage: 210kB
                                 Buffers: shared hit=42
-                                ->  Seq Scan on reefer_units r  (cost=0.00..77.00 rows=3500 width=18) (actual time=0.005..0.347 rows=3500 loops=1)
+                                ->  Seq Scan on reefer_units r  (cost=0.00..77.00 rows=3500 width=18) (actual time=0.010..0.635 rows=3500 loops=1)
                                       Buffers: shared hit=42
-                    ->  Hash  (cost=1.03..1.03 rows=3 width=12) (actual time=0.026..0.026 rows=3 loops=1)
+                    ->  Hash  (cost=1.03..1.03 rows=3 width=12) (actual time=0.036..0.037 rows=3 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
                           Buffers: shared hit=1
-                          ->  Seq Scan on hubs h  (cost=0.00..1.03 rows=3 width=12) (actual time=0.014..0.015 rows=3 loops=1)
+                          ->  Seq Scan on hubs h  (cost=0.00..1.03 rows=3 width=12) (actual time=0.018..0.020 rows=3 loops=1)
                                 Buffers: shared hit=1
 Planning:
   Buffers: shared hit=13
-Planning Time: 0.550 ms
-Execution Time: 139.530 ms
+Planning Time: 0.696 ms
+Execution Time: 199.038 ms
 
-Most expensive operators: Aggregate 51 ms; Seq Scan on coldchain_telemetry_logs 47 ms
+Most expensive operators: Aggregate 93 ms; Seq Scan on coldchain_telemetry_logs 72 ms
 [PASS] Q4 with A returns the same rows: 20 rows
 [PASS] Q4 with A and B returns the same rows
 
 -- Plan with A (rewrite) and B (ix_telemetry_time)
-Nested Loop  (cost=6331.83..6450.63 rows=20 width=62) (actual time=48.045..48.087 rows=20 loops=1)
+Nested Loop  (cost=6330.53..6449.32 rows=20 width=62) (actual time=58.099..58.171 rows=20 loops=1)
   Buffers: shared hit=750
-  ->  Nested Loop  (cost=6331.69..6449.62 rows=20 width=58) (actual time=48.007..48.037 rows=20 loops=1)
+  ->  Nested Loop  (cost=6330.39..6448.31 rows=20 width=58) (actual time=58.073..58.125 rows=20 loops=1)
         Buffers: shared hit=744
-        ->  Limit  (cost=6331.41..6331.46 rows=20 width=44) (actual time=47.929..47.933 rows=20 loops=1)
+        ->  Limit  (cost=6330.11..6330.16 rows=20 width=44) (actual time=58.016..58.023 rows=20 loops=1)
               Buffers: shared hit=684
-              ->  Sort  (cost=6331.41..6340.15 rows=3493 width=44) (actual time=47.927..47.930 rows=20 loops=1)
+              ->  Sort  (cost=6330.11..6338.82 rows=3485 width=44) (actual time=58.015..58.018 rows=20 loops=1)
                     Sort Key: (count(*)) DESC, coldchain_telemetry_logs.reefer_id
                     Sort Method: top-N heapsort  Memory: 27kB
                     Buffers: shared hit=684
-                    ->  HashAggregate  (cost=6186.07..6238.47 rows=3493 width=44) (actual time=44.743..47.321 rows=3500 loops=1)
+                    ->  HashAggregate  (cost=6185.10..6237.37 rows=3485 width=44) (actual time=54.648..57.309 rows=3500 loops=1)
                           Group Key: coldchain_telemetry_logs.reefer_id
                           Batches: 1  Memory Usage: 2257kB
                           Buffers: shared hit=684
-                          ->  Index Only Scan using ix_telemetry_time on coldchain_telemetry_logs  (cost=0.42..5151.18 rows=137986 width=10) (actual time=0.026..14.675 rows=138041 loops=1)
+                          ->  Index Only Scan using ix_telemetry_time on coldchain_telemetry_logs  (cost=0.42..5150.49 rows=137947 width=10) (actual time=0.024..16.899 rows=138041 loops=1)
                                 Index Cond: (recorded_at_utc >= '2026-10-01 00:00:00+00'::timestamp with time zone)
                                 Heap Fetches: 0
                                 Buffers: shared hit=684
@@ -273,52 +270,52 @@ Nested Loop  (cost=6331.83..6450.63 rows=20 width=62) (actual time=48.045..48.08
         Cache Mode: logical
         Hits: 17  Misses: 3  Evictions: 0  Overflows: 0  Memory Usage: 1kB
         Buffers: shared hit=6
-        ->  Index Scan using pk_hubs on hubs h  (cost=0.13..0.15 rows=1 width=12) (actual time=0.010..0.010 rows=1 loops=3)
+        ->  Index Scan using pk_hubs on hubs h  (cost=0.13..0.15 rows=1 width=12) (actual time=0.007..0.007 rows=1 loops=3)
               Index Cond: (hub_id = r.home_hub_id)
               Buffers: shared hit=6
 Planning:
   Buffers: shared hit=4
-Planning Time: 0.418 ms
-Execution Time: 48.584 ms
+Planning Time: 0.333 ms
+Execution Time: 58.812 ms
 
 === Q5 Range: readings of truck 5 from 1 to 15 October 2026 ===
 
 -- Baseline plan
-Sort  (cost=17925.38..17925.42 rows=18 width=37) (actual time=28.105..28.125 rows=340 loops=1)
+Sort  (cost=17925.38..17925.42 rows=18 width=37) (actual time=28.526..28.546 rows=340 loops=1)
   Sort Key: recorded_at_utc, telemetry_id
   Sort Method: quicksort  Memory: 43kB
-  Buffers: shared hit=3838 read=5287
-  ->  Seq Scan on coldchain_telemetry_logs t  (cost=0.00..17925.00 rows=18 width=37) (actual time=0.020..27.984 rows=340 loops=1)
+  Buffers: shared hit=4492 read=4633
+  ->  Seq Scan on coldchain_telemetry_logs t  (cost=0.00..17925.00 rows=18 width=37) (actual time=0.019..28.380 rows=340 loops=1)
         Filter: ((reefer_id = 5) AND (((recorded_at_utc AT TIME ZONE 'UTC'::text))::date >= '2026-10-01'::date) AND (((recorded_at_utc AT TIME ZONE 'UTC'::text))::date <= '2026-10-15'::date))
         Rows Removed by Filter: 319660
-        Buffers: shared hit=3838 read=5287
+        Buffers: shared hit=4492 read=4633
 Planning Time: 0.060 ms
-Execution Time: 28.182 ms
+Execution Time: 28.603 ms
 
-Most expensive operators: Seq Scan on coldchain_telemetry_logs 29 ms; Sort 0 ms
+Most expensive operators: Seq Scan on coldchain_telemetry_logs 28 ms; Sort 0 ms
 [PASS] Q5 with A returns the same rows: 340 rows
 [PASS] Q5 with A and B returns the same rows
 
 -- Plan with A (rewrite) and B (ix_telemetry_reefer_time)
-Incremental Sort  (cost=3.28..980.26 rows=339 width=37) (actual time=0.141..0.750 rows=340 loops=1)
+Incremental Sort  (cost=3.28..991.25 rows=343 width=37) (actual time=0.165..0.834 rows=340 loops=1)
   Sort Key: recorded_at_utc, telemetry_id
   Presorted Key: recorded_at_utc
   Full-sort Groups: 11  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
   Buffers: shared hit=343
-  ->  Index Scan using ix_telemetry_reefer_time on coldchain_telemetry_logs t  (cost=0.42..965.00 rows=339 width=37) (actual time=0.067..0.567 rows=340 loops=1)
+  ->  Index Scan using ix_telemetry_reefer_time on coldchain_telemetry_logs t  (cost=0.42..975.81 rows=343 width=37) (actual time=0.076..0.646 rows=340 loops=1)
         Index Cond: ((reefer_id = 5) AND (recorded_at_utc >= '2026-10-01 00:00:00+00'::timestamp with time zone) AND (recorded_at_utc < '2026-10-16 00:00:00+00'::timestamp with time zone))
         Buffers: shared hit=343
-Planning Time: 0.170 ms
-Execution Time: 0.848 ms
+Planning Time: 0.144 ms
+Execution Time: 0.940 ms
 
 === Summary (median ms / 8 KB pages touched) ===
   Query | Rows |            Baseline |  A: no index |            B: index |      A and B | Best gain
   ------+------+---------------------+--------------+---------------------+--------------+----------
-  Q1    |  441 |        38.0 / 3,556 | 27.1 / 2,266 |        19.7 / 1,755 | 20.2 / 1,790 |      1.9x
-  Q2    |   18 |       596.0 / 9,126 |      0.1 / 2 |       412.1 / 1,922 |      0.2 / 2 |   6697.1x
-  Q3    |  990 | 22887.0 / 4,436,823 | 64.4 / 4,534 | 23769.4 / 4,417,276 | 47.1 / 5,192 |    486.0x
-  Q4    |   20 |       140.6 / 9,168 | 75.3 / 9,191 |         132.6 / 727 |   48.8 / 750 |      2.9x
-  Q5    |  340 |        30.3 / 9,125 | 31.9 / 9,125 |         6.8 / 2,412 |    0.7 / 343 |     41.8x
+  Q1    |  441 |        40.8 / 3,763 | 26.7 / 2,266 |        18.9 / 1,755 | 19.3 / 1,790 |      2.2x
+  Q2    |   18 |       513.3 / 9,126 |      0.1 / 2 |       422.0 / 1,922 |      0.1 / 2 |   5833.0x
+  Q3    |  990 | 20128.7 / 4,436,823 | 62.4 / 4,534 | 20769.7 / 4,417,276 | 46.6 / 5,192 |    431.5x
+  Q4    |   20 |       142.6 / 9,168 | 72.0 / 9,191 |         136.3 / 727 |   46.7 / 750 |      3.1x
+  Q5    |  340 |        29.1 / 9,125 | 41.6 / 9,125 |         3.7 / 2,412 |    0.4 / 343 |     79.0x
 [PASS] Q1 is faster after optimization
 [PASS] Q2 is faster after optimization
 [PASS] Q3 is faster after optimization

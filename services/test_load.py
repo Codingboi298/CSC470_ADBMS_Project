@@ -13,6 +13,7 @@ import sys
 import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from common import HUBS, core, mongo, pg
 from harness import Report, docker, summary
@@ -118,13 +119,23 @@ def run(requests: dict) -> list:
     return results
 
 
+def cpu_seconds() -> dict[str, float]:
+    """Processor time each service has used since it started."""
+    names = [name for name in docker("ps", "--format", "{{.Names}}").split() if name.startswith("crlp-") and "tests" not in name]
+    used = {name[5:-2]: int(docker("exec", name, "cat", "/sys/fs/cgroup/cpu.stat").split()[1]) / 1e6 for name in names}
+    return {**used, "load generator": int(Path("/sys/fs/cgroup/cpu.stat").read_text().split()[1]) / 1e6}
+
+
 def phase(out: Report, data: Data, title: str, share: float, slot_from: int) -> dict:
     out.section(title)
     requests, breaches = plan(data, share, random.Random(9 + slot_from), slot_from)
     with core() as conn:
         last_alert = conn.execute("SELECT max(alert_id) FROM compliance_breach_alerts").fetchone()[0]
+    before, started = cpu_seconds(), time.monotonic()
     results = run(requests)
     backlog = waiting()
+    after, lasted = cpu_seconds(), time.monotonic() - started
+    cores = {name: round((after[name] - before[name]) / lasted, 2) for name in after}
     caught_up = settle(600) / 1000
     rows, figures = [], {}
     for name, (peak, target) in TARGETS.items():
@@ -148,6 +159,8 @@ def phase(out: Report, data: Data, title: str, share: float, slot_from: int) -> 
     taken = sum(r[0].startswith("OP1") and r[1] == 409 for r in results)
     out(f"Readings: {BATCH * figures['OP3 readings x25']['reached_per_s']:,.0f} a second. Dock slots refused because they were taken: {taken}.")
     out(f"At the end {backlog[0]:,} readings and {backlog[1]:,} hub changes were waiting. The worker finished them in {caught_up:.1f} s.")
+    out(f"Processor cores used: {', '.join(f'{name} {used:.2f}' for name, used in sorted(cores.items(), key=lambda c: -c[1]))}. Total {sum(cores.values()):.1f} of {os.cpu_count()}.")
+    figures["cores_used"] = cores
     figures["after"] = {"waiting_readings": backlog[0], "waiting_hub_changes": backlog[1], "caught_up_s": round(caught_up, 1)}
     figures["accepted_readings"] = BATCH * sum(r[0].startswith("OP3") and r[1] == 202 for r in results)
     figures["unanswered_readings"] = BATCH * sum(r[0].startswith("OP3") and not isinstance(r[1], int) for r in results)
@@ -176,7 +189,7 @@ def clean(data: Data | None) -> None:
 
 
 def main() -> bool:
-    out = Report("load", "Load test: normal traffic and 3x peak")
+    out = Report("load", "Load test: from light traffic to the 3x peak")
     data = None
     try:
         with core() as conn:

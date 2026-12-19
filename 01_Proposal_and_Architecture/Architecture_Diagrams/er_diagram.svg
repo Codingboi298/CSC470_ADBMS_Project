@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Entity-relationship diagram of the ten core tables"><rect width="960" height="640" fill="#ffffff"/><defs><marker id="a5a6875" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#5a6875"/></marker><marker id="a1f5fa8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#1f5fa8"/></marker><marker id="a1d7a55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#1d7a55"/></marker><marker id="ab3322b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#b3322b"/></marker><marker id="a9a6200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#9a6200"/></marker></defs>
+<rect x="8" y="8" width="276" height="100" rx="5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.2"/>
+<path d="M8 28V13a5 5 0 0 1 5-5H279a5 5 0 0 1 5 5V28z" fill="#1f5fa8"/>
+<text x="16" y="22.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">customers</text>
+<text x="276" y="22.5" font-size="10" fill="#ffffff" text-anchor="end">12,000</text>
+<text x="16" y="43" font-size="9.9" fill="#1f5fa8" text-anchor="start" font-weight="600">PK customer_id</text>
+<text x="16" y="57" font-size="9.9" fill="#9a6200" text-anchor="start">FK primary_hub_id</text>
+<text x="16" y="71" font-size="9.9" fill="#1b2733" text-anchor="start">company_name, customer_tier</text>
+<text x="16" y="85" font-size="9.9" fill="#1b2733" text-anchor="start">tax_ntn (unique), credit_limit_pkr</text>
+<text x="16" y="99" font-size="9.9" fill="#1b2733" text-anchor="start">contact_email, created_at</text>
+<rect x="342" y="8" width="276" height="86" rx="5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.2"/>
+<path d="M342 28V13a5 5 0 0 1 5-5H613a5 5 0 0 1 5 5V28z" fill="#1f5fa8"/>
+<text x="350" y="22.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">hubs</text>
+<text x="610" y="22.5" font-size="10" fill="#ffffff" text-anchor="end">3</text>
+<text x="350" y="43" font-size="9.9" fill="#1f5fa8" text-anchor="start" font-weight="600">PK hub_id</text>
+<text x="350" y="57" font-size="9.9" fill="#1b2733" text-anchor="start">hub_code (unique), hub_name</text>
+<text x="350" y="71" font-size="9.9" fill="#1b2733" text-anchor="start">city, province, region_zone</text>
+<text x="350" y="85" font-size="9.9" fill="#1b2733" text-anchor="start">created_at</text>
+<rect x="676" y="8" width="276" height="100" rx="5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.2"/>
+<path d="M676 28V13a5 5 0 0 1 5-5H947a5 5 0 0 1 5 5V28z" fill="#1f5fa8"/>
+<text x="684" y="22.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">loading_docks</text>
+<text x="944" y="22.5" font-size="10" fill="#ffffff" text-anchor="end">150</text>
+<text x="684" y="43" font-size="9.9" fill="#1f5fa8" text-anchor="start" font-weight="600">PK dock_id</text>
+<text x="684" y="57" font-size="9.9" fill="#9a6200" text-anchor="start">FK hub_id</text>
+<text x="684" y="71" font-size="9.9" fill="#1b2733" text-anchor="start">dock_code (unique in its hub)</text>
+<text x="684" y="85" font-size="9.9" fill="#1b2733" text-anchor="start">temp_zone_min_c, temp_zone_max_c</text>
+<text x="684" y="99" font-size="9.9" fill="#1b2733" text-anchor="start">max_capacity_kg, dock_status</text>
+<rect x="8" y="160" width="276" height="100" rx="5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.2"/>
+<path d="M8 180V165a5 5 0 0 1 5-5H279a5 5 0 0 1 5 5V180z" fill="#1f5fa8"/>
+<text x="16" y="174.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">cargo_manifests</text>
+<text x="276" y="174.5" font-size="10" fill="#ffffff" text-anchor="end">90,000</text>
+<text x="16" y="195" font-size="9.9" fill="#1f5fa8" text-anchor="start" font-weight="600">PK manifest_id</text>
+<text x="16" y="209" font-size="9.9" fill="#9a6200" text-anchor="start">FK shipment_id (unique)</text>
+<text x="16" y="223" font-size="9.9" fill="#1b2733" text-anchor="start">customs_code, total_packages</text>
+<text x="16" y="237" font-size="9.9" fill="#1b2733" text-anchor="start">gross_weight_kg, billing_amount_pkr</text>
+<text x="16" y="251" font-size="9.9" fill="#1b2733" text-anchor="start">payment_status, issued_at</text>
+<rect x="342" y="140" width="276" height="156" rx="5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.2"/>
+<path d="M342 160V145a5 5 0 0 1 5-5H613a5 5 0 0 1 5 5V160z" fill="#1f5fa8"/>
+<text x="350" y="154.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">shipments</text>
+<text x="610" y="154.5" font-size="10" fill="#ffffff" text-anchor="end">110,000</text>
+<text x="350" y="175" font-size="9.9" fill="#1f5fa8" text-anchor="start" font-weight="600">PK shipment_id</text>
+<text x="350" y="189" font-size="9.9" fill="#9a6200" text-anchor="start">FK customer_id, reefer_id</text>
+<text x="350" y="203" font-size="9.9" fill="#9a6200" text-anchor="start">FK origin_hub_id, dest_hub_id</text>
+<text x="350" y="217" font-size="9.9" fill="#1b2733" text-anchor="start">tracking_number (unique), cargo_category</text>
+<text x="350" y="231" font-size="9.9" fill="#1b2733" text-anchor="start">req_min_temp_c, req_max_temp_c</text>
+<text x="350" y="245" font-size="9.9" fill="#1b2733" text-anchor="start">cargo_weight_kg, declared_value_pkr</text>
+<text x="350" y="259" font-size="9.9" fill="#1b2733" text-anchor="start">freight_fee_pkr, sla_deadline_utc</text>
+<text x="350" y="273" font-size="9.9" fill="#1b2733" text-anchor="start">shipment_status, breach_count *</text>
+<text x="350" y="287" font-size="9.9" fill="#1b2733" text-anchor="start">created_at, dispatched_at, delivered_at</text>
+<rect x="676" y="160" width="276" height="114" rx="5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.2"/>
+<path d="M676 180V165a5 5 0 0 1 5-5H947a5 5 0 0 1 5 5V180z" fill="#1f5fa8"/>
+<text x="684" y="174.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">dock_reservations</text>
+<text x="944" y="174.5" font-size="10" fill="#ffffff" text-anchor="end">104,050</text>
+<text x="684" y="195" font-size="9.9" fill="#1f5fa8" text-anchor="start" font-weight="600">PK reservation_id</text>
+<text x="684" y="209" font-size="9.9" fill="#9a6200" text-anchor="start">FK (dock_id, hub_id *)</text>
+<text x="684" y="223" font-size="9.9" fill="#9a6200" text-anchor="start">FK shipment_id</text>
+<text x="684" y="237" font-size="9.9" fill="#1b2733" text-anchor="start">slot_start_utc, slot_end_utc</text>
+<text x="684" y="251" font-size="9.9" fill="#1b2733" text-anchor="start">reservation_status, reserved_at</text>
+<text x="684" y="265" font-size="9.9" fill="#1b2733" text-anchor="start">no two active slots may overlap (GiST)</text>
+<rect x="8" y="340" width="276" height="114" rx="5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.2"/>
+<path d="M8 360V345a5 5 0 0 1 5-5H279a5 5 0 0 1 5 5V360z" fill="#1f5fa8"/>
+<text x="16" y="354.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">reefer_units</text>
+<text x="276" y="354.5" font-size="10" fill="#ffffff" text-anchor="end">3,500</text>
+<text x="16" y="375" font-size="9.9" fill="#1f5fa8" text-anchor="start" font-weight="600">PK reefer_id</text>
+<text x="16" y="389" font-size="9.9" fill="#9a6200" text-anchor="start">FK home_hub_id</text>
+<text x="16" y="403" font-size="9.9" fill="#1b2733" text-anchor="start">unit_code (unique), unit_type</text>
+<text x="16" y="417" font-size="9.9" fill="#1b2733" text-anchor="start">min_temp_capability_c, max_temp_capability_c</text>
+<text x="16" y="431" font-size="9.9" fill="#1b2733" text-anchor="start">payload_capacity_kg, health_status</text>
+<text x="16" y="445" font-size="9.9" fill="#1b2733" text-anchor="start">last_calibration_date</text>
+<rect x="342" y="340" width="276" height="114" rx="5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.2"/>
+<path d="M342 360V345a5 5 0 0 1 5-5H613a5 5 0 0 1 5 5V360z" fill="#1f5fa8"/>
+<text x="350" y="354.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">coldchain_telemetry_logs</text>
+<text x="610" y="354.5" font-size="10" fill="#ffffff" text-anchor="end">320,000</text>
+<text x="350" y="375" font-size="9.9" fill="#1f5fa8" text-anchor="start" font-weight="600">PK telemetry_id</text>
+<text x="350" y="389" font-size="9.9" fill="#9a6200" text-anchor="start">FK reefer_id, shipment_id, hub_id</text>
+<text x="350" y="403" font-size="9.9" fill="#1b2733" text-anchor="start">recorded_at_utc, received_at_utc</text>
+<text x="350" y="417" font-size="9.9" fill="#1b2733" text-anchor="start">temp_c, humidity_pct, door_open</text>
+<text x="350" y="431" font-size="9.9" fill="#1b2733" text-anchor="start">latitude, longitude, packet_seq_no</text>
+<text x="350" y="445" font-size="9.9" fill="#1b2733" text-anchor="start">is_duplicate_flag, sensor_payload_json</text>
+<rect x="676" y="340" width="276" height="100" rx="5" fill="#ffffff" stroke="#5a6875" stroke-width="1.2"/>
+<path d="M676 360V345a5 5 0 0 1 5-5H947a5 5 0 0 1 5 5V360z" fill="#5a6875"/>
+<text x="684" y="354.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">dock_audit_log</text>
+<text x="944" y="354.5" font-size="10" fill="#ffffff" text-anchor="end">10,000</text>
+<text x="684" y="375" font-size="9.9" fill="#5a6875" text-anchor="start" font-weight="600">PK audit_id</text>
+<text x="684" y="389" font-size="9.9" fill="#1b2733" text-anchor="start">reservation_id, dock_id, shipment_id</text>
+<text x="684" y="403" font-size="9.9" fill="#1b2733" text-anchor="start">action_type, old_status, new_status</text>
+<text x="684" y="417" font-size="9.9" fill="#1b2733" text-anchor="start">changed_by, changed_at_utc</text>
+<text x="684" y="431" font-size="9.9" fill="#1b2733" text-anchor="start">no foreign keys: history outlives its source</text>
+<rect x="342" y="500" width="276" height="100" rx="5" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.2"/>
+<path d="M342 520V505a5 5 0 0 1 5-5H613a5 5 0 0 1 5 5V520z" fill="#1f5fa8"/>
+<text x="350" y="514.5" font-size="11.5" fill="#ffffff" text-anchor="start" font-weight="600">compliance_breach_alerts</text>
+<text x="610" y="514.5" font-size="10" fill="#ffffff" text-anchor="end">7,871</text>
+<text x="350" y="535" font-size="9.9" fill="#1f5fa8" text-anchor="start" font-weight="600">PK alert_id</text>
+<text x="350" y="549" font-size="9.9" fill="#9a6200" text-anchor="start">FK shipment_id, reefer_id, telemetry_id, hub_id</text>
+<text x="350" y="563" font-size="9.9" fill="#1b2733" text-anchor="start">observed_temp_c, severity</text>
+<text x="350" y="577" font-size="9.9" fill="#1b2733" text-anchor="start">allowed_min_temp_c, allowed_max_temp_c</text>
+<text x="350" y="591" font-size="9.9" fill="#1b2733" text-anchor="start">detected_at_utc, resolution_status</text>
+<rect x="8" y="500" width="276" height="100" rx="5" fill="#f5f7f9" stroke="#5a6875" stroke-width="1.2"/>
+<text x="16" y="518" font-size="11" fill="#1b2733" text-anchor="start" font-weight="600">Added for the running system</text>
+<text x="16" y="536" font-size="10" fill="#5a6875" text-anchor="start">status_rules, status_audit_log, app_users</text>
+<text x="16" y="551" font-size="10" fill="#5a6875" text-anchor="start">outbox_events (changes for the hubs)</text>
+<text x="16" y="566" font-size="10" fill="#5a6875" text-anchor="start">hub_locations, early_warnings</text>
+<text x="16" y="581" font-size="10" fill="#5a6875" text-anchor="start">rescue_actions</text>
+<rect x="676" y="500" width="276" height="100" rx="5" fill="#f5f7f9" stroke="#5a6875" stroke-width="1.2"/>
+<text x="684" y="518" font-size="11" fill="#1b2733" text-anchor="start" font-weight="600">* Controlled denormalization</text>
+<text x="684" y="536" font-size="10" fill="#5a6875" text-anchor="start">hub_id in dock_reservations: protected by the</text>
+<text x="684" y="551" font-size="10" fill="#5a6875" text-anchor="start">two-column key (dock_id, hub_id)</text>
+<text x="684" y="566" font-size="10" fill="#5a6875" text-anchor="start">breach_count in shipments: kept by the</text>
+<text x="684" y="581" font-size="10" fill="#5a6875" text-anchor="start">trigger that writes the alert</text>
+<path d="M342 50 L284 50" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="334" y="45" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="293" y="45" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M618 50 L676 50" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="626" y="45" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="667" y="45" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M480 94 L480 140" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="473" y="105" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="473" y="136" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<text x="486" y="121" font-size="9.8" fill="#5a6875" text-anchor="start">origin and destination</text>
+<path d="M284 92 L313 92 L313 176 L342 176" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="293" y="87" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="334" y="171" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M342 218 L284 218" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="335" y="213" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="298" y="213" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">0..1</text>
+<path d="M618 218 L676 218" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="626" y="213" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="667" y="213" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M814 108 L814 160" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="807" y="120" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="807" y="156" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M284 360 L313 360 L313 262 L342 262" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="293" y="355" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="334" y="257" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M284 400 L342 400" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="293" y="395" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="334" y="395" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M480 296 L480 340" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="473" y="308" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="473" y="336" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M480 454 L480 500" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="473" y="466" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="473" y="496" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M618 262 L647 262 L647 550 L618 550" fill="none" stroke="#5a6875" stroke-width="1.4"/>
+<text x="626" y="257" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">1</text>
+<text x="627" y="545" font-size="10" fill="#1b2733" text-anchor="middle" font-weight="600">N</text>
+<path d="M814 274 L814 340" fill="none" stroke="#5a6875" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a5a6875)"/>
+<text x="820" y="310" font-size="9.8" fill="#5a6875" text-anchor="start">written by trigger</text>
+<text x="480" y="628" font-size="10" fill="#5a6875" text-anchor="middle">hub_id also links readings and alerts to hubs, reefer_id links alerts to trucks, and home_hub_id links trucks to hubs. Row counts are the Seed-9 data.</text>
+</svg>

@@ -186,19 +186,19 @@ These are clear, explainable rules, so the team can defend them in the viva.
 - Installation on a second computer that has never had the project.
 
 **Done when**
-- [ ] The end-to-end test passes three times in a row from a clean reset.
-- [ ] Each failure drill has a log and a real screenshot.
+- [x] The end-to-end test passes three times in a row from a clean reset.
+- [x] Each failure drill has a log and a real screenshot.
 - [ ] A teammate sets it up using only the README in under 30 minutes.
 
 ## Phase 9: Report, submission and viva
 
 - Replace all report figures with results from the Docker runs.
-- Add the web app, team names and enrolment numbers; keep the report within 18 pages.
+- Add the web app when it is built, and the team names and enrolment numbers; keep the report within 18 pages.
 - Build a small submission ZIP without binaries or database files.
 - Prepare a demo script and viva questions covering every part for each member.
 
 **Done when**
-- [ ] Every number in the report traces to a saved log.
+- [x] Every number in the report traces to a saved log.
 - [ ] Every deliverable in the brief is ticked off.
 - [ ] The ZIP is extracted and run successfully.
 - [ ] Each member has practised the live commands.

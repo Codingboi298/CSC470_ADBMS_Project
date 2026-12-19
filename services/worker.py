@@ -3,6 +3,7 @@
 1. new sensor readings in MongoDB -> early warnings and breaches in the core database
 2. the core outbox -> the hub that owns each change (one thread per hub)
 3. a refresh of the report view every five minutes
+4. a watch on the links between the hubs
 
 Every step can be repeated safely. If the worker dies half-way, the next run does the
 same work again, and unique keys and version numbers make the repeat harmless.
@@ -20,8 +21,10 @@ from pymongo import UpdateOne
 from common import HUBS, mongo, pg
 from spoilage import CONTEXT, Point, forecast, is_breach
 
+READING_SECONDS = 0.1  # how often to look for new readings: part of the alert delay (OP6)
 IDLE_SECONDS = 0.2
 REPORT_SECONDS = 300
+LINK_SECONDS = 5
 client = mongo("crlp_app")
 db = client["crlp_telemetry"]
 
@@ -244,11 +247,32 @@ def keep_running(name: str, step, idle: float) -> None:
             time.sleep(idle)
 
 
+# --------------------------------------------------------------------- 4. links
+def watch_links(hub: dict) -> None:
+    """Wakes a hub whose link to another hub stays down.
+
+    PostgreSQL restarts a broken link by itself, but when the first retry fails at once it
+    can miss that and wait three minutes. Reloading its settings makes it try again now.
+    """
+    was_down = False
+    while True:
+        try:
+            with pg(hub["host"], hub["db"], "crlp_worker", connect_timeout=3, autocommit=True) as node:
+                down = node.execute("SELECT count(*) FROM pg_stat_subscription s JOIN pg_subscription p ON p.oid = s.subid WHERE p.subenabled AND s.pid IS NULL").fetchone()[0] > 0
+                if down and was_down:
+                    node.execute("SELECT pg_reload_conf()")
+                was_down = down
+        except Exception:
+            was_down = False  # the hub itself is down; its delivery step reports that
+        time.sleep(LINK_SECONDS)
+
+
 def main() -> None:
-    steps = [("readings", sync_readings, IDLE_SECONDS), ("reports", refresh_reports, REPORT_SECONDS)]
+    steps = [("readings", sync_readings, READING_SECONDS), ("reports", refresh_reports, REPORT_SECONDS)]
     steps += [(f"hub {hub['tag']}", HubDelivery(hub).run, IDLE_SECONDS) for hub in HUBS]
     print(f"Worker started: {', '.join(name for name, *_ in steps)}", flush=True)
     threads = [threading.Thread(target=keep_running, args=step, daemon=True) for step in steps]
+    threads += [threading.Thread(target=watch_links, args=(hub,), daemon=True) for hub in HUBS]
     for thread in threads:
         thread.start()
     for thread in threads:

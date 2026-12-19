@@ -7,6 +7,7 @@ from __future__ import annotations
 import threading
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 from common import core, mongo
@@ -222,8 +223,20 @@ def failures(out: Report, s: Session) -> None:
     out.check("Staff get a clear message", status == 503, answer["detail"])
     status, answer = s.dispatcher("GET", "/hubs/lhr/shipments?limit=1")
     out.check("Hub copies can still be read", status == 200 and len(answer) == 1)
+    # The API has several processes. Enough requests at once reach every one of them.
+    def all_answer() -> bool:
+        with ThreadPoolExecutor(30) as clients:
+            return all(status == 200 for status, _ in clients.map(lambda _: s.dispatcher("GET", "/shipments?limit=1"), range(30)))
+
+    for _ in range(4):
+        all_answer()  # about 20 s of failing requests
     docker("start", CORE)
     wait_until(lambda: core().close() is None, 60, "the core database", 0.2)
+    back = time.perf_counter()
+    wait_until(all_answer, 60, "the API to use the core database again", 0.2)
+    took = time.perf_counter() - back
+    out.check("Every API process answers again within 5 s of the database", took < 5, f"{took:.1f} s")
+    out.metrics["api_back_s"] = round(took, 1)
     settle()
     c = counts(ship)
     out.check("The breach is found afterwards", c["alerts"] == 1 and c["status"] == "BREACHED" and c["mongo"] == 120, c)

@@ -1,56 +1,56 @@
 CRLP Group 9 (Seed 9) - Part 3.3: old statistics against fresh statistics
-Run at 2026-12-19 14:18:16 UTC
+Run at 2026-12-19 16:40:13 UTC
 Case: statistics were collected at the end of October, then November and December were loaded.
 
 === Plan with old statistics ===
-GroupAggregate  (cost=14025.19..14025.37 rows=4 width=49) (actual time=193.783..202.378 rows=4 loops=1)
+GroupAggregate  (cost=14025.19..14025.37 rows=4 width=49) (actual time=96.605..100.613 rows=4 loops=1)
   Group Key: s.cargo_category
   Buffers: shared hit=93896
-  ->  Sort  (cost=14025.19..14025.22 rows=12 width=15) (actual time=190.983..193.475 rows=28257 loops=1)
+  ->  Sort  (cost=14025.19..14025.22 rows=12 width=15) (actual time=95.017..96.207 rows=28257 loops=1)
         Sort Key: s.cargo_category
         Sort Method: quicksort  Memory: 1753kB
         Buffers: shared hit=93896
-        ->  Nested Loop  (cost=0.29..14024.98 rows=12 width=15) (actual time=42.432..176.957 rows=28257 loops=1)
+        ->  Nested Loop  (cost=0.29..14024.98 rows=12 width=15) (actual time=23.903..86.961 rows=28257 loops=1)
               Buffers: shared hit=93896
-              ->  Seq Scan on telemetry_copy t  (cost=0.00..13925.26 rows=12 width=14) (actual time=42.361..61.594 rows=28257 loops=1)
+              ->  Seq Scan on telemetry_copy t  (cost=0.00..13925.26 rows=12 width=14) (actual time=23.849..33.974 rows=28257 loops=1)
                     Filter: ((recorded_at_utc >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (hub_id = 1))
                     Rows Removed by Filter: 291743
                     Buffers: shared hit=9125
-              ->  Index Scan using pk_shipments on shipments s  (cost=0.29..8.31 rows=1 width=17) (actual time=0.003..0.003 rows=1 loops=28257)
+              ->  Index Scan using pk_shipments on shipments s  (cost=0.29..8.31 rows=1 width=17) (actual time=0.002..0.002 rows=1 loops=28257)
                     Index Cond: (shipment_id = t.shipment_id)
                     Buffers: shared hit=84771
 Planning:
   Buffers: shared hit=3
-Planning Time: 0.304 ms
-Execution Time: 202.679 ms
+Planning Time: 0.280 ms
+Execution Time: 100.956 ms
 
 === Plan with fresh statistics ===
-HashAggregate  (cost=18929.92..18929.98 rows=4 width=49) (actual time=94.112..94.116 rows=4 loops=1)
+HashAggregate  (cost=18924.06..18924.12 rows=4 width=49) (actual time=87.440..87.445 rows=4 loops=1)
   Group Key: s.cargo_category
   Batches: 1  Memory Usage: 24kB
   Buffers: shared hit=11365
-  ->  Hash Join  (cost=4715.00..18715.16 rows=28634 width=15) (actual time=67.614..87.656 rows=28257 loops=1)
+  ->  Hash Join  (cost=4715.00..18713.64 rows=28055 width=15) (actual time=61.592..80.936 rows=28257 loops=1)
         Hash Cond: (t.shipment_id = s.shipment_id)
         Buffers: shared hit=11365
-        ->  Seq Scan on telemetry_copy t  (cost=0.00..13925.00 rows=28634 width=14) (actual time=23.236..32.676 rows=28257 loops=1)
+        ->  Seq Scan on telemetry_copy t  (cost=0.00..13925.00 rows=28055 width=14) (actual time=22.354..31.549 rows=28257 loops=1)
               Filter: ((recorded_at_utc >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (hub_id = 1))
               Rows Removed by Filter: 291743
               Buffers: shared hit=9125
-        ->  Hash  (cost=3340.00..3340.00 rows=110000 width=17) (actual time=43.746..43.747 rows=110000 loops=1)
+        ->  Hash  (cost=3340.00..3340.00 rows=110000 width=17) (actual time=38.505..38.505 rows=110000 loops=1)
               Buckets: 131072  Batches: 1  Memory Usage: 6611kB
               Buffers: shared hit=2240
-              ->  Seq Scan on shipments s  (cost=0.00..3340.00 rows=110000 width=17) (actual time=0.012..16.374 rows=110000 loops=1)
+              ->  Seq Scan on shipments s  (cost=0.00..3340.00 rows=110000 width=17) (actual time=0.018..14.521 rows=110000 loops=1)
                     Buffers: shared hit=2240
 Planning:
   Buffers: shared hit=3
-Planning Time: 0.335 ms
-Execution Time: 95.183 ms
+Planning Time: 0.195 ms
+Execution Time: 88.497 ms
 
 === Summary ===
   Statistics | Estimated rows | Actual rows |        Join | Median ms |  Pages
   -----------+----------------+-------------+-------------+-----------+-------
-  old        |             12 |      28,257 | Nested Loop |     109.9 | 93,896
-  fresh      |         28,634 |      28,257 |   Hash Join |     111.7 | 11,365
+  old        |             12 |      28,257 | Nested Loop |     101.8 | 93,896
+  fresh      |         28,055 |      28,257 |   Hash Join |      88.3 | 11,365
 [PASS] Old statistics underestimate at least tenfold
 [PASS] Fresh statistics are within 25%
 [PASS] Fresh statistics change the join method

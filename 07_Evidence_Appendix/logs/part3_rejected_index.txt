@@ -1,19 +1,19 @@
 CRLP Group 9 (Seed 9) - Part 3.6: an index that helps reads but costs too much
-Run at 2026-12-19 14:18:42 UTC
+Run at 2026-12-19 16:40:33 UTC
 
 === Inserting 25,000 readings into a table of 200,000 (median of 9) ===
                        | Insert time | Log written | Index size | Report query | Pages read
   ---------------------+-------------+-------------+------------+--------------+-----------
-  without wide indexes |     93.2 ms |      5.0 MB |     6.0 MB |     16.37 ms |       2880
-  with wide indexes    |    280.1 ms |     10.3 MB |    35.3 MB |      0.65 ms |         23
+  without wide indexes |     80.9 ms |      5.0 MB |     6.0 MB |     16.76 ms |       2880
+  with wide indexes    |    285.0 ms |     10.3 MB |    35.3 MB |      0.83 ms |         23
 
 === Decision ===
-Extra cost per inserted row: 7.5 microseconds. Time saved per report: 15.7 ms.
-The wide indexes pay off only below 2,103 inserted rows per report.
+Extra cost per inserted row: 8.2 microseconds. Time saved per report: 15.9 ms.
+The wide indexes pay off only below 1,951 inserted rows per report.
 Workload table: OP3 receives 2,500 readings a second and OP8 runs 5 reports a minute, so 30,000 readings per report.
-Chosen instead: the materialized view. One refresh takes 359 ms and adds nothing to an insert.
+Chosen instead: the materialized view. One refresh takes 255 ms and adds nothing to an insert.
 [PASS] Wide indexes speed up the report
-[PASS] Wide indexes slow down inserts: 3.01x the time, 2.06x the log
+[PASS] Wide indexes slow down inserts: 3.52x the time, 2.06x the log
 [PASS] The workload is above the break-even point
 
 3 checks passed, 0 failed.

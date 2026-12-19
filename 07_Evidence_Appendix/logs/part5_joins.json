@@ -3,21 +3,21 @@
     "rows_sent": 55627,
     "bytes": 4484763,
     "steps": 1,
-    "measured_ms": 214.3,
-    "modelled_wan_ms": 618
+    "measured_ms": 263.0,
+    "modelled_wan_ms": 667
   },
   "Semijoin": {
     "rows_sent": 935,
     "bytes": 12005,
     "steps": 2,
-    "measured_ms": 58.7,
-    "modelled_wan_ms": 150
+    "measured_ms": 61.1,
+    "modelled_wan_ms": 152
   },
   "Fragment and replicate": {
     "rows_sent": 935,
     "bytes": 42860,
     "steps": 2,
-    "measured_ms": 70.4,
-    "modelled_wan_ms": 164
+    "measured_ms": 62.7,
+    "modelled_wan_ms": 156
   }
 }
