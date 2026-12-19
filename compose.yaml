@@ -34,6 +34,9 @@ x-hub-command: &hub-command
   # Lets pg_rewind bring a promoted standby back in line with its primary
   - -c
   - wal_log_hints=on
+  # and it needs the log from before the failover, also when a new log file has just begun
+  - -c
+  - wal_keep_size=256MB
   # Notice a broken link within seconds instead of minutes
   - -c
   - wal_sender_timeout=10s

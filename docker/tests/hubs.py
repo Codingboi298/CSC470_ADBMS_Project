@@ -82,8 +82,10 @@ def links_up(tag: str) -> bool:
 
 
 def standby_up() -> bool:
+    """Whether the standby follows Karachi and can be read. It starts to follow a moment before it accepts readers."""
     with hub("khi") as conn:
-        return conn.execute("SELECT count(*) FROM pg_stat_replication WHERE application_name = 'walreceiver' AND state = 'streaming'").fetchone()[0] == 1
+        following = conn.execute("SELECT count(*) FROM pg_stat_replication WHERE application_name = 'walreceiver' AND state = 'streaming'").fetchone()[0] == 1
+    return following and standby().close() is None
 
 
 def heal() -> None:

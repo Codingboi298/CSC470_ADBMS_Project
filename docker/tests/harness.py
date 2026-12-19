@@ -72,7 +72,7 @@ def psql(database: str, file: str, host: str = "core_db", *args: str) -> subproc
 def docker(*args: str, check: bool = True, timeout: float = 120) -> str:
     done = subprocess.run(["docker", *args], text=True, capture_output=True, timeout=timeout)
     if check and done.returncode:
-        raise RuntimeError(f"docker {' '.join(args)}: {done.stderr.strip()}")
+        raise RuntimeError(f"docker {' '.join(args)}: {(done.stdout + done.stderr).strip()}")
     return (done.stdout + done.stderr).strip()
 
 

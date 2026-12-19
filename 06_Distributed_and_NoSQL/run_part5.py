@@ -402,7 +402,11 @@ def failover() -> bool:
 
     writer = threading.Thread(target=keep_writing, daemon=True)
     writer.start()
-    time.sleep(3)
+    time.sleep(2.5)
+    with hub("khi", autocommit=True) as conn:
+        # The hard case for pg_rewind: the last common checkpoint is in an older log file
+        conn.execute("SELECT pg_switch_wal()")
+    time.sleep(0.5)
     killed = time.perf_counter()
     stop("khi")
     stopped.wait(30)
