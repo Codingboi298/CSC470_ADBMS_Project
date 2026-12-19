@@ -1,16 +1,16 @@
 {
   "old": {
-    "estimated": 12,
+    "estimated": 1,
     "actual": 28257,
     "join": "Nested Loop",
-    "ms": 101.8,
+    "ms": 96.8,
     "pages": 93896
   },
   "fresh": {
-    "estimated": 28055,
+    "estimated": 28280,
     "actual": 28257,
     "join": "Hash Join",
-    "ms": 88.3,
+    "ms": 87.5,
     "pages": 11365
   }
 }

@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Part 3.5: B+ tree, hash index and hash partitioning
-Run at 2026-12-19 16:40:17 UTC
+Run at 2026-12-19 17:19:10 UTC
 
 === B+ tree height and fan-out: estimate against measurement ===
 [PASS] pk_coldchain_telemetry_logs: estimated height is right: 3 levels
@@ -20,26 +20,26 @@ Run at 2026-12-19 16:40:17 UTC
 Lookup by tracking number: 2000 different keys, median of 5 rounds, including the network round trip
   Index type | Build time |   Size | Per lookup | Ranges and sorting
   -----------+------------+--------+------------+-------------------
-  btree      |     0.07 s | 3.3 MB |   0.288 ms |                yes
-  hash       |     0.15 s | 4.0 MB |   0.250 ms |                 no
+  btree      |     0.08 s | 3.3 MB |   0.297 ms |                yes
+  hash       |     0.19 s | 4.0 MB |   0.242 ms |                 no
 [PASS] Lookup by truck: btree index used: 59 pages for one key
 [PASS] Lookup by truck: hash index used: 58 pages for one key
 
 Lookup by truck: 300 different keys, median of 5 rounds, including the network round trip
   Index type | Build time |    Size | Per lookup | Ranges and sorting
   -----------+------------+---------+------------+-------------------
-  btree      |     0.36 s |  2.2 MB |   0.489 ms |                yes
-  hash       |     0.57 s | 12.6 MB |   0.469 ms |                 no
+  btree      |     0.18 s |  2.2 MB |   0.496 ms |                yes
+  hash       |     0.63 s | 12.6 MB |   0.502 ms |                 no
 
 === Hash partitioning of the readings into 8 parts by truck ===
 Rows per part: 51,913, 45,496, 29,105, 40,260, 31,867, 38,664, 41,952, 40,743. The largest is 1.78 times the smallest.
   Key                |         Method | Pages | Median time
   -------------------+----------------+-------+------------
-  truck 5 (busy)     |      full scan | 1,580 |    28.01 ms
-  truck 5 (busy)     | hash partition | 1,103 |     3.90 ms
-  truck 5 (busy)     |        B+ tree |    31 |     0.82 ms
-  truck 2500 (quiet) |      full scan | 1,580 |    27.52 ms
-  truck 2500 (quiet) | hash partition |   909 |     3.25 ms
-  truck 2500 (quiet) |        B+ tree |     4 |     0.10 ms
+  truck 5 (busy)     |      full scan | 1,580 |    27.93 ms
+  truck 5 (busy)     | hash partition | 1,103 |     4.25 ms
+  truck 5 (busy)     |        B+ tree |    31 |     0.89 ms
+  truck 2500 (quiet) |      full scan | 1,580 |    52.72 ms
+  truck 2500 (quiet) | hash partition |   909 |     2.42 ms
+  truck 2500 (quiet) |        B+ tree |     4 |     0.09 ms
 
 8 checks passed, 0 failed.

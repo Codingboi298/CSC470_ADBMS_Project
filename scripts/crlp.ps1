@@ -28,8 +28,19 @@ function Update-EnvFile {
     Write-Host 'Updated .env with random passwords.'
 }
 
+# Data from another copy of this project has other passwords than the ones this folder would create
+function Test-OtherCopy {
+    if ((Test-Path .env) -or $Command -eq 'reset') { return }
+    if (docker volume ls --quiet --filter label=com.docker.compose.project=crlp) {
+        Stop-WithError ("This computer already has CRLP data, loaded from another folder.`n" +
+            "To keep that data, copy the .env file of that folder into this one.`n" +
+            'To delete it and load everything again, run ".\crlp reset".')
+    }
+}
+
 function Initialize-Crlp {
     Test-Docker
+    Test-OtherCopy
     Update-EnvFile
 }
 

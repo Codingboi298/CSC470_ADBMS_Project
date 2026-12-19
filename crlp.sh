@@ -29,8 +29,18 @@ update_env() {
     done < .env.example
 }
 
+# Data from another copy of this project has other passwords than the ones this folder would create
+check_other_copy() {
+    [ -f .env ] || [ "$1" = reset ] && return
+    [ -z "$(docker volume ls --quiet --filter label=com.docker.compose.project=crlp)" ] && return
+    fail 'This computer already has CRLP data, loaded from another folder.
+To keep that data, copy the .env file of that folder into this one.
+To delete it and load everything again, run "./crlp.sh reset".'
+}
+
 prepare() {
     need_docker
+    check_other_copy "$command"
     update_env
 }
 
@@ -45,7 +55,8 @@ start_stack() {
     echo "CRLP is ready. Total time: $(($(date +%s) - began)) seconds."
 }
 
-case "${1:-help}" in
+command=${1:-help}
+case "$command" in
     start) prepare; start_stack ;;
     stop) prepare; docker compose stop ;;
     status) prepare; docker compose ps --all ;;
@@ -78,5 +89,5 @@ Usage: ./crlp.sh <command>
   logs [name]    Show logs, for one service or all of them
   reset [yes]    Delete all data and load it again
 TEXT
-        [ "${1:-help}" = help ] ;;
+        [ "$command" = help ] ;;
 esac

@@ -64,6 +64,11 @@ def costliest(plan: dict) -> str:
     return "; ".join(f"{label}{f' x{loops}' if loops > 1 else ''} {ms:.0f} ms" for ms, label, loops in own[:2])
 
 
+# ANALYZE normally samples 30,000 random rows, so two plans of almost equal cost could win in
+# turn. This target reads 330,000 rows, more than our largest table: the same plans every run.
+WHOLE_TABLES = "SET default_statistics_target = 1100"
+
+
 def optimization() -> bool:
     """Parts 3.2 and 3.4."""
     out = Report("part3_optimization", "Part 3.2 and 3.4: query plans before and after")
@@ -85,6 +90,7 @@ def optimization() -> bool:
     results: dict[str, dict] = {}
     with lab(autocommit=True) as conn:
         conn.execute("SET max_parallel_workers_per_gather = 0")  # steadier timings and simpler plans
+        conn.execute(WHOLE_TABLES)
         conn.execute("CREATE TABLE shipments_by_hub (LIKE shipments) PARTITION BY LIST (origin_hub_id)")
         for hub in (1, 2, 3):
             conn.execute(f"CREATE TABLE shipments_hub{hub} PARTITION OF shipments_by_hub FOR VALUES IN ({hub})")
@@ -144,6 +150,7 @@ def stale_statistics() -> bool:
     found = {}
     with lab(autocommit=True) as conn:
         conn.execute("SET max_parallel_workers_per_gather = 0")
+        conn.execute(WHOLE_TABLES)
         conn.execute("CREATE TABLE telemetry_copy (LIKE coldchain_telemetry_logs) WITH (autovacuum_enabled = false)")
         conn.execute("INSERT INTO telemetry_copy SELECT * FROM coldchain_telemetry_logs WHERE recorded_at_utc < '2026-11-01T00:00:00Z'")
         conn.execute("ANALYZE telemetry_copy")

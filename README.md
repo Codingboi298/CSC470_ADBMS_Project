@@ -106,6 +106,7 @@ To build the report PDF after changing the `.md` file, run `pip install -r requi
 | Problem | What to do |
 |---|---|
 | "port is already allocated" | change that port in `.env`, then start again |
+| "already has CRLP data, loaded from another folder" | copy that folder's `.env` here to keep the data, or run `.\crlp reset` to load it again |
 | The first start stops half way | run `start` again; it loads only what is missing |
 | A container is not healthy | `.\crlp logs NAME`, for example `.\crlp logs core_db` |
 | A password in `.env` was changed later | the databases keep the old one; run `.\crlp reset`, which deletes the data |

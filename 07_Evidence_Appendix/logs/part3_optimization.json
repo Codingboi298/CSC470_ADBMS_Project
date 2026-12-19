@@ -1,114 +1,114 @@
 {
   "Q1": {
     "baseline": {
-      "ms": 40.8,
-      "pages": 3763,
+      "ms": 37.93,
+      "pages": 3556,
       "rows": 441
     },
     "A": {
-      "ms": 26.73,
-      "pages": 2266,
+      "ms": 24.3,
+      "pages": 3148,
       "rows": 441
     },
     "B": {
-      "ms": 18.9,
+      "ms": 44.42,
       "pages": 1755,
       "rows": 441
     },
     "A+B": {
-      "ms": 19.35,
-      "pages": 1790,
+      "ms": 16.19,
+      "pages": 2672,
       "rows": 441
     },
-    "costliest": "Seq Scan on shipments 29 ms; Hash 4 ms"
+    "costliest": "Seq Scan on shipments 19 ms; Hash Join 8 ms"
   },
   "Q2": {
     "baseline": {
-      "ms": 513.3,
+      "ms": 563.23,
       "pages": 9126,
       "rows": 18
     },
     "A": {
-      "ms": 0.09,
+      "ms": 0.08,
       "pages": 2,
       "rows": 18
     },
     "B": {
-      "ms": 422.05,
+      "ms": 347.06,
       "pages": 1922,
       "rows": 18
     },
     "A+B": {
-      "ms": 0.09,
+      "ms": 0.12,
       "pages": 2,
       "rows": 18
     },
-    "costliest": "Hash Join 219 ms; Sort 204 ms"
+    "costliest": "Hash Join 295 ms; Sort 255 ms"
   },
   "Q3": {
     "baseline": {
-      "ms": 20128.65,
+      "ms": 19676.73,
       "pages": 4436823,
       "rows": 990
     },
     "A": {
-      "ms": 62.36,
+      "ms": 64.83,
       "pages": 4534,
       "rows": 990
     },
     "B": {
-      "ms": 20769.71,
+      "ms": 20628.22,
       "pages": 4417276,
       "rows": 990
     },
     "A+B": {
-      "ms": 46.65,
+      "ms": 47.37,
       "pages": 5192,
       "rows": 990
     },
-    "costliest": "Seq Scan on shipments x1996 16834 ms; Aggregate x1996 2920 ms"
+    "costliest": "Seq Scan on shipments x1996 16930 ms; Aggregate x1996 3040 ms"
   },
   "Q4": {
     "baseline": {
-      "ms": 142.64,
+      "ms": 152.34,
       "pages": 9168,
       "rows": 20
     },
     "A": {
-      "ms": 72.04,
+      "ms": 72.83,
       "pages": 9191,
       "rows": 20
     },
     "B": {
-      "ms": 136.27,
+      "ms": 143.0,
       "pages": 727,
       "rows": 20
     },
     "A+B": {
-      "ms": 46.73,
+      "ms": 46.01,
       "pages": 750,
       "rows": 20
     },
-    "costliest": "Aggregate 93 ms; Seq Scan on coldchain_telemetry_logs 72 ms"
+    "costliest": "Aggregate 43 ms; Seq Scan on coldchain_telemetry_logs 41 ms"
   },
   "Q5": {
     "baseline": {
-      "ms": 29.08,
+      "ms": 29.33,
       "pages": 9125,
       "rows": 340
     },
     "A": {
-      "ms": 41.64,
+      "ms": 38.35,
       "pages": 9125,
       "rows": 340
     },
     "B": {
-      "ms": 3.67,
+      "ms": 3.72,
       "pages": 2412,
       "rows": 340
     },
     "A+B": {
-      "ms": 0.37,
+      "ms": 0.41,
       "pages": 343,
       "rows": 340
     },
