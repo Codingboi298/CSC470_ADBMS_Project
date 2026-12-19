@@ -129,9 +129,9 @@ flowchart LR
 - Add the outbox table, user roles, and an audit record for every status change.
 
 **Done when**
-- [ ] A shipment can go from booking to delivery, and to cancellation, using procedures only.
-- [ ] Each procedure has passing success and failure tests.
-- [ ] Sending the same reading twice creates one record and at most one alert.
+- [x] A shipment can go from booking to delivery, and to cancellation, using procedures only.
+- [x] Each procedure has passing success and failure tests.
+- [x] Sending the same reading twice creates one record and at most one alert.
 
 ## Phase 5: API and live data pipeline
 
@@ -220,8 +220,8 @@ Phase 8 is never skipped; it shrinks to cover whatever has been built.
 | 1. Clean-up and baseline | Done |
 | 2. Docker foundation | Done |
 | 3. Course tasks in Docker | Done |
-| 4. Business logic | In progress |
-| 5. API and pipeline | Not started |
+| 4. Business logic | Done |
+| 5. API and pipeline | In progress |
 | 6. Web app | Not started |
 | 7. Preventing spoilage | Not started |
 | 8. Full testing | Not started |

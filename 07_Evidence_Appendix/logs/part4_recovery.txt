@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Part 4.5: log exercise, backup and point-in-time restore
-Run at 2026-12-19 13:38:36 UTC
+Run at 2026-12-19 13:49:24 UTC
 
 === Log exercise ===
    1 start      T1
@@ -26,23 +26,23 @@ Final values: {'dock_1_capacity': 26000, 'shipment_1_fee': 335000, 'truck_1_targ
 [PASS] Log exercise matches the report
 
 === Full backup and continuous log archive ===
-Backup base-20261219T133836Z finished, 480.1M.
+Backup base-20261219T134925Z finished, 521.4M.
 NOTICE:  all required WAL segments have been archived
-Disaster: all 90,002 manifests were deleted by mistake, 0 are left. The last good moment is 2026-12-19 13:38:44.879692+00.
-The log that contains the mistake was archived 109 ms later.
+Disaster: all 90,002 manifests were deleted by mistake, 0 are left. The last good moment is 2026-12-19 13:49:35.090891+00.
+The log that contains the mistake was archived 152 ms later.
 
 === Restore to the last good moment, in a second server ===
-2026-12-19 13:38:52.559 UTC [844] LOG:  restored log file "0000000100000000000000DA" from archive
-2026-12-19 13:38:52.641 UTC [844] LOG:  restored log file "0000000100000000000000DB" from archive
-2026-12-19 13:38:52.858 UTC [844] LOG:  recovery stopping before commit of transaction 13599, time 2026-12-19 13:38:46.003175+00
-2026-12-19 13:38:52.858 UTC [844] LOG:  last completed transaction was at log time 2026-12-19 13:38:43.841984+00
-2026-12-19 13:38:53.057 UTC [844] LOG:  archive recovery complete
+2026-12-19 13:49:42.449 UTC [680] LOG:  restored log file "00000001000000000000002B" from archive
+2026-12-19 13:49:42.542 UTC [680] LOG:  restored log file "00000001000000000000002C" from archive
+2026-12-19 13:49:42.790 UTC [680] LOG:  recovery stopping before commit of transaction 7054, time 2026-12-19 13:49:36.160318+00
+2026-12-19 13:49:42.790 UTC [680] LOG:  last completed transaction was at log time 2026-12-19 13:49:34.060857+00
+2026-12-19 13:49:43.009 UTC [680] LOG:  archive recovery complete
 Restored server: 90,002 manifests, 110002 shipments, 320000 readings. Markers found: last good booking.
 [PASS] Every manifest is back: 90,002
 [PASS] The last good booking is kept and the mistake is gone
-[PASS] Restore time is within the 2 minute target (RTO): 7.2 s
+[PASS] Restore time is within the 2 minute target (RTO): 6.8 s
 RPO: nothing committed before the chosen moment was lost. If the whole machine were lost, the limit is the last
 archived log file. archive_timeout closes a file at least every 5 minutes, which meets the 5 minute target.
-Backup took 7.6 s.
+Backup took 9.1 s.
 
 4 checks passed, 0 failed.

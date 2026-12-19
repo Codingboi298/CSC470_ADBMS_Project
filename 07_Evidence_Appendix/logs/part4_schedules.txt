@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Part 4.2: schedules, checked by schedules.py
-Run at 2026-12-19 13:38:14 UTC
+Run at 2026-12-19 13:48:59 UTC
 T1 dispatch: take the dock and the truck - r1(D1) w1(D1) r1(R1) w1(R1)
 T2 move to another dock and update the shipment - r2(D1) w2(D1) w2(S1)
 T3 compliance check that marks the shipment - r3(R1) r3(S1) w3(S1)

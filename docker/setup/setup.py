@@ -22,13 +22,14 @@ from pymongo import ASCENDING, DESCENDING, GEOSPHERE
 
 import verify
 from common import HUBS, core, mongo, pg
+from passwords import make_hash
 
 APP = Path(__file__).resolve().parent
 RAW = APP / "03_Data_Generator" / "raw_data"
 SQL = APP / "02_Relational_SQL"
 CORE_SCHEMA = SQL / "01_schema_3nf.sql"
 # Installed after the load, so the triggers do not fire for historic rows
-CORE_PROGRAMS = [SQL / "03_views_procs_triggers.sql"]
+CORE_PROGRAMS = [SQL / "03_views_procs_triggers.sql", SQL / "04_business_logic.sql"]
 CORE_INDEXES = APP / "04_Indexing_and_Optimization" / "recommended_indexes.sql"
 HUB_SCHEMA = APP / "06_Distributed_and_NoSQL" / "hub_schema.sql"
 HUB_LINKS = APP / "06_Distributed_and_NoSQL" / "hub_links.sql"
@@ -128,6 +129,27 @@ def finish_core() -> None:
                 conn.execute(CORE_INDEXES.read_text(encoding="utf-8"))
             conn.execute("VACUUM (ANALYZE)")
             print("Core database: recommended indexes added.")
+
+
+def create_service_logins() -> None:
+    """The API and the worker get their own accounts, with only the rights they need."""
+    for host, db in [("core_db", "crlp_core"), *((hub["host"], hub["db"]) for hub in HUBS)]:
+        with pg(host, db) as conn:
+            for role, variable in (("crlp_api", "API_DB_PASSWORD"), ("crlp_worker", "WORKER_DB_PASSWORD")):
+                if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone():
+                    conn.execute(sql.SQL("CREATE ROLE {}").format(sql.Identifier(role)))
+                conn.execute(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(sql.Identifier(role), sql.Literal(os.environ[variable])))
+                conn.execute(sql.SQL("GRANT pg_monitor TO {}").format(sql.Identifier(role)))  # for the system status page
+
+
+def create_users() -> None:
+    """One sample user per role. They share the password APP_PASSWORD from .env."""
+    with core() as conn:
+        if conn.execute("SELECT count(*) FROM app_users").fetchone()[0]:
+            return
+        for username, role in (("dispatcher", "DISPATCHER"), ("compliance", "COMPLIANCE"), ("manager", "MANAGER"), ("admin", "ADMIN")):
+            conn.execute("INSERT INTO app_users (username, password_hash, role) VALUES (%s, %s, %s)", (username, make_hash(os.environ["APP_PASSWORD"]), role))
+    print("Core database: sample users created (password: APP_PASSWORD in .env).")
 
 
 def read_rows(filename: str):
@@ -248,8 +270,10 @@ def main() -> int:
     started = time.perf_counter()
     print("=== CRLP setup ===")
     generate_data()
+    create_service_logins()
     load_core()
     finish_core()
+    create_users()
     for hub in HUBS:
         load_hub(hub)
     link_hubs()

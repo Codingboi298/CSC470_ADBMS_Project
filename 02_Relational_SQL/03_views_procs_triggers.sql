@@ -170,12 +170,18 @@ BEGIN
     INSERT INTO cargo_manifests (shipment_id, customs_code, total_packages, gross_weight_kg, billing_amount_pkr)
     VALUES (p_shipment_id, p_customs_code, p_total_packages, v_ship.cargo_weight_kg, v_ship.freight_fee_pkr)
     RETURNING manifest_id INTO p_manifest_id;
+
+    -- The truck has left, so the dock where it was loaded is free again
+    UPDATE dock_reservations SET reservation_status = 'COMPLETED'
+    WHERE shipment_id = p_shipment_id AND hub_id = v_ship.origin_hub_id AND reservation_status = 'CHECKED_IN';
 END;
 $$;
 
 -- ------------------------------------------------------------- 4. Triggers
--- An out-of-range reading creates an alert, raises the breach counter and,
--- when critical, marks the open shipment as BREACHED. Works on whole batches.
+-- The first reading after dispatch sets the shipment to IN_TRANSIT. An out-of-range
+-- reading creates an alert, raises the breach counter and, when critical, marks the
+-- open shipment as BREACHED. While an alert is still being handled, more readings of
+-- the same problem do not add another one. Works on whole batches.
 CREATE OR REPLACE FUNCTION trg_fn_telemetry_breach_audit() RETURNS TRIGGER
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -185,21 +191,37 @@ BEGIN
     ORDER BY shipment_id
     FOR NO KEY UPDATE;
 
-    WITH new_alerts AS (
-        INSERT INTO compliance_breach_alerts (
-            shipment_id, reefer_id, telemetry_id, hub_id, observed_temp_c, allowed_min_temp_c, allowed_max_temp_c, severity
-        )
-        SELECT
-            s.shipment_id, n.reefer_id, n.telemetry_id, n.hub_id, n.temp_c, s.req_min_temp_c, s.req_max_temp_c,
-            CASE
+    UPDATE shipments SET shipment_status = 'IN_TRANSIT'
+    WHERE shipment_status = 'DISPATCHED'
+      AND shipment_id IN (SELECT n.shipment_id FROM new_rows n WHERE NOT n.is_duplicate_flag);
+
+    WITH out_of_range AS (
+        SELECT DISTINCT ON (s.shipment_id)
+            s.shipment_id, n.reefer_id, n.telemetry_id, n.hub_id, n.temp_c, s.req_min_temp_c, s.req_max_temp_c, k.severity
+        FROM new_rows n
+        JOIN shipments s ON s.shipment_id = n.shipment_id
+        CROSS JOIN LATERAL (
+            SELECT CASE
                 WHEN s.cargo_category IN ('VACCINE', 'PHARMA') THEN 'CRITICAL'
                 WHEN greatest(n.temp_c - s.req_max_temp_c, s.req_min_temp_c - n.temp_c) > 2.0 THEN 'CRITICAL'
                 ELSE 'WARNING'
-            END
-        FROM new_rows n
-        JOIN shipments s ON s.shipment_id = n.shipment_id
+            END AS severity
+        ) k
         WHERE NOT n.is_duplicate_flag
           AND n.temp_c NOT BETWEEN s.req_min_temp_c AND s.req_max_temp_c
+        ORDER BY s.shipment_id, (k.severity = 'CRITICAL') DESC, n.recorded_at_utc
+    ),
+    new_alerts AS (
+        INSERT INTO compliance_breach_alerts (
+            shipment_id, reefer_id, telemetry_id, hub_id, observed_temp_c, allowed_min_temp_c, allowed_max_temp_c, severity
+        )
+        SELECT * FROM out_of_range o
+        WHERE NOT EXISTS (
+            SELECT 1 FROM compliance_breach_alerts a
+            WHERE a.shipment_id = o.shipment_id
+              AND a.resolution_status <> 'RESOLVED'
+              AND (a.severity = 'CRITICAL' OR o.severity = 'WARNING')
+        )
         RETURNING shipment_id, severity
     ),
     per_shipment AS (

@@ -16,18 +16,21 @@ function Test-Docker {
     if ($LASTEXITCODE -ne 0) { Stop-WithError 'Docker is not running. Start Docker Desktop, then try again.' }
 }
 
-function New-EnvFile {
-    if (Test-Path .env) { return }
-    $text = [IO.File]::ReadAllText("$PWD\.env.example")
-    $pattern = New-Object regex 'change-me'
-    while ($pattern.IsMatch($text)) { $text = $pattern.Replace($text, [guid]::NewGuid().ToString('N'), 1) }
-    [IO.File]::WriteAllText("$PWD\.env", $text)
-    Write-Host 'Created .env with random passwords.'
+# Creates .env with random passwords, or adds settings that an older .env does not have yet
+function Update-EnvFile {
+    $have = if (Test-Path .env) { [IO.File]::ReadAllText("$PWD\.env") } else { '' }
+    $lines = Get-Content .env.example
+    if ($have) { $lines = $lines | Where-Object { $_ -match '^(\w+)=' -and $have -notmatch "(?m)^$($Matches[1])=" } }
+    if (-not $lines) { return }
+    $new = $lines | ForEach-Object { $_ -replace '=change-me$', "=$([guid]::NewGuid().ToString('N'))" }
+    if ($have -and -not $have.EndsWith("`n")) { $have += "`n" }
+    [IO.File]::WriteAllText("$PWD\.env", $have + ($new -join "`n") + "`n")
+    Write-Host 'Updated .env with random passwords.'
 }
 
 function Initialize-Crlp {
     Test-Docker
-    New-EnvFile
+    Update-EnvFile
 }
 
 function Start-Stack {

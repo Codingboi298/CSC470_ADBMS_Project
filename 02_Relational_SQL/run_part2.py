@@ -15,5 +15,11 @@ def main() -> bool:
     out(done.stdout)
     out.check("Success and failure cases", done.returncode == 0 and "FAIL" not in done.stdout)
     ok = out.close() and ok
+
+    out = Report("part2_life_cycle_tests", "Shipment life cycle: status rules, audit, outbox, duplicates and privileges")
+    done = psql("crlp_lab", "02_Relational_SQL/06_business_logic_tests.sql")
+    out(done.stdout)
+    out.check("Success and failure cases", done.returncode == 0 and "FAIL" not in done.stdout)
+    ok = out.close() and ok
     drop_lab()
     return ok

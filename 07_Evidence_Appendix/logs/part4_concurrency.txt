@@ -1,8 +1,8 @@
 CRLP Group 9 (Seed 9) - Part 4.3: concurrency problems and isolation levels
-Run at 2026-12-19 13:38:14 UTC
+Run at 2026-12-19 13:48:59 UTC
 
 === Dirty read ===
-Session A changed the fee to 999,999 without committing. The new version is already on page 2212 (1 row written by transaction 7498).
+Session A changed the fee to 999,999 without committing. The new version is already on page 2212 (1 row written by transaction 930).
 Session B at READ UNCOMMITTED read 200,000. PostgreSQL treats this level as READ COMMITTED and hides uncommitted versions.
 [PASS] Dirty read is impossible even at READ UNCOMMITTED
 
@@ -31,10 +31,10 @@ READ COMMITTED with FOR UPDATE: 200,000 + 10,000 + 10,000 = 220,000
 === Cost of each level on five hot shipments (4 sessions, 100 additions each) ===
   Mode                        | Commits per second | Aborted and retried | Updates lost
   ----------------------------+--------------------+---------------------+-------------
-  READ COMMITTED, no lock     |                322 |                   0 |          127
-  READ COMMITTED + FOR UPDATE |                307 |                   0 |            0
-  REPEATABLE READ + retry     |                303 |                 211 |            0
-  SERIALIZABLE + retry        |                285 |                 211 |            0
+  READ COMMITTED, no lock     |                289 |                   0 |          124
+  READ COMMITTED + FOR UPDATE |                241 |                   0 |            0
+  REPEATABLE READ + retry     |                236 |                 213 |            0
+  SERIALIZABLE + retry        |                221 |                 202 |            0
 Median of 3 rounds. Each round makes 400 additions.
 [PASS] Only the mode without a lock loses updates
 [PASS] FOR UPDATE needs no retries

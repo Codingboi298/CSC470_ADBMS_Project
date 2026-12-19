@@ -191,6 +191,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
       MONGO_PASSWORD: ${MONGO_PASSWORD}
+      API_DB_PASSWORD: ${API_DB_PASSWORD}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
+      APP_PASSWORD: ${APP_PASSWORD}
     mem_limit: 768m
     volumes:
       - seed_data:/app/03_Data_Generator/raw_data

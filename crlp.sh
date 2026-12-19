@@ -12,21 +12,26 @@ need_docker() {
     docker version >/dev/null 2>&1 || fail "Docker is not running. Start it, then try again."
 }
 
-create_env() {
-    [ -f .env ] && return
-    ( umask 077
-      while IFS= read -r line || [ -n "$line" ]; do
-          case "$line" in
-              *=change-me) printf '%s=%s\n' "${line%%=*}" "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" ;;
-              *) printf '%s\n' "$line" ;;
-          esac
-      done < .env.example > .env )
-    echo "Created .env with random passwords."
+# Creates .env with random passwords, or adds settings that an older .env does not have yet
+update_env() {
+    first=no
+    [ -f .env ] || { first=yes; ( umask 077; : > .env ); }
+    [ -z "$(tail -c 1 .env)" ] || echo >> .env
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+            [A-Z]*=*) grep -q "^${line%%=*}=" .env && continue ;;
+            *) [ $first = yes ] || continue ;;
+        esac
+        case "$line" in
+            *=change-me) line="${line%%=*}=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" ;;
+        esac
+        printf '%s\n' "$line" >> .env
+    done < .env.example
 }
 
 prepare() {
     need_docker
-    create_env
+    update_env
 }
 
 start_stack() {

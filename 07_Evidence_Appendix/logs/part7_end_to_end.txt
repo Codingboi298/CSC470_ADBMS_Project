@@ -1,11 +1,11 @@
 CRLP Group 9 (Seed 9) - Part 7.1: one shipment through every system
-Run at 2026-12-19 13:40:08 UTC
+Run at 2026-12-19 13:49:53 UTC
 
 === 1. Core database: book, reserve a dock, dispatch ===
-Shipment 110003 left with truck 37. Risk score 60.
+Shipment 110001 left with truck 37. Risk score 60.
 
 === 2. Hubs: the Karachi copy reaches Lahore ===
-Visible at Lahore 2.5 ms after the quorum commit.
+Visible at Lahore 3.9 ms after the quorum commit.
 
 === 3. MongoDB: three sensor packets arrive ===
 [PASS] One of three packets is a real breach
@@ -14,6 +14,6 @@ Visible at Lahore 2.5 ms after the quorum commit.
 [PASS] The trigger marked the shipment and raised one alert: risk score 60 -> 80
 [PASS] It appears in the at-risk view
 
-Whole scenario: 0.19 s.
+Whole scenario: 0.91 s.
 
 3 checks passed, 0 failed.

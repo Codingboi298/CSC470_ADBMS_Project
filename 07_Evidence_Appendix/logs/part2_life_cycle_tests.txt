@@ -1,0 +1,49 @@
+CRLP Group 9 (Seed 9) - Shipment life cycle: status rules, audit, outbox, duplicates and privileges
+Run at 2026-12-19 13:48:47 UTC
+ n  | result |                      test                       |                             expected                             |                                   actual                                    
+----+--------+-------------------------------------------------+------------------------------------------------------------------+-----------------------------------------------------------------------------
+  1 | PASS   | Create: booked with a tracking number           | BOOKED CRLP-9-0110001                                            | BOOKED CRLP-9-0110001
+  2 | PASS   | Create: same origin and destination refused     | CR020                                                            | CR020 Origin and destination must be different hubs.
+  3 | PASS   | Create: unknown customer refused                | CR020                                                            | CR020 This customer does not exist.
+  4 | PASS   | Create: reversed temperatures refused           | CR020                                                            | CR020 The lowest temperature must be below the highest.
+  5 | PASS   | Create: deadline in the past refused            | CR020                                                            | CR020 The delivery deadline must be in the future.
+  6 | PASS   | Create: missing weight refused                  | CR020                                                            | CR020 A required shipment detail is missing.
+  7 | PASS   | Deliver: refused before dispatch                | CR021                                                            | CR021 Shipment 110001 does not exist or is not on the road.
+  8 | PASS   | Check in: origin dock                           | OK                                                               | OK
+  9 | PASS   | Check in: twice refused                         | CR022                                                            | CR022 Booking 104056 does not exist, is not confirmed, or its slot is over.
+ 10 | PASS   | Dispatch                                        | OK                                                               | OK
+ 11 | PASS   | Dispatch: origin dock is free again             | COMPLETED                                                        | COMPLETED
+ 12 | PASS   | Cancel: refused after dispatch                  | CR021                                                            | CR021 Shipment 110001 does not exist or has already left.
+ 13 | PASS   | Reading: first one sets IN_TRANSIT              | IN_TRANSIT                                                       | IN_TRANSIT
+ 14 | PASS   | Reading: sent twice, one record and one alert   | 2 readings, 1 alert, BREACHED 1                                  | 2 readings, 1 alert, BREACHED 1
+ 15 | PASS   | Reading: no second alert while one is open      | 1                                                                | 1
+ 16 | PASS   | Alert: acknowledge                              | OK                                                               | OK
+ 17 | PASS   | Alert: acknowledge twice refused                | CR023                                                            | CR023 Alert 7873 does not exist or is already acknowledged.
+ 18 | PASS   | Alert: closing without a note refused           | CR023                                                            | CR023 Say what was done before closing an alert.
+ 19 | PASS   | Alert: unknown status refused                   | CR023                                                            | CR023 IGNORED is not an alert status.
+ 20 | PASS   | Alert: resolve with a note                      | OK                                                               | OK
+ 21 | PASS   | Alert: cannot be reopened                       | CR021                                                            | CR021 The status of a alert cannot change from RESOLVED to OPEN.
+ 22 | PASS   | Reading: new alert after the first is resolved  | 2                                                                | 2
+ 23 | PASS   | Deliver                                         | OK                                                               | OK
+ 24 | PASS   | Deliver: truck released, unused dock slot freed | DELIVERED AVAILABLE CANCELLED                                    | DELIVERED AVAILABLE CANCELLED
+ 25 | PASS   | Deliver: twice refused                          | CR021                                                            | CR021 Shipment 110001 does not exist or is not on the road.
+ 26 | PASS   | Check in: cancelled booking refused             | CR022                                                            | CR022 Booking 104057 does not exist, is not confirmed, or its slot is over.
+ 27 | PASS   | Cancel: booked shipment                         | OK                                                               | OK
+ 28 | PASS   | Cancel: dock slot freed                         | CANCELLED CANCELLED                                              | CANCELLED CANCELLED
+ 29 | PASS   | Rule: cancelled shipment cannot be delivered    | CR021                                                            | CR021 The status of a shipment cannot change from CANCELLED to DELIVERED.
+ 30 | PASS   | Deliver: truck stays busy with a later shipment | IN_TRANSIT                                                       | IN_TRANSIT
+ 31 | PASS   | Audit: full trail with user and note            | new>BOOKED>DISPATCHED>IN_TRANSIT>BREACHED>DELIVERED by test.user | new>BOOKED>DISPATCHED>IN_TRANSIT>BREACHED>DELIVERED by test.user
+ 32 | PASS   | Audit: resolution note kept                     | Compressor reset                                                 | Compressor reset
+ 33 | PASS   | Audit: cancellation reason kept                 | Customer withdrew                                                | Customer withdrew
+ 34 | PASS   | Outbox: last event holds the current row        | true                                                             | true
+ 35 | PASS   | Outbox: bookings go to the hub of the dock      | 1 2                                                              | 1 2
+ 36 | PASS   | API role: no direct changes, procedures only    | f t                                                              | f t
+
+        summary        
+-----------------------
+ 36 of 36 tests passed
+
+
+[PASS] Success and failure cases
+
+1 checks passed, 0 failed.
