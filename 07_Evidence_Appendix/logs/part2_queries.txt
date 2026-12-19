@@ -1,0 +1,117 @@
+CRLP Group 9 (Seed 9) - Part 2.2: advanced queries
+Run at 2026-12-19 13:33:51 UTC
+
+Q1: cold-chain risk tier per hub and cargo category (joins, GROUP BY, CASE)
+ hub_code | cargo_category | total_shipments | total_alerts | critical_alerts |    risk_tier    
+----------+----------------+-----------------+--------------+-----------------+-----------------
+ KHI-HUB  | PHARMA         |           13641 |         1015 |            1015 | TIER_1_SEVERE
+ LHR-HUB  | PHARMA         |           12530 |          929 |             929 | TIER_1_SEVERE
+ KHI-HUB  | CITRUS_MANGO   |           13795 |          959 |             868 | TIER_2_MODERATE
+ LHR-HUB  | CITRUS_MANGO   |           12574 |          871 |             807 | TIER_2_MODERATE
+ KHI-HUB  | VACCINE        |            9122 |          624 |             624 | TIER_1_SEVERE
+ LHR-HUB  | VACCINE        |            8612 |          610 |             610 | TIER_1_SEVERE
+ KHI-HUB  | DAIRY_MEAT     |            9249 |          669 |             597 | TIER_2_MODERATE
+ LHR-HUB  | DAIRY_MEAT     |            8283 |          622 |             554 | TIER_2_MODERATE
+ ISB-HUB  | PHARMA         |            6670 |          450 |             450 | TIER_1_SEVERE
+ ISB-HUB  | CITRUS_MANGO   |            6714 |          489 |             439 | TIER_2_MODERATE
+ ISB-HUB  | VACCINE        |            4407 |          321 |             321 | TIER_1_SEVERE
+ ISB-HUB  | DAIRY_MEAT     |            4403 |          312 |             285 | TIER_2_MODERATE
+(12 rows)
+
+
+Q2: trucks with more alerts than the average truck of their own hub (correlated subquery)
+ unit_code |    unit_type     | home_hub | alerts | hub_average 
+-----------+------------------+----------+--------+-------------
+ RF-2-0035 | REEFER_CONTAINER | LHR-HUB  |    109 |        2.30
+ RF-1-0019 | REEFER_CONTAINER | KHI-HUB  |    105 |        2.28
+ RF-3-0006 | REEFER_TRUCK     | ISB-HUB  |    104 |        2.17
+ RF-1-0031 | REEFER_CONTAINER | KHI-HUB  |     99 |        2.28
+ RF-3-0027 | REEFER_CONTAINER | ISB-HUB  |     99 |        2.17
+ RF-2-0014 | REEFER_TRUCK     | LHR-HUB  |     98 |        2.30
+ RF-1-0001 | REEFER_CONTAINER | KHI-HUB  |     97 |        2.28
+ RF-1-0010 | REEFER_TRUCK     | KHI-HUB  |     97 |        2.28
+ RF-1-0028 | REEFER_TRUCK     | KHI-HUB  |     97 |        2.28
+ RF-2-0020 | REEFER_TRUCK     | LHR-HUB  |     97 |        2.30
+ RF-2-0026 | REEFER_TRUCK     | LHR-HUB  |     97 |        2.30
+ RF-2-0008 | REEFER_TRUCK     | LHR-HUB  |     94 |        2.30
+ RF-2-0023 | REEFER_CONTAINER | LHR-HUB  |     94 |        2.30
+ RF-1-0013 | REEFER_CONTAINER | KHI-HUB  |     93 |        2.28
+ RF-1-0016 | REEFER_TRUCK     | KHI-HUB  |     93 |        2.28
+(15 rows)
+
+
+Q3: customers with no breached shipment and above-average freight spend (non-correlated subqueries)
+ customer_id |     company_name      |  customer_tier  | shipments | freight_spend_pkr 
+-------------+-----------------------+-----------------+-----------+-------------------
+        7126 | CRLP Client 07126 Ltd | AGRI_EXPORT     |        14 |        4482787.42
+         307 | CRLP Client 00307 Ltd | AGRI_EXPORT     |        15 |        4262579.59
+        1092 | CRLP Client 01092 Ltd | PHARMA_CRITICAL |        14 |        4195922.94
+       11379 | CRLP Client 11379 Ltd | PHARMA_CRITICAL |        15 |        4065853.83
+        4577 | CRLP Client 04577 Ltd | RETAIL_CHAIN    |        13 |        4042469.82
+        6808 | CRLP Client 06808 Ltd | AGRI_EXPORT     |        15 |        3979472.49
+        8166 | CRLP Client 08166 Ltd | PHARMA_CRITICAL |        13 |        3919761.17
+       11703 | CRLP Client 11703 Ltd | PHARMA_CRITICAL |        13 |        3838016.48
+        7772 | CRLP Client 07772 Ltd | RETAIL_CHAIN    |        13 |        3824187.87
+       10939 | CRLP Client 10939 Ltd | AGRI_EXPORT     |        12 |        3764188.75
+        5585 | CRLP Client 05585 Ltd | RETAIL_CHAIN    |        12 |        3752512.08
+        5181 | CRLP Client 05181 Ltd | PHARMA_CRITICAL |        12 |        3738898.81
+        3663 | CRLP Client 03663 Ltd | PHARMA_CRITICAL |        14 |        3725158.88
+        1429 | CRLP Client 01429 Ltd | AGRI_EXPORT     |        12 |        3691064.98
+        8452 | CRLP Client 08452 Ltd | AGRI_EXPORT     |        15 |        3663631.86
+(15 rows)
+
+
+Q4: dock use and billing per dock (LEFT JOINs, conditional aggregation, CASE bands)
+ hub_code | dock_code | dock_status | bookings | active_bookings |  billed_pkr   | use_band 
+----------+-----------+-------------+----------+-----------------+---------------+----------
+ LHR-HUB  | LHR-D001  | OPERATIONAL |    21296 |            3787 | 4381464196.73 | HOT
+ KHI-HUB  | KHI-D001  | OPERATIONAL |    21099 |            3801 | 4348730056.96 | HOT
+ KHI-HUB  | KHI-D034  | OPERATIONAL |      464 |              83 |   96514455.72 | NORMAL
+ ISB-HUB  | ISB-D048  | OPERATIONAL |      461 |              69 |   96531280.80 | NORMAL
+ LHR-HUB  | LHR-D028  | OPERATIONAL |      458 |              91 |   94299433.57 | NORMAL
+ KHI-HUB  | KHI-D013  | OPERATIONAL |      455 |              77 |   93658670.46 | NORMAL
+ ISB-HUB  | ISB-D005  | OPERATIONAL |      453 |              95 |   94115136.20 | NORMAL
+ ISB-HUB  | ISB-D021  | OPERATIONAL |      453 |              98 |   89980263.23 | NORMAL
+ KHI-HUB  | KHI-D023  | OPERATIONAL |      453 |              79 |   93973382.88 | NORMAL
+ KHI-HUB  | KHI-D045  | OPERATIONAL |      451 |              94 |   90923049.95 | NORMAL
+ ISB-HUB  | ISB-D017  | OPERATIONAL |      450 |              76 |   91352799.68 | NORMAL
+ LHR-HUB  | LHR-D002  | OPERATIONAL |      449 |              85 |   89832566.96 | NORMAL
+ ISB-HUB  | ISB-D031  | OPERATIONAL |      447 |              81 |   96884246.64 | NORMAL
+ ISB-HUB  | ISB-D041  | OPERATIONAL |      446 |              71 |   99946335.05 | NORMAL
+ KHI-HUB  | KHI-D020  | OPERATIONAL |      446 |              86 |   91699470.23 | NORMAL
+(15 rows)
+
+
+Q5: medicine shipments with late readings but no alert (correlated EXISTS and NOT EXISTS)
+ shipment_id | tracking_number |     company_name      | cargo_category | origin  | destination 
+-------------+-----------------+-----------------------+----------------+---------+-------------
+          11 | CRLP-9-0000011  | CRLP Client 04921 Ltd | PHARMA         | ISB-HUB | LHR-HUB
+          27 | CRLP-9-0000027  | CRLP Client 00028 Ltd | VACCINE        | KHI-HUB | LHR-HUB
+          35 | CRLP-9-0000035  | CRLP Client 00096 Ltd | PHARMA         | LHR-HUB | KHI-HUB
+          42 | CRLP-9-0000042  | CRLP Client 00008 Ltd | PHARMA         | KHI-HUB | ISB-HUB
+          67 | CRLP-9-0000067  | CRLP Client 08564 Ltd | PHARMA         | ISB-HUB | LHR-HUB
+          71 | CRLP-9-0000071  | CRLP Client 00054 Ltd | VACCINE        | KHI-HUB | LHR-HUB
+          87 | CRLP-9-0000087  | CRLP Client 07877 Ltd | PHARMA         | LHR-HUB | ISB-HUB
+          93 | CRLP-9-0000093  | CRLP Client 10394 Ltd | PHARMA         | LHR-HUB | ISB-HUB
+         104 | CRLP-9-0000104  | CRLP Client 00394 Ltd | VACCINE        | LHR-HUB | KHI-HUB
+         119 | CRLP-9-0000119  | CRLP Client 00081 Ltd | VACCINE        | KHI-HUB | LHR-HUB
+         130 | CRLP-9-0000130  | CRLP Client 09708 Ltd | PHARMA         | ISB-HUB | LHR-HUB
+         137 | CRLP-9-0000137  | CRLP Client 10976 Ltd | PHARMA         | KHI-HUB | LHR-HUB
+         168 | CRLP-9-0000168  | CRLP Client 08996 Ltd | PHARMA         | KHI-HUB | LHR-HUB
+         174 | CRLP-9-0000174  | CRLP Client 09975 Ltd | VACCINE        | ISB-HUB | KHI-HUB
+         183 | CRLP-9-0000183  | CRLP Client 00491 Ltd | PHARMA         | LHR-HUB | ISB-HUB
+(15 rows)
+
+
+Q6: latest reading and thermal state of every truck (LATERAL join, CASE), counted per state
+ thermal_state | trucks 
+---------------+--------
+ IN_RANGE      |   3333
+ DOOR_OPEN     |     87
+ OUT_OF_RANGE  |     80
+(3 rows)
+
+
+[PASS] All six queries returned rows
+
+1 checks passed, 0 failed.

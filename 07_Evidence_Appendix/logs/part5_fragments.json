@@ -1,0 +1,17 @@
+{
+  "shipments": {
+    "khi": 45807,
+    "lhr": 41999,
+    "isb": 22194
+  },
+  "cargo_manifests": {
+    "khi": 37582,
+    "lhr": 34373,
+    "isb": 18045
+  },
+  "dock_reservations": {
+    "khi": 41518,
+    "lhr": 41485,
+    "isb": 21047
+  }
+}

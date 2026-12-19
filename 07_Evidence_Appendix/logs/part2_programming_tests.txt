@@ -1,0 +1,41 @@
+CRLP Group 9 (Seed 9) - Part 2.3: views, functions, procedures and triggers
+Run at 2026-12-19 13:33:54 UTC
+ n  | result |                        test                         |                                     expected                                     |                                           actual                                           
+----+--------+-----------------------------------------------------+----------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------
+  1 | PASS   | Reserve: valid booking                              | OK                                                                               | OK
+  2 | PASS   | Reserve: back-to-back slot                          | OK                                                                               | OK
+  3 | PASS   | Reserve: overlapping slot refused                   | CR004                                                                            | CR004 Dock TEST-COLD is already booked for part of that time.
+  4 | PASS   | Reserve: wrong temperature zone refused             | CR003                                                                            | CR003 Dock TEST-MILD covers 2.00 to 15.00 C, but the cargo needs -22.00 to -15.00 C.
+  5 | PASS   | Reserve: overweight cargo refused                   | CR003                                                                            | CR003 The cargo weighs 9000.00 kg, above the dock limit of 500.00 kg.
+  6 | PASS   | Reserve: offline dock refused                       | CR002                                                                            | CR002 Dock 900003 does not exist or is not in service.
+  7 | PASS   | Reserve: cancelled shipment refused                 | CR003                                                                            | CR003 Shipment 900003 does not exist or is already closed.
+  8 | PASS   | Reserve: slot ending before start refused           | CR001                                                                            | CR001 The slot must end after it starts.
+  9 | PASS   | Dispatch: truck in maintenance refused              | CR012                                                                            | CR012 Truck 900004 does not exist or is not available.
+ 10 | PASS   | Dispatch: truck too warm refused                    | CR013                                                                            | CR013 Truck TEST-WARM cannot hold -22.00 to -15.00 C.
+ 11 | PASS   | Dispatch: truck too small refused                   | CR014                                                                            | CR014 The cargo weighs 9000.00 kg, above the truck limit of 900.00 kg.
+ 12 | PASS   | Dispatch: zero packages rolls everything back       | 23514                                                                            | 23514 new row for relation "cargo_manifests" violates check constraint "ck_cargo_manifests
+ 13 | PASS   | Dispatch: failed attempt left no change             | BOOKED AVAILABLE                                                                 | BOOKED AVAILABLE
+ 14 | PASS   | Dispatch: valid dispatch                            | OK                                                                               | OK
+ 15 | PASS   | Dispatch: shipment, truck and bill updated          | DISPATCHED IN_TRANSIT 320000.00                                                  | DISPATCHED IN_TRANSIT 320000.00
+ 16 | PASS   | Dispatch: second dispatch refused                   | CR011                                                                            | CR011 Shipment 900001 does not exist or is not waiting for dispatch.
+ 17 | PASS   | Risk score before breach                            | 60                                                                               | 60
+ 18 | PASS   | Breach trigger: one critical alert                  | 1 CRITICAL                                                                       | 1 CRITICAL
+ 19 | PASS   | Breach trigger: shipment marked                     | BREACHED 1                                                                       | BREACHED 1
+ 20 | PASS   | Risk score after breach                             | 80                                                                               | 80
+ 21 | PASS   | Dock trigger: every change audited                  | INSERT:CONFIRMED STATUS_CHANGE:CHECKED_IN | INSERT:CONFIRMED CANCELLED:CANCELLED | INSERT:CONFIRMED STATUS_CHANGE:CHECKED_IN | INSERT:CONFIRMED CANCELLED:CANCELLED
+ 22 | PASS   | Dock trigger: direct insert on offline dock refused | CR002                                                                            | CR002 Dock 900003 is not in service.
+ 23 | PASS   | Constraint: direct overlapping insert refused       | 23P01                                                                            | 23P01 conflicting key value violates exclusion constraint "ex_dock_res_active_slot"
+ 24 | PASS   | View: dock availability                             | 1                                                                                | 1
+ 25 | PASS   | View: at-risk list contains the breach              | BREACHED                                                                         | BREACHED
+ 26 | PASS   | View: compliance totals match the table             | 110003                                                                           | 110003
+ 27 | PASS   | Function: booked dock is not offered                | false                                                                            | false
+ 28 | PASS   | Function: free dock is offered                      | true                                                                             | true
+
+        summary        
+-----------------------
+ 28 of 28 tests passed
+
+
+[PASS] Success and failure cases
+
+1 checks passed, 0 failed.

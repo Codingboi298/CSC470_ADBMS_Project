@@ -2,13 +2,19 @@
 
 Safe to run on every start. Each PostgreSQL database is created and loaded in one
 transaction, so it is either complete or still empty, and complete ones are skipped.
+
+crlp_seed is an untouched copy of the freshly loaded core database. The course tests
+copy it, so they never change crlp_core.
 """
 from __future__ import annotations
 
 import json
+import os
+import re
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 from psycopg import sql
@@ -19,9 +25,15 @@ from common import HUBS, core, mongo, pg
 
 APP = Path(__file__).resolve().parent
 RAW = APP / "03_Data_Generator" / "raw_data"
-CORE_SCHEMA = APP / "02_Relational_SQL" / "01_schema_3nf.sql"
+SQL = APP / "02_Relational_SQL"
+CORE_SCHEMA = SQL / "01_schema_3nf.sql"
+# Installed after the load, so the triggers do not fire for historic rows
+CORE_PROGRAMS = [SQL / "03_views_procs_triggers.sql"]
+CORE_INDEXES = APP / "04_Indexing_and_Optimization" / "recommended_indexes.sql"
 HUB_SCHEMA = APP / "06_Distributed_and_NoSQL" / "hub_schema.sql"
+HUB_LINKS = APP / "06_Distributed_and_NoSQL" / "hub_links.sql"
 BILLING_SCHEMA = APP / "06_Distributed_and_NoSQL" / "hub_schema_lhr_billing.sql"
+TAGS = [hub["tag"] for hub in HUBS]
 
 # Parents before children, so foreign keys hold while loading.
 # The last value is the identity column to move past the loaded rows.
@@ -50,6 +62,12 @@ def generate_data() -> None:
 
 def is_loaded(conn) -> bool:
     return conn.execute("SELECT to_regclass('setup_meta.load_state') IS NOT NULL").fetchone()[0]
+
+
+def sql_part(path: Path, name: str) -> str:
+    """Returns the block that follows "-- @part <name>" in a SQL file."""
+    parts = re.split(r"^-- @part (\w+).*$", path.read_text(encoding="utf-8"), flags=re.MULTILINE)
+    return dict(zip(parts[1::2], parts[2::2]))[name]
 
 
 def mark_loaded(conn) -> None:
@@ -84,9 +102,32 @@ def load_core() -> None:
                     ).fetchone()[0]
                     cur.execute("SELECT setval(pg_get_serial_sequence(%s, %s), %s)", (table, id_column, highest))
             print(f"  {table:<26}{rows:>9,} rows {time.perf_counter() - t0:6.2f}s")
+        for path in CORE_PROGRAMS:
+            conn.execute(path.read_text(encoding="utf-8"))
         mark_loaded(conn)
     analyze("core_db", "crlp_core")
     print(f"Core database: loaded in {time.perf_counter() - started:.2f}s.")
+
+
+def finish_core() -> None:
+    """Keeps an untouched copy for the tests, then adds the recommended indexes."""
+    with pg("core_db", "postgres", autocommit=True) as conn:
+        done, partial = conn.execute(
+            "SELECT count(*) FILTER (WHERE datistemplate), count(*) FILTER (WHERE NOT datistemplate)"
+            " FROM pg_database WHERE datname = 'crlp_seed'"
+        ).fetchone()
+        if not done:
+            if partial:  # a copy that was interrupted before it was marked complete
+                conn.execute("DROP DATABASE crlp_seed")
+            conn.execute("CREATE DATABASE crlp_seed TEMPLATE crlp_core")
+            conn.execute("ALTER DATABASE crlp_seed IS_TEMPLATE true")
+            print("Core database: seed copy kept for tests.")
+    with core(autocommit=True) as conn:
+        if conn.execute("SELECT to_regclass('mv_hub_monthly_telemetry') IS NULL").fetchone()[0]:
+            with conn.transaction():
+                conn.execute(CORE_INDEXES.read_text(encoding="utf-8"))
+            conn.execute("VACUUM (ANALYZE)")
+            print("Core database: recommended indexes added.")
 
 
 def read_rows(filename: str):
@@ -102,8 +143,10 @@ def load_hub(hub: dict) -> None:
         if is_loaded(conn):
             print(f"Hub {tag.upper()}: already loaded.")
             return
-        ddl = HUB_SCHEMA.read_text(encoding="utf-8").replace(":hub_tag", tag).replace(":hub_id", str(hub_id))
-        conn.execute(ddl)
+        conn.execute(sql_part(HUB_SCHEMA, "shared"))
+        for other in HUBS:
+            conn.execute(sql_part(HUB_SCHEMA, "copied").replace(":hub_tag", other["tag"]).replace(":hub_id", str(other["hub_id"])))
+        conn.execute(sql_part(HUB_SCHEMA, "own").replace(":hub_tag", tag))
 
         def copy_into(table: str, rows) -> None:
             with conn.cursor().copy(sql.SQL("COPY {} FROM STDIN").format(sql.Identifier(table))) as copy:
@@ -118,12 +161,53 @@ def load_hub(hub: dict) -> None:
 
         local_shipments = [row for row in read_rows("05_shipments.tsv") if int(row[3]) == hub_id]
         local_ids = {row[0] for row in local_shipments}
-        copy_into(f"shipments_{tag}", local_shipments)
+        copy_into(f"shipments_{tag}", ([*row, 0] for row in local_shipments))
         copy_into(f"cargo_manifests_{tag}", (row for row in read_rows("07_cargo_manifests.tsv") if row[1] in local_ids))
-        copy_into(f"dock_reservations_{tag}", (row for row in read_rows("06_dock_reservations.tsv") if int(row[2]) == hub_id))
+        copy_into(f"dock_reservations_{tag}", ([*row, 0] for row in read_rows("06_dock_reservations.tsv") if int(row[2]) == hub_id))
+        conn.execute(sql_part(HUB_LINKS, "publisher").replace("{own}", tag))
         mark_loaded(conn)
     analyze(hub["host"], hub["db"])
     print(f"Hub {tag.upper()}: loaded in {time.perf_counter() - started:.2f}s.")
+
+
+def link_hubs() -> None:
+    """Connects the hubs to each other: replication, quorum writes and remote tables."""
+    started = time.perf_counter()
+    password = os.environ["REPLICATION_PASSWORD"]
+    created = 0
+    for hub in HUBS:
+        own = hub["tag"]
+        peers = [other for other in HUBS if other is not hub]
+        with pg(hub["host"], hub["db"], autocommit=True) as conn:
+            for peer in peers:
+                name = f"sub_{own}_from_{peer['tag']}"
+                if conn.execute("SELECT 1 FROM pg_subscription WHERE subname = %s", (name,)).fetchone():
+                    continue
+                with pg(peer["host"], peer["db"], autocommit=True) as publisher:  # slot left by an interrupted run
+                    publisher.execute("SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = %s", (name,))
+                part = sql_part(HUB_LINKS, "subscriber")
+                conn.execute(part.replace("{own}", own).replace("{peer}", peer["tag"]).replace("{password}", password))
+                created += 1
+    for hub in HUBS:  # wait for the first full copy
+        with pg(hub["host"], hub["db"], autocommit=True) as conn:
+            deadline = time.monotonic() + 120
+            while conn.execute("SELECT count(*) FROM pg_subscription_rel WHERE srsubstate <> 'r'").fetchone()[0]:
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"Hub {hub['tag'].upper()} did not receive its copies in time.")
+                time.sleep(0.5)
+            own = hub["tag"]
+            first, second = [tag for tag in TAGS if tag != own]
+            quorum = sql_part(HUB_LINKS, "quorum").replace("{own}", own).replace("{peer1}", first).replace("{peer2}", second)
+            for statement in re.findall(r"^ALTER SYSTEM .*;$", quorum, flags=re.MULTILINE):
+                conn.execute(statement)  # ALTER SYSTEM must run on its own
+            conn.execute("SELECT pg_reload_conf()")
+            if created:
+                conn.execute("VACUUM (ANALYZE)")
+    with pg("pg_lhr", "crlp_lhr") as conn:
+        for peer in ("khi", "isb"):
+            if conn.execute("SELECT 1 FROM pg_foreign_server WHERE srvname = %s", (f"srv_{peer}",)).fetchone() is None:
+                conn.execute(sql_part(HUB_LINKS, "coordinator").replace("{peer}", peer).replace("{password}", password))
+    print(f"Hub links: {created} replication links created in {time.perf_counter() - started:.2f}s." if created else "Hub links: already connected.")
 
 
 def load_mongo() -> None:
@@ -138,7 +222,10 @@ def load_mongo() -> None:
         batch: list[dict] = []
         with open(RAW / "telemetry_nosql.jsonl", encoding="utf-8") as f:
             for line in f:
-                batch.append(json.loads(line))
+                doc = json.loads(line)
+                for field in ("recorded_at_utc", "received_at_utc"):
+                    doc[field] = datetime.fromisoformat(doc[field])
+                batch.append(doc)
                 if len(batch) == 5000:
                     logs.insert_many(batch, ordered=False)
                     batch = []
@@ -148,6 +235,11 @@ def load_mongo() -> None:
         logs.create_index([("hub_id", ASCENDING), ("cargo_category", ASCENDING), ("is_duplicate", ASCENDING)], name="idx_hub_cat_dup")
         logs.create_index([("location", GEOSPHERE)], name="idx_geo_location")
         logs.create_index([("metrics.door_open", ASCENDING), ("hub_id", ASCENDING)], name="idx_door_hub")
+        # One document per reading: truck, time and packet number identify it
+        logs.create_index(
+            [("reefer_id", ASCENDING), ("recorded_at_utc", ASCENDING), ("packet_seq_no", ASCENDING)],
+            name="uq_reading", unique=True, partialFilterExpression={"is_duplicate": False},
+        )
         db["setup_state"].insert_one({"_id": "sensor_logs"})
     print(f"MongoDB: loaded in {time.perf_counter() - started:.2f}s.")
 
@@ -157,8 +249,10 @@ def main() -> int:
     print("=== CRLP setup ===")
     generate_data()
     load_core()
+    finish_core()
     for hub in HUBS:
         load_hub(hub)
+    link_hubs()
     load_mongo()
     print(f"=== Setup finished in {time.perf_counter() - started:.1f}s ===\n")
     return verify.main()

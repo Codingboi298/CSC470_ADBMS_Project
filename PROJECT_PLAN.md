@@ -116,9 +116,9 @@ flowchart LR
 - **1.5:** make the architecture diagrams match reality. They show every hub replicating to every other hub, but only Karachi publishes today.
 
 **Done when**
-- [ ] Every Part 2 to 7 test passes from one command.
-- [ ] New logs are saved for every test.
-- [ ] Each numbered task in the brief has a matching script and log.
+- [x] Every Part 2 to 7 test passes from one command.
+- [x] New logs are saved for every test.
+- [x] Each numbered task in the brief has a matching script and log.
 
 ## Phase 4: Complete the business logic
 
@@ -219,8 +219,8 @@ Phase 8 is never skipped; it shrinks to cover whatever has been built.
 |---|---|
 | 1. Clean-up and baseline | Done |
 | 2. Docker foundation | Done |
-| 3. Course tasks in Docker | In progress |
-| 4. Business logic | Not started |
+| 3. Course tasks in Docker | Done |
+| 4. Business logic | In progress |
 | 5. API and pipeline | Not started |
 | 6. Web app | Not started |
 | 7. Preventing spoilage | Not started |

@@ -1,0 +1,39 @@
+{
+  "Q1": {
+    "before": {
+      "ms": 33.0,
+      "docs": 50000,
+      "keys": 0,
+      "index": "none"
+    },
+    "after": {
+      "ms": 14.3,
+      "docs": 9035,
+      "keys": 9035,
+      "index": "idx_hub_cat_dup"
+    }
+  },
+  "Q2": {
+    "before": {
+      "ms": 36.3,
+      "docs": 50000,
+      "keys": 0,
+      "index": "none"
+    },
+    "after": {
+      "ms": 4.4,
+      "docs": 270,
+      "keys": 270,
+      "index": "idx_reefer_rec, uq_reading"
+    }
+  },
+  "Q3": {
+    "before": null,
+    "after": {
+      "ms": 39.2,
+      "docs": 15191,
+      "keys": 9120,
+      "index": "idx_geo_location"
+    }
+  }
+}

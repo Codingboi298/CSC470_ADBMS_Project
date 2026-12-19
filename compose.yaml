@@ -1,5 +1,8 @@
 # CRLP stack: core database, three hub nodes, one standby and MongoDB.
 # Start it with "crlp start" (see README.md), which also creates .env.
+#
+# Networks: every pair of hubs has its own link (wan_*), so a test can cut the
+# connection between two sites only. Headquarters reaches each hub over hq_*.
 name: crlp
 
 x-postgres-env: &postgres-env
@@ -24,6 +27,20 @@ x-hub-command: &hub-command
   - max_slot_wal_keep_size=1GB
   - -c
   - shared_buffers=64MB
+  - -c
+  - max_worker_processes=16
+  - -c
+  - max_logical_replication_workers=10
+  # Lets pg_rewind bring a promoted standby back in line with its primary
+  - -c
+  - wal_log_hints=on
+  # Notice a broken link within seconds instead of minutes
+  - -c
+  - wal_sender_timeout=10s
+  - -c
+  - wal_receiver_timeout=10s
+  - -c
+  - wal_retrieve_retry_interval=1s
 
 # Checked over TCP: during first-time set-up the server only listens on a local socket
 x-health: &health
@@ -34,9 +51,10 @@ x-health: &health
 
 services:
   core_db:
-    image: postgres:17.5-alpine
+    build: docker/core
+    image: crlp-core-db
     restart: unless-stopped
-    networks: [crlp]
+    networks: [hq]
     environment:
       <<: *postgres-env
       POSTGRES_DB: crlp_core
@@ -48,12 +66,22 @@ services:
       - work_mem=16MB
       - -c
       - max_wal_size=2GB
+      - -c
+      - log_lock_waits=on
+      # Log files are archived from the first backup onwards (see backup.sh)
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=300
+      - -c
+      - archive_command=if [ -f /archive/enabled ]; then test -f /archive/wal/%f || cp %p /archive/wal/%f; fi
     shm_size: 256m
     mem_limit: 1g
     ports: ["127.0.0.1:${CORE_PORT:-5440}:5432"]
     volumes:
       - ./docker/postgres/init-replication.sh:/docker-entrypoint-initdb.d/10-replication.sh:ro
       - core_data:/var/lib/postgresql/data
+      - core_archive:/archive
     healthcheck:
       <<: *health
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "crlp_core"]
@@ -61,7 +89,7 @@ services:
   pg_khi:
     image: postgres:17.5-alpine
     restart: unless-stopped
-    networks: [crlp]
+    networks: [hq_khi, wan_khi_lhr, wan_khi_isb]
     environment:
       <<: *postgres-env
       POSTGRES_DB: crlp_khi
@@ -79,7 +107,7 @@ services:
   pg_lhr:
     image: postgres:17.5-alpine
     restart: unless-stopped
-    networks: [crlp]
+    networks: [hq_lhr, wan_khi_lhr, wan_lhr_isb]
     environment:
       <<: *postgres-env
       POSTGRES_DB: crlp_lhr
@@ -96,7 +124,7 @@ services:
   pg_isb:
     image: postgres:17.5-alpine
     restart: unless-stopped
-    networks: [crlp]
+    networks: [hq_isb, wan_khi_isb, wan_lhr_isb]
     environment:
       <<: *postgres-env
       POSTGRES_DB: crlp_isb
@@ -114,7 +142,7 @@ services:
   pg_khi_standby:
     image: postgres:17.5-alpine
     restart: unless-stopped
-    networks: [crlp]
+    networks: [hq_khi]
     user: postgres
     entrypoint: ["sh", "/usr/local/bin/standby-entrypoint.sh"]
     command: *hub-command
@@ -138,7 +166,7 @@ services:
   mongo:
     image: mongo:8.0.10
     restart: unless-stopped
-    networks: [crlp]
+    networks: [hq]
     command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: crlp_admin
@@ -158,14 +186,15 @@ services:
     build:
       context: .
       dockerfile: docker/setup/Dockerfile
-    networks: [crlp]
-    environment:
+    networks: [hq, hq_khi, hq_lhr, hq_isb]
+    environment: &app-env
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
       MONGO_PASSWORD: ${MONGO_PASSWORD}
     mem_limit: 768m
     volumes:
       - seed_data:/app/03_Data_Generator/raw_data
-    depends_on:
+    depends_on: &databases
       core_db: {condition: service_healthy}
       pg_khi: {condition: service_healthy}
       pg_lhr: {condition: service_healthy}
@@ -173,11 +202,31 @@ services:
       pg_khi_standby: {condition: service_healthy}
       mongo: {condition: service_healthy}
 
+  # Runs the course tests and saves their logs ("crlp test"). It stops containers and
+  # cuts networks for the failure tests, so it needs access to Docker itself. It only
+  # exists while a test is running.
+  tests:
+    profiles: [test]
+    build: docker/tests
+    networks: [hq, hq_khi, hq_lhr, hq_isb]
+    environment: *app-env
+    volumes:
+      - .:/project
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on: *databases
+
 networks:
-  crlp:
+  hq:
+  hq_khi:
+  hq_lhr:
+  hq_isb:
+  wan_khi_lhr:
+  wan_khi_isb:
+  wan_lhr_isb:
 
 volumes:
   core_data:
+  core_archive:
   khi_data:
   lhr_data:
   isb_data:

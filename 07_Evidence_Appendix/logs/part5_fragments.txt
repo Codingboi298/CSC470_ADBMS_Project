@@ -1,0 +1,28 @@
+CRLP Group 9 (Seed 9) - Part 5.1: fragmentation and allocation
+Run at 2026-12-19 13:38:54 UTC
+[PASS] shipments: complete: 110,000 of 110,000 keys
+[PASS] shipments: disjoint: no key is in two fragments
+[PASS] shipments: reconstruction: the union equals the original rows
+[PASS] cargo_manifests: complete: 90,000 of 90,000 keys
+[PASS] cargo_manifests: disjoint: no key is in two fragments
+[PASS] cargo_manifests: reconstruction: the union equals the original rows
+[PASS] dock_reservations: complete: 104,050 of 104,050 keys
+[PASS] dock_reservations: disjoint: no key is in two fragments
+[PASS] dock_reservations: reconstruction: the union equals the original rows
+[PASS] customers: vertical fragments joined again: 12,000 rows
+[PASS] Billing data is not stored at KHI
+[PASS] Billing data is not stored at ISB
+
+  Fragment rows     |    KHI |    LHR |    ISB |   Total
+  ------------------+--------+--------+--------+--------
+  shipments         | 45,807 | 41,999 | 22,194 | 110,000
+  cargo_manifests   | 37,582 | 34,373 | 18,045 |  90,000
+  dock_reservations | 41,518 | 41,485 | 21,047 | 104,050
+
+=== Localization: a query for Karachi reads only the Karachi fragment ===
+Aggregate  (cost=1675.21..1675.22 rows=1 width=8)
+  ->  Seq Scan on shipments_khi  (cost=0.00..1673.11 rows=838 width=0)
+        Filter: ((origin_hub_id = 1) AND ((shipment_status)::text = 'BREACHED'::text))
+[PASS] The other two fragments are skipped
+
+13 checks passed, 0 failed.

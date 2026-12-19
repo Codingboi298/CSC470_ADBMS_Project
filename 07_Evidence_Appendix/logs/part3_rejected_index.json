@@ -1,0 +1,20 @@
+{
+  "without": {
+    "read_ms": 16.8,
+    "read_pages": 2880,
+    "index_mb": 6.0,
+    "insert_ms": 80.6,
+    "wal_mb": 5.0
+  },
+  "with": {
+    "read_ms": 1.28,
+    "read_pages": 23,
+    "index_mb": 35.3,
+    "insert_ms": 284.0,
+    "wal_mb": 10.3
+  },
+  "extra_us_per_row": 8.14,
+  "saved_ms_per_report": 15.52,
+  "break_even_rows_per_report": 1908,
+  "refresh_ms": 295.6
+}

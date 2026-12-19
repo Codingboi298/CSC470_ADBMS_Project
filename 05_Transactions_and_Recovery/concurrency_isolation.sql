@@ -1,65 +1,44 @@
 -- ============================================================================
--- CRLP (ColdRoute Logistics Pakistan) - Group 9 (Seed: 9)
--- Part 4.3: Concurrency Anomalies & Isolation Levels (Session A / Session B)
--- Reference Script (automated live concurrent runs executed via
--- run_part4_live_tests.ps1 -> part4_concurrency_output.txt)
+-- CRLP - Group 9 (Seed: 9)
+-- Part 4.3: steps to show each concurrency problem by hand in two windows.
+-- run_part4.py runs the same steps automatically.
+--
+-- Open two windows (A and B), each with:
+--   docker compose exec core_db psql -U postgres crlp_core
+-- and run the numbered steps in order. Every demo ends with ROLLBACK in both
+-- windows or with the undo step, so the data is left as it was.
 -- ============================================================================
 
-USE CRLP_DB;
-GO
+-- ---------------------------------------------------------------- Dirty read
+-- PostgreSQL never allows it: READ UNCOMMITTED behaves like READ COMMITTED.
+-- A1:  BEGIN; UPDATE shipments SET freight_fee_pkr = 999999 WHERE shipment_id = 1;
+-- B2:  BEGIN ISOLATION LEVEL READ UNCOMMITTED; SELECT freight_fee_pkr FROM shipments WHERE shipment_id = 1;
+--      B still sees the old fee.
+-- A3:  ROLLBACK;
+-- B4:  ROLLBACK;
 
-/* ----------------------------------------------------------------------------
-   DEMO 1: DIRTY READ (Reproduced under READ UNCOMMITTED, Prevented by READ COMMITTED)
-   ----------------------------------------------------------------------------
-   -- Session A (Writer):
-   BEGIN TRANSACTION;
-   UPDATE dbo.Shipments SET Freight_Fee_PKR = 999999.00 WHERE Tracking_Number = 'CRLP-P4-CONC-TEST';
-   WAITFOR DELAY '00:00:03';
-   ROLLBACK TRANSACTION;
+-- ------------------------------------------------------ Non-repeatable read
+-- B1:  BEGIN ISOLATION LEVEL READ COMMITTED; SELECT freight_fee_pkr FROM shipments WHERE shipment_id = 1;
+-- A2:  UPDATE shipments SET freight_fee_pkr = freight_fee_pkr + 25000 WHERE shipment_id = 1;
+-- B3:  SELECT freight_fee_pkr FROM shipments WHERE shipment_id = 1;   -- changed
+-- B4:  ROLLBACK;
+-- Repeat with REPEATABLE READ in B1: step B3 then shows the first value again.
+-- Undo: UPDATE shipments SET freight_fee_pkr = freight_fee_pkr - 25000 WHERE shipment_id = 1;   (once per A2)
 
-   -- Session B (Reader - Reproduces Dirty Read):
-   SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-   SELECT Freight_Fee_PKR FROM dbo.Shipments WHERE Tracking_Number = 'CRLP-P4-CONC-TEST'; -- Reads 999999.00!
+-- ------------------------------------------------------------------ Phantom
+-- B1:  BEGIN ISOLATION LEVEL READ COMMITTED; SELECT count(*) FROM shipments WHERE tracking_number LIKE 'DEMO-%';
+-- A2:  INSERT INTO shipments (tracking_number, customer_id, origin_hub_id, dest_hub_id, cargo_category, req_min_temp_c,
+--        req_max_temp_c, cargo_weight_kg, declared_value_pkr, freight_fee_pkr, sla_deadline_utc)
+--      VALUES ('DEMO-1', 1, 1, 2, 'PHARMA', 2, 8, 100, 100, 100, now());
+-- B3:  SELECT count(*) FROM shipments WHERE tracking_number LIKE 'DEMO-%';   -- one more row
+-- B4:  ROLLBACK;
+-- Repeat with REPEATABLE READ in B1: the count stays the same.
+-- Undo: DELETE FROM shipments WHERE tracking_number LIKE 'DEMO-%';
 
-   -- Session B (Reader - Prevents Dirty Read):
-   SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
-   SELECT Freight_Fee_PKR FROM dbo.Shipments WHERE Tracking_Number = 'CRLP-P4-CONC-TEST'; -- Waits & reads committed value!
-*/
-
-/* ----------------------------------------------------------------------------
-   DEMO 2: NON-REPEATABLE READ (Reproduced under READ COMMITTED, Prevented by REPEATABLE READ)
-   ----------------------------------------------------------------------------
-   -- Session A (Reader):
-   SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; -- vs READ COMMITTED
-   BEGIN TRANSACTION;
-   SELECT Freight_Fee_PKR FROM dbo.Shipments WHERE Tracking_Number = 'CRLP-P4-CONC-TEST';
-   WAITFOR DELAY '00:00:03';
-   SELECT Freight_Fee_PKR FROM dbo.Shipments WHERE Tracking_Number = 'CRLP-P4-CONC-TEST';
-   COMMIT TRANSACTION;
-
-   -- Session B (Concurrent Updater):
-   UPDATE dbo.Shipments SET Freight_Fee_PKR = Freight_Fee_PKR + 25000.00 WHERE Tracking_Number = 'CRLP-P4-CONC-TEST';
-*/
-
-/* ----------------------------------------------------------------------------
-   DEMO 3: PHANTOM READ (Reproduced under REPEATABLE READ, Prevented by SERIALIZABLE)
-   ----------------------------------------------------------------------------
-   -- Session A (Range Reader):
-   SET TRANSACTION ISOLATION LEVEL SERIALIZABLE; -- vs REPEATABLE READ
-   BEGIN TRANSACTION;
-   SELECT COUNT(*) FROM dbo.Shipments WHERE Origin_Hub_ID = 1 AND Tracking_Number LIKE 'CRLP-P4-PHANTOM-%';
-   WAITFOR DELAY '00:00:03';
-   SELECT COUNT(*) FROM dbo.Shipments WHERE Origin_Hub_ID = 1 AND Tracking_Number LIKE 'CRLP-P4-PHANTOM-%';
-   COMMIT TRANSACTION;
-
-   -- Session B (Concurrent Range Inserter):
-   INSERT INTO dbo.Shipments (...) VALUES ('CRLP-P4-PHANTOM-1', ...);
-*/
-
-/* ----------------------------------------------------------------------------
-   DEMO 4: LOST UPDATE (Reproduced under READ COMMITTED, Prevented by UPDLOCK / SERIALIZABLE)
-   ----------------------------------------------------------------------------
-   -- Session A & Session B both read Freight_Fee_PKR into @Fee, wait 2s, and write @Fee + 10000:
-   -- Under READ COMMITTED without UPDLOCK: both read 200,000 -> final value is 210,000 (10,000 update LOST).
-   -- Under READ COMMITTED WITH (UPDLOCK) or SERIALIZABLE: Session B blocks on U-lock / serializes -> final value 220,000!
-*/
+-- -------------------------------------------------------------- Lost update
+-- A1:  BEGIN; SELECT freight_fee_pkr FROM shipments WHERE shipment_id = 1;   -- note the fee
+-- B2:  BEGIN; SELECT freight_fee_pkr FROM shipments WHERE shipment_id = 1;   -- same fee
+-- A3:  UPDATE shipments SET freight_fee_pkr = <fee + 10000> WHERE shipment_id = 1; COMMIT;
+-- B4:  UPDATE shipments SET freight_fee_pkr = <fee + 10000> WHERE shipment_id = 1; COMMIT;   -- A's change is lost
+-- Prevention: add FOR UPDATE to both SELECTs. B2 then waits until A commits.
+-- Undo: UPDATE shipments SET freight_fee_pkr = <fee> WHERE shipment_id = 1;

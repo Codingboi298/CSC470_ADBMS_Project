@@ -1,229 +1,64 @@
 -- ============================================================================
--- CRLP (ColdRoute Logistics Pakistan) - Group 9 (Seed: 9)
--- Part 3.4: Optimized Queries (O1-O5)
--- Each query uses >= 2 optimizations (covering/filtered B+ Tree index +
--- non-index technique: CTE pre-filter, Indexed/Materialized View, Decoupled
--- Group-Avg CTE Rewrite, Aggregation Pushdown, SARGable Range Rewrite).
+-- CRLP - Group 9 (Seed: 9)
+-- Part 3.4: the same five questions after the non-index change (strategy A).
+-- Strategy B is the index for each query in recommended_indexes.sql.
+-- run_part3.py measures the baseline, A only, B only, and A with B.
 -- ============================================================================
 
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
-SET ARITHABORT ON;
-SET NUMERIC_ROUNDABORT OFF;
-GO
+-- @query Q1  Partitioning: shipments split by origin hub, so only Karachi is read
+SELECT s.shipment_id, s.tracking_number, c.company_name, r.unit_code, s.cargo_category,
+       s.declared_value_pkr, m.billing_amount_pkr, s.breach_count
+FROM shipments_by_hub s
+JOIN customers c ON c.customer_id = s.customer_id
+JOIN cargo_manifests m ON m.shipment_id = s.shipment_id
+LEFT JOIN reefer_units r ON r.reefer_id = s.reefer_id
+WHERE s.origin_hub_id = 1
+  AND s.cargo_category IN ('VACCINE', 'PHARMA')
+  AND s.shipment_status = 'BREACHED'
+ORDER BY s.declared_value_pkr DESC;
 
-USE CRLP_DB;
-GO
+-- @query Q2  Materialized view: the summary is stored instead of recalculated
+SELECT h.hub_id, h.hub_code, m.month_utc, m.total_readings, m.avg_temp_c, m.door_open_events, m.duplicate_packets
+FROM mv_hub_monthly_telemetry m
+JOIN hubs h ON h.hub_id = m.hub_id
+ORDER BY h.hub_id, m.month_utc;
 
--- 1. Persisted computed columns to support Materialized View on Telemetry
-IF COL_LENGTH('dbo.ColdChain_Telemetry_Logs', 'Rec_Year') IS NULL
-BEGIN
-    ALTER TABLE dbo.ColdChain_Telemetry_Logs
-        ADD Rec_Year  AS YEAR(Recorded_At_UTC) PERSISTED,
-            Rec_Month AS MONTH(Recorded_At_UTC) PERSISTED;
-END
-GO
-
--- 2. Targeted Covering & Filtered B+ Tree Indexes
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Shipments_Origin_Cat_Status' AND object_id = OBJECT_ID('dbo.Shipments'))
-    CREATE NONCLUSTERED INDEX IX_Shipments_Origin_Cat_Status
-        ON dbo.Shipments (Origin_Hub_ID, Cargo_Category, Shipment_Status)
-        INCLUDE (Customer_ID, Reefer_ID, Tracking_Number, Declared_Value_PKR, Breach_Count);
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Shipments_Origin_Cat_Val' AND object_id = OBJECT_ID('dbo.Shipments'))
-    CREATE NONCLUSTERED INDEX IX_Shipments_Origin_Cat_Val
-        ON dbo.Shipments (Origin_Hub_ID, Cargo_Category)
-        INCLUDE (Declared_Value_PKR, Tracking_Number, Customer_ID, Shipment_Status);
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Shipments_Breached_Filtered' AND object_id = OBJECT_ID('dbo.Shipments'))
-    CREATE NONCLUSTERED INDEX IX_Shipments_Breached_Filtered
-        ON dbo.Shipments (Origin_Hub_ID, Cargo_Category, Declared_Value_PKR)
-        INCLUDE (Tracking_Number)
-        WHERE Shipment_Status = 'BREACHED';
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Alerts_Shipment_Severity' AND object_id = OBJECT_ID('dbo.Compliance_Breach_Alerts'))
-    CREATE NONCLUSTERED INDEX IX_Alerts_Shipment_Severity
-        ON dbo.Compliance_Breach_Alerts (Shipment_ID, Severity);
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Telemetry_Reefer_Date_Cover' AND object_id = OBJECT_ID('dbo.ColdChain_Telemetry_Logs'))
-    CREATE NONCLUSTERED INDEX IX_Telemetry_Reefer_Date_Cover
-        ON dbo.ColdChain_Telemetry_Logs (Reefer_ID, Recorded_At_UTC)
-        INCLUDE (Shipment_ID, Temp_C, Humidity_Pct, Door_Open, Received_At_UTC);
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Telemetry_Date_Reefer' AND object_id = OBJECT_ID('dbo.ColdChain_Telemetry_Logs'))
-    CREATE NONCLUSTERED INDEX IX_Telemetry_Date_Reefer
-        ON dbo.ColdChain_Telemetry_Logs (Recorded_At_UTC, Reefer_ID)
-        INCLUDE (Temp_C, Door_Open);
-GO
-
--- 3. Materialized (Indexed) Views for Regional Analytics (O2 & O3)
-CREATE OR ALTER VIEW dbo.vw_Mat_Hub_Monthly_Telemetry
-WITH SCHEMABINDING
-AS
-SELECT
-    t.Hub_ID,
-    t.Rec_Year,
-    t.Rec_Month,
-    COUNT_BIG(*) AS Total_Readings,
-    SUM(t.Temp_C) AS Sum_Temp_C,
-    SUM(CAST(t.Door_Open AS BIGINT)) AS Door_Open_Events,
-    SUM(CAST(t.Is_Duplicate_Flag AS BIGINT)) AS Duplicate_Packets
-FROM dbo.ColdChain_Telemetry_Logs AS t
-GROUP BY t.Hub_ID, t.Rec_Year, t.Rec_Month;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Mat_HubMonthly' AND object_id = OBJECT_ID('dbo.vw_Mat_Hub_Monthly_Telemetry'))
-    CREATE UNIQUE CLUSTERED INDEX IX_Mat_HubMonthly
-        ON dbo.vw_Mat_Hub_Monthly_Telemetry (Hub_ID, Rec_Year, Rec_Month);
-GO
-
-CREATE OR ALTER VIEW dbo.vw_Mat_HubCat_Shipment_Stats
-WITH SCHEMABINDING
-AS
-SELECT
-    s.Origin_Hub_ID,
-    s.Cargo_Category,
-    COUNT_BIG(*) AS Shipment_Count,
-    SUM(s.Declared_Value_PKR) AS Sum_Declared_Value_PKR
-FROM dbo.Shipments AS s
-GROUP BY s.Origin_Hub_ID, s.Cargo_Category;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Mat_HubCatStats' AND object_id = OBJECT_ID('dbo.vw_Mat_HubCat_Shipment_Stats'))
-    CREATE UNIQUE CLUSTERED INDEX IX_Mat_HubCatStats
-        ON dbo.vw_Mat_HubCat_Shipment_Stats (Origin_Hub_ID, Cargo_Category);
-GO
-
-EXEC sp_updatestats;
-GO
-
-SET NOCOUNT ON;
-SET STATISTICS IO ON;
-SET STATISTICS TIME ON;
-SET STATISTICS PROFILE ON;
-GO
-
-PRINT '=== OPTIMIZED O1: Covering Index + Pre-Filtered CTE Join ===';
-WITH Breached_KHI_Pharma AS (
-    SELECT
-        s.Shipment_ID,
-        s.Tracking_Number,
-        s.Customer_ID,
-        s.Reefer_ID,
-        s.Cargo_Category,
-        s.Declared_Value_PKR,
-        s.Breach_Count
-    FROM dbo.Shipments s
-    WHERE s.Origin_Hub_ID = 1
-      AND s.Cargo_Category IN ('VACCINE', 'PHARMA')
-      AND s.Shipment_Status = 'BREACHED'
-      AND s.Breach_Count > 0
+-- @query Q3  Rewrite: the averages are calculated once, not once per shipment
+WITH category_average AS (
+    SELECT origin_hub_id, cargo_category, avg(declared_value_pkr) AS average_pkr
+    FROM shipments
+    GROUP BY origin_hub_id, cargo_category
 )
-SELECT
-    b.Shipment_ID,
-    b.Tracking_Number,
-    c.Company_Name,
-    r.Unit_Code,
-    b.Cargo_Category,
-    b.Declared_Value_PKR,
-    cm.Billing_Amount_PKR,
-    b.Breach_Count
-FROM Breached_KHI_Pharma b
-INNER JOIN dbo.Customers c
-    ON c.Customer_ID = b.Customer_ID
-INNER JOIN dbo.Cargo_Manifests cm
-    ON cm.Shipment_ID = b.Shipment_ID
-LEFT JOIN dbo.Reefer_Units r
-    ON r.Reefer_ID = b.Reefer_ID
-ORDER BY b.Declared_Value_PKR DESC;
-GO
-
-PRINT '=== OPTIMIZED O2: Materialized Indexed View (NOEXPAND) + Persisted Date Keys ===';
-SELECT
-    h.Hub_ID,
-    h.Hub_Code,
-    m.Rec_Year,
-    m.Rec_Month,
-    m.Total_Readings,
-    CAST(m.Sum_Temp_C / m.Total_Readings AS DECIMAL(6,2)) AS Avg_Temp_C,
-    m.Door_Open_Events,
-    m.Duplicate_Packets
-FROM dbo.vw_Mat_Hub_Monthly_Telemetry m WITH (NOEXPAND)
-INNER JOIN dbo.Hubs h
-    ON h.Hub_ID = m.Hub_ID
-ORDER BY h.Hub_ID, m.Rec_Year, m.Rec_Month;
-GO
-
-PRINT '=== OPTIMIZED O3: Decoupled Materialized Avg + Filtered Index (Eliminates Correlated Scan) ===';
-WITH HubCatAvg AS (
-    SELECT
-        Origin_Hub_ID,
-        Cargo_Category,
-        CAST(Sum_Declared_Value_PKR / Shipment_Count AS DECIMAL(14,2)) AS Avg_Val
-    FROM dbo.vw_Mat_HubCat_Shipment_Stats WITH (NOEXPAND)
-)
-SELECT
-    s.Shipment_ID,
-    s.Tracking_Number,
-    s.Origin_Hub_ID,
-    s.Cargo_Category,
-    s.Declared_Value_PKR
-FROM dbo.Shipments s
-INNER JOIN HubCatAvg hca
-    ON hca.Origin_Hub_ID = s.Origin_Hub_ID
-   AND hca.Cargo_Category = s.Cargo_Category
-WHERE s.Shipment_Status = 'BREACHED'
-  AND s.Declared_Value_PKR > hca.Avg_Val
+SELECT s.shipment_id, s.tracking_number, s.origin_hub_id, s.cargo_category, s.declared_value_pkr
+FROM shipments s
+JOIN category_average g USING (origin_hub_id, cargo_category)
+WHERE s.shipment_status = 'BREACHED'
+  AND s.declared_value_pkr > g.average_pkr
   AND EXISTS (
-      SELECT 1
-      FROM dbo.Compliance_Breach_Alerts a
-      WHERE a.Shipment_ID = s.Shipment_ID
-        AND a.Severity = 'CRITICAL'
+      SELECT 1 FROM compliance_breach_alerts a
+      WHERE a.shipment_id = s.shipment_id AND a.severity = 'CRITICAL'
   )
-ORDER BY s.Declared_Value_PKR DESC;
-GO
+ORDER BY s.declared_value_pkr DESC;
 
-PRINT '=== OPTIMIZED O4: Push Aggregation Below Join + Covering Date/Reefer Index ===';
-WITH Top20_Reefers AS (
-    SELECT TOP (20)
-        t.Reefer_ID,
-        COUNT_BIG(*) AS Reading_Count,
-        CAST(AVG(t.Temp_C) AS DECIMAL(6,2)) AS Avg_Temp_C
-    FROM dbo.ColdChain_Telemetry_Logs t
-    WHERE t.Recorded_At_UTC >= '2026-10-01T00:00:00'
-    GROUP BY t.Reefer_ID
-    ORDER BY Reading_Count DESC
+-- @query Q4  Rewrite: readings are grouped first, and only 20 rows reach the joins
+WITH busiest AS (
+    SELECT reefer_id, count(*) AS readings, round(avg(temp_c), 2) AS avg_temp_c
+    FROM coldchain_telemetry_logs
+    WHERE recorded_at_utc >= '2026-10-01T00:00:00Z'
+    GROUP BY reefer_id
+    ORDER BY readings DESC, reefer_id
+    LIMIT 20
 )
-SELECT
-    tr.Reefer_ID,
-    r.Unit_Code,
-    h.Hub_Code,
-    tr.Reading_Count,
-    tr.Avg_Temp_C
-FROM Top20_Reefers tr
-INNER JOIN dbo.Reefer_Units r
-    ON r.Reefer_ID = tr.Reefer_ID
-INNER JOIN dbo.Hubs h
-    ON h.Hub_ID = r.Home_Hub_ID
-ORDER BY tr.Reading_Count DESC;
-GO
+SELECT r.reefer_id, r.unit_code, h.hub_code, b.readings, b.avg_temp_c
+FROM busiest b
+JOIN reefer_units r ON r.reefer_id = b.reefer_id
+JOIN hubs h ON h.hub_id = r.home_hub_id
+ORDER BY b.readings DESC, r.reefer_id;
 
-PRINT '=== OPTIMIZED O5: SARGable Range Rewrite + Covering B+ Tree Index Seek ===';
-SELECT
-    t.Telemetry_ID,
-    t.Shipment_ID,
-    t.Recorded_At_UTC,
-    t.Temp_C,
-    t.Humidity_Pct,
-    t.Door_Open
-FROM dbo.ColdChain_Telemetry_Logs t
-WHERE t.Reefer_ID = 5
-  AND t.Recorded_At_UTC >= '2026-10-01T00:00:00'
-  AND t.Recorded_At_UTC <  '2026-10-16T00:00:00'
-ORDER BY t.Recorded_At_UTC;
-GO
-
-SET STATISTICS PROFILE OFF;
-SET STATISTICS IO OFF;
-SET STATISTICS TIME OFF;
-GO
+-- @query Q5  Rewrite: a plain time range that an index can use
+SELECT t.telemetry_id, t.shipment_id, t.recorded_at_utc, t.temp_c, t.humidity_pct, t.door_open
+FROM coldchain_telemetry_logs t
+WHERE t.reefer_id = 5
+  AND t.recorded_at_utc >= '2026-10-01T00:00:00Z'
+  AND t.recorded_at_utc <  '2026-10-16T00:00:00Z'
+ORDER BY t.recorded_at_utc, t.telemetry_id;

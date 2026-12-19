@@ -45,6 +45,8 @@ case "${1:-help}" in
     status) prepare; docker compose ps --all ;;
     logs) prepare; shift; docker compose logs "$@" ;;
     verify) prepare; docker compose run --rm --no-deps setup python verify.py ;;
+    test) prepare; shift; docker compose --profile test run --rm --build tests "$@" ;;
+    backup) prepare; docker compose exec -T -u postgres core_db backup.sh ;;
     reset)
         prepare
         if [ "$2" != "yes" ]; then
@@ -63,6 +65,8 @@ Usage: ./crlp.sh <command>
   stop           Stop everything and keep the data
   status         Show each container and its health
   verify         Check the data in every database
+  test [part]    Run the course tests, or one part (2 to 7), and save the logs
+  backup         Back up the core database and start archiving its log
   logs [name]    Show logs, for one service or all of them
   reset [yes]    Delete all data and load it again
 TEXT

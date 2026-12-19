@@ -1,0 +1,23 @@
+{
+  "Ship whole": {
+    "rows_sent": 55627,
+    "bytes": 4484763,
+    "steps": 1,
+    "measured_ms": 210.6,
+    "modelled_wan_ms": 614
+  },
+  "Semijoin": {
+    "rows_sent": 935,
+    "bytes": 12005,
+    "steps": 2,
+    "measured_ms": 55.9,
+    "modelled_wan_ms": 147
+  },
+  "Fragment and replicate": {
+    "rows_sent": 935,
+    "bytes": 42860,
+    "steps": 2,
+    "measured_ms": 63.7,
+    "modelled_wan_ms": 157
+  }
+}

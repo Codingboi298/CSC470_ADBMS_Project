@@ -28,6 +28,8 @@ The first start downloads the images, creates the databases, generates the Seed-
 | `stop` | Stops everything and keeps the data |
 | `status` | Shows each container and its health |
 | `verify` | Checks the data in every database |
+| `test [part]` | Runs the course tests, or one part (2 to 7), and saves the logs |
+| `backup` | Backs up the core database and starts archiving its log |
 | `logs [name]` | Shows logs, for one service or all of them |
 | `reset` | Deletes all data and loads it again (asks first; `reset yes` skips the question) |
 
@@ -63,6 +65,17 @@ docker compose exec core_db psql -U postgres crlp_core
 | `07_Evidence_Appendix` | Captured output |
 | `docker`, `scripts` | Container set-up and the commands above |
 
-## Conversion status
+## Course tests
 
-The core database has moved from SQL Server to PostgreSQL. The schema and data loading are converted. The scripts and measurements for Parts 2 to 7, and the report, still describe the SQL Server version until Phase 3 of [PROJECT_PLAN.md](PROJECT_PLAN.md) replaces them.
+`test` runs every experiment of Parts 2 to 7 and saves the output in `07_Evidence_Appendix/logs`. It takes about 8 minutes. `test 5` runs one part.
+
+| Part | Runner | What it shows |
+|---|---|---|
+| 2 | `02_Relational_SQL/run_part2.py` | Six queries, and 28 success and failure cases for procedures and triggers |
+| 3 | `04_Indexing_and_Optimization/run_part3.py` | Query plans before and after, statistics, index types, and a rejected index |
+| 4 | `05_Transactions_and_Recovery/run_part4.py` | Transactions, isolation levels, deadlock and a point-in-time restore |
+| 5 | `06_Distributed_and_NoSQL/run_part5.py` | Fragments, quorum, joins across hubs, two-phase commit, partition and failover |
+| 6 | `06_Distributed_and_NoSQL/run_part6.py` | MongoDB documents, queries and indexes |
+| 7 | `06_Distributed_and_NoSQL/run_part7.py` | One shipment through every system |
+
+Parts 2 to 4 use a temporary copy of the database. Part 5 kills containers and cuts networks, then repairs them. To do that, the test container controls Docker on this computer, and it only exists while a test runs.

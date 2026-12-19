@@ -47,6 +47,8 @@ switch ($Command) {
     'status' { Initialize-Crlp; docker compose ps --all; exit $LASTEXITCODE }
     'logs' { Initialize-Crlp; if ($Option) { docker compose logs $Option } else { docker compose logs }; exit $LASTEXITCODE }
     'verify' { Initialize-Crlp; docker compose run --rm --no-deps setup python verify.py; exit $LASTEXITCODE }
+    'test' { Initialize-Crlp; $parts = @($Option) -ne ''; docker compose --profile test run --rm --build tests @parts; exit $LASTEXITCODE }
+    'backup' { Initialize-Crlp; docker compose exec -T -u postgres core_db backup.sh; exit $LASTEXITCODE }
     'reset' {
         Initialize-Crlp
         if ($Option -ne 'yes') {
@@ -65,6 +67,8 @@ Usage: .\crlp <command>
   stop           Stop everything and keep the data
   status         Show each container and its health
   verify         Check the data in every database
+  test [part]    Run the course tests, or one part (2 to 7), and save the logs
+  backup         Back up the core database and start archiving its log
   logs [name]    Show logs, for one service or all of them
   reset [yes]    Delete all data and load it again
 '@

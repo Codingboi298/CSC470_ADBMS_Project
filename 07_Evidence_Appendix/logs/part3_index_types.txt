@@ -1,0 +1,45 @@
+CRLP Group 9 (Seed 9) - Part 3.5: B+ tree, hash index and hash partitioning
+Run at 2026-12-19 13:37:40 UTC
+
+=== B+ tree height and fan-out: estimate against measurement ===
+[PASS] pk_coldchain_telemetry_logs: estimated height is right: 3 levels
+[PASS] ix_telemetry_reefer_time: estimated height is right: 3 levels
+[PASS] ix_telemetry_time: estimated height is right: 3 levels
+[PASS] uq_shipments_tracking: estimated height is right: 3 levels
+  Index                       | Entries | Fan-out | Est. leaves | Leaves | Est. height | Height |    Size
+  ----------------------------+---------+---------+-------------+--------+-------------+--------+--------
+  pk_coldchain_telemetry_logs | 320,000 |     479 |         875 |    875 |           3 |      3 |  6.9 MB
+  ix_telemetry_reefer_time    | 320,000 |     301 |       2,238 |  2,286 |           3 |      3 | 18.0 MB
+  ix_telemetry_time           | 320,000 |     407 |       1,532 |  1,577 |           3 |      3 | 12.4 MB
+  uq_shipments_tracking       | 110,000 |     407 |         420 |    422 |           3 |      3 |  3.3 MB
+
+=== Equality lookups: B+ tree against hash index ===
+[PASS] Lookup by tracking number: btree index used: 4 pages for one key
+[PASS] Lookup by tracking number: hash index used: 3 pages for one key
+
+Lookup by tracking number: 2000 different keys, median of 5 rounds, including the network round trip
+  Index type | Build time |   Size | Per lookup | Ranges and sorting
+  -----------+------------+--------+------------+-------------------
+  btree      |     0.07 s | 3.3 MB |   0.284 ms |                yes
+  hash       |     0.17 s | 4.0 MB |   0.187 ms |                 no
+[PASS] Lookup by truck: btree index used: 59 pages for one key
+[PASS] Lookup by truck: hash index used: 58 pages for one key
+
+Lookup by truck: 300 different keys, median of 5 rounds, including the network round trip
+  Index type | Build time |    Size | Per lookup | Ranges and sorting
+  -----------+------------+---------+------------+-------------------
+  btree      |     0.15 s |  2.2 MB |   0.412 ms |                yes
+  hash       |     0.62 s | 12.6 MB |   0.449 ms |                 no
+
+=== Hash partitioning of the readings into 8 parts by truck ===
+Rows per part: 51,913, 45,496, 29,105, 40,260, 31,867, 38,664, 41,952, 40,743. The largest is 1.78 times the smallest.
+  Key                |         Method | Pages | Median time
+  -------------------+----------------+-------+------------
+  truck 5 (busy)     |      full scan | 1,580 |    36.58 ms
+  truck 5 (busy)     | hash partition | 1,103 |     4.04 ms
+  truck 5 (busy)     |        B+ tree |    31 |     0.86 ms
+  truck 2500 (quiet) |      full scan | 1,580 |    26.18 ms
+  truck 2500 (quiet) | hash partition |   909 |     3.32 ms
+  truck 2500 (quiet) |        B+ tree |     4 |     0.07 ms
+
+8 checks passed, 0 failed.

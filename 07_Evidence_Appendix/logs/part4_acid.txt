@@ -1,0 +1,61 @@
+CRLP Group 9 (Seed 9) - Part 4.1: COMMIT, SAVEPOINT and ROLLBACK
+Run at 2026-12-19 13:38:14 UTC
+SET
+
+Case A: booking, dock, truck and bill are committed together
+BEGIN
+INSERT 0 1
+ p_reservation_id 
+------------------
+           104051
+
+ p_manifest_id 
+---------------
+         90001
+
+COMMIT
+ tracking_number | shipment_status |   truck    |   dock    | billing_amount_pkr 
+-----------------+-----------------+------------+-----------+--------------------
+ P4-COMMIT       | DISPATCHED      | IN_TRANSIT | CONFIRMED |          275000.00
+
+
+Case B: a bad bill is undone to the savepoint, and the dock booking before it survives
+BEGIN
+INSERT 0 1
+ p_reservation_id 
+------------------
+           104052
+
+SAVEPOINT
+The next statement breaks ck_cargo_manifests_amount on purpose:
+psql:/project/05_Transactions_and_Recovery/acid_savepoints.sql:33: ERROR:  new row for relation "cargo_manifests" violates check constraint "ck_cargo_manifests_amount"
+DETAIL:  Failing row contains (90002, 110002, PK-P4-BAD, 90, 8500.00, -500.00, AUTHORIZED, 2026-12-19 13:38:14.61+00).
+ROLLBACK
+INSERT 0 1
+COMMIT
+ tracking_number |   dock    | customs_code | billing_amount_pkr 
+-----------------+-----------+--------------+--------------------
+ P4-SAVEPOINT    | CONFIRMED | PK-P4-GOOD   |          250000.00
+
+
+Case C: a constraint violation in the last step rolls back the whole transaction
+BEGIN
+INSERT 0 1
+UPDATE 1
+The next statement breaks ck_dock_res_slot_time on purpose:
+psql:/project/05_Transactions_and_Recovery/acid_savepoints.sql:48: ERROR:  new row for relation "dock_reservations" violates check constraint "ck_dock_res_slot_time"
+DETAIL:  Failing row contains (104053, 1, 1, 110003, 2031-01-10 18:00:00+00, 2031-01-10 16:00:00+00, CONFIRMED, 2026-12-19 13:38:14.627+00).
+PostgreSQL now refuses every statement until the transaction ends:
+psql:/project/05_Transactions_and_Recovery/acid_savepoints.sql:50: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+ROLLBACK
+COMMIT was answered with ROLLBACK. Nothing is left:
+ shipments_left | dock_1_capacity_kg 
+----------------+--------------------
+              0 |           25000.00
+
+
+[PASS] COMMIT kept all four changes
+[PASS] SAVEPOINT kept the dock and only the good bill
+[PASS] ROLLBACK left nothing: 0 shipments, dock capacity 25000.00
+
+3 checks passed, 0 failed.

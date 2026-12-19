@@ -110,6 +110,19 @@ def check_hubs() -> None:
     check("Customers rebuilt at Lahore", rebuilt >= SEED_ROWS["customers"], f"{rebuilt:,} rows")
 
 
+def check_links() -> None:
+    """Every hub must hold current copies of the other hubs' fragments."""
+    sizes = []
+    for hub in HUBS:
+        with pg(hub["host"], hub["db"]) as conn:
+            sizes.append((count(conn, "shipments_all"), count(conn, "dock_reservations_all")))
+            working = count(conn, "pg_stat_replication WHERE application_name LIKE 'sub\\_%' AND state = 'streaming' AND sync_state = 'quorum'")
+        if working != 2:
+            check(f"Links from {hub['tag'].upper()}", False, f"{working} of 2 hubs are connected")
+    complete = all(s >= SEED_ROWS["shipments"] and d >= SEED_ROWS["dock_reservations"] for s, d in sizes)
+    check("Hub replication", complete, "; ".join(f"{hub['tag'].upper()} sees {s:,} shipments, {d:,} bookings" for hub, (s, d) in zip(HUBS, sizes)))
+
+
 def check_standby() -> None:
     with pg("pg_khi", "crlp_khi", autocommit=True) as primary, pg("pg_khi_standby", "crlp_khi", autocommit=True) as standby:
         if not standby.execute("SELECT pg_is_in_recovery()").fetchone()[0]:
@@ -141,6 +154,7 @@ def main() -> int:
         check_core(conn)
         check_booking_rule(conn)
     check_hubs()
+    check_links()
     check_standby()
     check_mongo()
     if failures:

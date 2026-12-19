@@ -1,0 +1,19 @@
+"""Part 2: runs the advanced queries and the programming tests on a copy of the seed data."""
+from harness import Report, drop_lab, make_lab, psql
+
+
+def main() -> bool:
+    make_lab()
+    out = Report("part2_queries", "Part 2.2: advanced queries")
+    done = psql("crlp_lab", "02_Relational_SQL/02_advanced_queries.sql")
+    out(done.stdout)
+    out.check("All six queries returned rows", done.returncode == 0 and done.stdout.count(" rows)") == 6 and "(0 rows)" not in done.stdout)
+    ok = out.close()
+
+    out = Report("part2_programming_tests", "Part 2.3: views, functions, procedures and triggers")
+    done = psql("crlp_lab", "02_Relational_SQL/05_programming_tests.sql")
+    out(done.stdout)
+    out.check("Success and failure cases", done.returncode == 0 and "FAIL" not in done.stdout)
+    ok = out.close() and ok
+    drop_lab()
+    return ok

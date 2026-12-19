@@ -1,56 +1,28 @@
 -- ============================================================================
--- CRLP (ColdRoute Logistics Pakistan) - Group 9 (Seed: 9)
--- Part 4.4: Deadlock Demonstration, XML Deadlock Graph & Lock-Ordering Prevention
--- Reference Script (live 2-session runs executed via run_part4_live_tests.ps1)
+-- CRLP - Group 9 (Seed: 9)
+-- Part 4.4: steps to show a real deadlock by hand in two windows.
+-- run_part4.py runs the same steps automatically and saves the server's report.
+--
+-- Open two windows (A and B), each with:
+--   docker compose exec core_db psql -U postgres crlp_core
 -- ============================================================================
 
-USE CRLP_DB;
-GO
+-- A1:  BEGIN; UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = 1;
+-- B2:  BEGIN; UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = 2;
+-- A3:  UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = 2;   -- waits for B
+-- B4:  UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = 1;   -- deadlock
+-- One window receives "ERROR: deadlock detected" (SQLSTATE 40P01) after one second.
+-- End with ROLLBACK; in both windows, so the capacities are unchanged.
+--
+-- Who waits for whom, from a third window while A3 is waiting:
+SELECT pid, pg_blocking_pids(pid) AS waits_for, wait_event_type, left(query, 70) AS query
+FROM pg_stat_activity
+WHERE cardinality(pg_blocking_pids(pid)) > 0;
 
-/* ----------------------------------------------------------------------------
-   PART A: Triggering a Real Deadlock (Opposite Lock Order on Hot Docks 1 & 2)
-   ----------------------------------------------------------------------------
-   -- Session A:
-   SET NOCOUNT ON;
-   BEGIN TRANSACTION;
-   UPDATE dbo.Loading_Docks SET Max_Capacity_Kg = Max_Capacity_Kg + 1 WHERE Dock_ID = 1;
-   WAITFOR DELAY '00:00:02';
-   UPDATE dbo.Loading_Docks SET Max_Capacity_Kg = Max_Capacity_Kg + 1 WHERE Dock_ID = 2;
-   COMMIT TRANSACTION;
-
-   -- Session B (Launched simultaneously):
-   SET NOCOUNT ON;
-   BEGIN TRANSACTION;
-   UPDATE dbo.Loading_Docks SET Max_Capacity_Kg = Max_Capacity_Kg + 1 WHERE Dock_ID = 2;
-   WAITFOR DELAY '00:00:02';
-   UPDATE dbo.Loading_Docks SET Max_Capacity_Kg = Max_Capacity_Kg + 1 WHERE Dock_ID = 1;
-   COMMIT TRANSACTION;
-   -- Result: SQL Server Wait-For Graph detector aborts one session with Msg 1205 (Deadlock victim).
-*/
-
-/* ----------------------------------------------------------------------------
-   PART B: Prevention via Canonical Lock Ordering (Dock_ID 1 -> Dock_ID 2)
-   ----------------------------------------------------------------------------
-   -- Both Session A and Session B acquire locks in ascending Dock_ID order (1 then 2):
-   BEGIN TRANSACTION;
-   UPDATE dbo.Loading_Docks SET Max_Capacity_Kg = Max_Capacity_Kg + 1 WHERE Dock_ID = 1;
-   WAITFOR DELAY '00:00:01';
-   UPDATE dbo.Loading_Docks SET Max_Capacity_Kg = Max_Capacity_Kg + 1 WHERE Dock_ID = 2;
-   COMMIT TRANSACTION;
-*/
-
--- PART C: Query Latest XML Deadlock Graph from system_health Extended Events
-SELECT TOP (1)
-    xed.value('@timestamp', 'datetime2(3)') AS Deadlock_Timestamp_UTC,
-    xed.query('(data/value/deadlock)[1]') AS Deadlock_XML_Graph
-FROM (
-    SELECT CAST(target_data AS XML) AS TargetData
-    FROM sys.dm_xe_session_targets st
-    INNER JOIN sys.dm_xe_sessions s
-        ON s.address = st.event_session_address
-    WHERE s.name = 'system_health'
-      AND st.target_name = 'ring_buffer'
-) AS rb
-CROSS APPLY rb.TargetData.nodes('RingBufferTarget/event[@name="xml_deadlock_report"]') AS XEventData(xed)
-ORDER BY Deadlock_Timestamp_UTC DESC;
-GO
+-- The server's own report:
+--   docker compose logs core_db | grep -A 8 "deadlock detected"        (macOS, Linux)
+--   docker compose logs core_db | Select-String -Context 0,8 "deadlock detected"   (Windows)
+--
+-- Prevention: both windows update dock 1 first and dock 2 second. The second
+-- window then waits and both commit. sp_reserve_dock_slot and
+-- sp_dispatch_shipment_and_manifest follow the same idea: shipment, truck, dock.

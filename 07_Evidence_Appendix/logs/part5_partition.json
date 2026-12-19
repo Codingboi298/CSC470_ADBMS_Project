@@ -1,0 +1,7 @@
+{
+  "local_write_ms": 15.0,
+  "catch_up_s": 1.6,
+  "both_s": 1.6,
+  "quorum_wait_s": 9.5,
+  "killed_hub_back_s": 1.3
+}

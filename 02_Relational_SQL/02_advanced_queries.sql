@@ -1,231 +1,143 @@
 -- ============================================================================
--- CRLP (ColdRoute Logistics Pakistan) - Group 9 (Seed: 9)
--- Part 2.2: 6 Advanced SQL Queries (CASE, Complex Joins, Correlated &
--- Non-Correlated Subqueries)
+-- CRLP - Group 9 (Seed: 9)
+-- Part 2.2: six advanced queries on the core database
+-- Run: docker compose exec -T core_db psql -U postgres crlp_core < 02_Relational_SQL/02_advanced_queries.sql
 -- ============================================================================
 
-USE CRLP_DB;
-GO
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
-GO
-
-
--- ----------------------------------------------------------------------------
--- Q1: Regional Hub & Cargo Category Cold-Chain Risk Tiering
--- Techniques: Multi-table INNER/LEFT JOIN, GROUP BY, Multi-branch CASE
--- ----------------------------------------------------------------------------
+\echo
+\echo Q1: cold-chain risk tier per hub and cargo category (joins, GROUP BY, CASE)
 SELECT
-    h.Hub_Code,
-    h.City,
-    s.Cargo_Category,
-    COUNT(DISTINCT s.Shipment_ID) AS Total_Shipments,
-    SUM(s.Declared_Value_PKR) AS Total_Declared_Value_PKR,
-    COUNT(a.Alert_ID) AS Total_Breach_Alerts,
-    SUM(CASE WHEN a.Severity = 'CRITICAL' THEN 1 ELSE 0 END) AS Critical_Alerts,
+    h.hub_code,
+    s.cargo_category,
+    count(DISTINCT s.shipment_id)                        AS total_shipments,
+    count(a.alert_id)                                    AS total_alerts,
+    count(a.alert_id) FILTER (WHERE a.severity = 'CRITICAL') AS critical_alerts,
     CASE
-        WHEN SUM(CASE WHEN a.Severity = 'CRITICAL' THEN 1 ELSE 0 END) >= 1
-             AND s.Cargo_Category IN ('VACCINE', 'PHARMA') THEN 'TIER_1_SEVERE_PHARMA_RISK'
-        WHEN COUNT(a.Alert_ID) > 0 THEN 'TIER_2_MODERATE_COLD_RISK'
+        WHEN s.cargo_category IN ('VACCINE', 'PHARMA')
+             AND count(a.alert_id) FILTER (WHERE a.severity = 'CRITICAL') > 0 THEN 'TIER_1_SEVERE'
+        WHEN count(a.alert_id) > 0 THEN 'TIER_2_MODERATE'
         ELSE 'TIER_3_COMPLIANT'
-    END AS ColdChain_Risk_Tier
-FROM dbo.Hubs h
-INNER JOIN dbo.Shipments s
-    ON s.Origin_Hub_ID = h.Hub_ID
-INNER JOIN dbo.Customers c
-    ON c.Customer_ID = s.Customer_ID
-LEFT JOIN dbo.Compliance_Breach_Alerts a
-    ON a.Shipment_ID = s.Shipment_ID
-GROUP BY h.Hub_Code, h.City, s.Cargo_Category
-ORDER BY Critical_Alerts DESC, Total_Declared_Value_PKR DESC;
-GO
+    END                                                  AS risk_tier
+FROM hubs h
+JOIN shipments s ON s.origin_hub_id = h.hub_id
+LEFT JOIN compliance_breach_alerts a ON a.shipment_id = s.shipment_id
+GROUP BY h.hub_code, s.cargo_category
+ORDER BY critical_alerts DESC, h.hub_code;
 
--- ----------------------------------------------------------------------------
--- Q2: Reefer Units Exceeding Their Own Home Hub's Average Breach Count
--- Techniques: Correlated Subquery (outer r.Home_Hub_ID referenced inside)
--- ----------------------------------------------------------------------------
-SELECT
-    r.Reefer_ID,
-    r.Unit_Code,
-    r.Unit_Type,
-    h.Hub_Code AS Home_Hub,
-    r.Health_Status,
-    COUNT(a.Alert_ID) AS Unit_Alert_Count
-FROM dbo.Reefer_Units r
-INNER JOIN dbo.Hubs h
-    ON h.Hub_ID = r.Home_Hub_ID
-LEFT JOIN dbo.Compliance_Breach_Alerts a
-    ON a.Reefer_ID = r.Reefer_ID
-GROUP BY r.Reefer_ID, r.Unit_Code, r.Unit_Type, r.Home_Hub_ID, h.Hub_Code, r.Health_Status
-HAVING COUNT(a.Alert_ID) > (
-    SELECT AVG(CAST(hub_unit_alerts.Alert_Cnt AS FLOAT))
-    FROM (
-        SELECT
-            r2.Reefer_ID,
-            COUNT(a2.Alert_ID) AS Alert_Cnt
-        FROM dbo.Reefer_Units r2
-        LEFT JOIN dbo.Compliance_Breach_Alerts a2
-            ON a2.Reefer_ID = r2.Reefer_ID
-        WHERE r2.Home_Hub_ID = r.Home_Hub_ID
-        GROUP BY r2.Reefer_ID
-    ) AS hub_unit_alerts
+\echo
+\echo Q2: trucks with more alerts than the average truck of their own hub (correlated subquery)
+WITH unit_alerts AS (
+    SELECT r.reefer_id, r.unit_code, r.unit_type, r.home_hub_id, count(a.alert_id) AS alerts
+    FROM reefer_units r
+    LEFT JOIN compliance_breach_alerts a ON a.reefer_id = r.reefer_id
+    GROUP BY r.reefer_id
 )
-ORDER BY Unit_Alert_Count DESC, r.Unit_Code;
-GO
+SELECT
+    u.unit_code,
+    u.unit_type,
+    h.hub_code AS home_hub,
+    u.alerts,
+    (SELECT round(avg(p.alerts), 2) FROM unit_alerts p WHERE p.home_hub_id = u.home_hub_id) AS hub_average
+FROM unit_alerts u
+JOIN hubs h ON h.hub_id = u.home_hub_id
+WHERE u.alerts > (SELECT avg(p.alerts) FROM unit_alerts p WHERE p.home_hub_id = u.home_hub_id)
+ORDER BY u.alerts DESC, u.unit_code
+LIMIT 15;
 
--- ----------------------------------------------------------------------------
--- Q3: High-Value Compliant Customers Above Global Average Freight Spend
--- Techniques: Two Non-Correlated Subqueries (NOT IN + scalar AVG comparison)
--- ----------------------------------------------------------------------------
+\echo
+\echo Q3: customers with no breached shipment and above-average freight spend (non-correlated subqueries)
 SELECT
-    c.Customer_ID,
-    c.Company_Name,
-    c.Customer_Tier,
-    COUNT(s.Shipment_ID) AS Total_Shipments,
-    SUM(s.Freight_Fee_PKR) AS Total_Freight_Spend_PKR
-FROM dbo.Customers c
-INNER JOIN dbo.Shipments s
-    ON s.Customer_ID = c.Customer_ID
-WHERE c.Customer_ID NOT IN (
-    SELECT DISTINCT s_bad.Customer_ID
-    FROM dbo.Shipments s_bad
-    WHERE s_bad.Shipment_Status = 'BREACHED'
+    c.customer_id,
+    c.company_name,
+    c.customer_tier,
+    count(*)               AS shipments,
+    sum(s.freight_fee_pkr) AS freight_spend_pkr
+FROM customers c
+JOIN shipments s ON s.customer_id = c.customer_id
+WHERE c.customer_id NOT IN (
+    SELECT b.customer_id FROM shipments b WHERE b.shipment_status = 'BREACHED'
 )
-GROUP BY c.Customer_ID, c.Company_Name, c.Customer_Tier
-HAVING SUM(s.Freight_Fee_PKR) >= (
-    SELECT AVG(cust_spend.Total_Spend)
-    FROM (
-        SELECT SUM(Freight_Fee_PKR) AS Total_Spend
-        FROM dbo.Shipments
-        GROUP BY Customer_ID
-    ) AS cust_spend
+GROUP BY c.customer_id
+HAVING sum(s.freight_fee_pkr) >= (
+    SELECT avg(t.spend)
+    FROM (SELECT sum(freight_fee_pkr) AS spend FROM shipments GROUP BY customer_id) t
 )
-ORDER BY Total_Freight_Spend_PKR DESC;
-GO
+ORDER BY freight_spend_pkr DESC
+LIMIT 15;
 
--- ----------------------------------------------------------------------------
--- Q4: Hub Loading Dock Utilization & Dispatch Bottleneck Report
--- Techniques: Multi-table LEFT JOINs + CASE Bottleneck Classification
--- ----------------------------------------------------------------------------
+\echo
+\echo Q4: dock use and billing per dock (LEFT JOINs, conditional aggregation, CASE bands)
 SELECT
-    h.Hub_Code,
-    ld.Dock_Code,
-    ld.Dock_Status,
-    ld.Temp_Zone_Min_C,
-    ld.Temp_Zone_Max_C,
-    COUNT(dr.Reservation_ID) AS Total_Reservations,
-    SUM(CASE WHEN dr.Reservation_Status IN ('CONFIRMED', 'CHECKED_IN') THEN 1 ELSE 0 END) AS Active_Bookings,
-    COALESCE(SUM(cm.Billing_Amount_PKR), 0) AS Manifested_Billing_PKR,
+    h.hub_code,
+    d.dock_code,
+    d.dock_status,
+    count(r.reservation_id) AS bookings,
+    count(*) FILTER (WHERE r.reservation_status IN ('CONFIRMED', 'CHECKED_IN')) AS active_bookings,
+    coalesce(sum(m.billing_amount_pkr), 0) AS billed_pkr,
     CASE
-        WHEN ld.Dock_Status <> 'OPERATIONAL' THEN 'UNAVAILABLE_MAINT_OFFLINE'
-        WHEN SUM(CASE WHEN dr.Reservation_Status IN ('CONFIRMED', 'CHECKED_IN') THEN 1 ELSE 0 END) >= 2 THEN 'BUSY'
-        WHEN SUM(CASE WHEN dr.Reservation_Status IN ('CONFIRMED', 'CHECKED_IN') THEN 1 ELSE 0 END) = 1 THEN 'MODERATE'
+        WHEN d.dock_status <> 'OPERATIONAL' THEN 'UNAVAILABLE'
+        WHEN count(r.reservation_id) >= 2 * avg(count(r.reservation_id)) OVER () THEN 'HOT'
+        WHEN count(r.reservation_id) > 0 THEN 'NORMAL'
         ELSE 'IDLE'
-    END AS Utilization_Band
-FROM dbo.Hubs h
-INNER JOIN dbo.Loading_Docks ld
-    ON ld.Hub_ID = h.Hub_ID
-LEFT JOIN dbo.Dock_Reservations dr
-    ON dr.Dock_ID = ld.Dock_ID
-   AND dr.Hub_ID = ld.Hub_ID
-LEFT JOIN dbo.Shipments s
-    ON s.Shipment_ID = dr.Shipment_ID
-LEFT JOIN dbo.Cargo_Manifests cm
-    ON cm.Shipment_ID = s.Shipment_ID
-GROUP BY h.Hub_Code, ld.Dock_Code, ld.Dock_Status, ld.Temp_Zone_Min_C, ld.Temp_Zone_Max_C
-ORDER BY h.Hub_Code, Active_Bookings DESC, ld.Dock_Code;
-GO
+    END AS use_band
+FROM hubs h
+JOIN loading_docks d ON d.hub_id = h.hub_id
+LEFT JOIN dock_reservations r ON r.dock_id = d.dock_id AND r.hub_id = d.hub_id
+LEFT JOIN cargo_manifests m ON m.shipment_id = r.shipment_id
+GROUP BY h.hub_code, d.dock_id
+ORDER BY bookings DESC, d.dock_code
+LIMIT 15;
 
--- ----------------------------------------------------------------------------
--- Q5: Pharma/Vaccine Shipments with Late Telemetry (>120s) & No Breach Alerts
--- Techniques: Correlated EXISTS + Correlated NOT EXISTS + Multi-table Join
--- ----------------------------------------------------------------------------
+\echo
+\echo Q5: medicine shipments with late readings but no alert (correlated EXISTS and NOT EXISTS)
 SELECT
-    s.Shipment_ID,
-    s.Tracking_Number,
-    c.Company_Name,
-    s.Cargo_Category,
-    s.Shipment_Status,
-    h_orig.Hub_Code AS Origin_Hub,
-    h_dest.Hub_Code AS Dest_Hub
-FROM dbo.Shipments s
-INNER JOIN dbo.Customers c
-    ON c.Customer_ID = s.Customer_ID
-INNER JOIN dbo.Hubs h_orig
-    ON h_orig.Hub_ID = s.Origin_Hub_ID
-INNER JOIN dbo.Hubs h_dest
-    ON h_dest.Hub_ID = s.Dest_Hub_ID
-WHERE s.Cargo_Category IN ('VACCINE', 'PHARMA')
+    s.shipment_id,
+    s.tracking_number,
+    c.company_name,
+    s.cargo_category,
+    o.hub_code AS origin,
+    d.hub_code AS destination
+FROM shipments s
+JOIN customers c ON c.customer_id = s.customer_id
+JOIN hubs o ON o.hub_id = s.origin_hub_id
+JOIN hubs d ON d.hub_id = s.dest_hub_id
+WHERE s.cargo_category IN ('VACCINE', 'PHARMA')
   AND EXISTS (
-      SELECT 1
-      FROM dbo.ColdChain_Telemetry_Logs t
-      WHERE t.Shipment_ID = s.Shipment_ID
-        AND DATEDIFF(SECOND, t.Recorded_At_UTC, t.Received_At_UTC) > 120
+      SELECT 1 FROM coldchain_telemetry_logs t
+      WHERE t.shipment_id = s.shipment_id
+        AND t.received_at_utc - t.recorded_at_utc > INTERVAL '120 seconds'
   )
   AND NOT EXISTS (
-      SELECT 1
-      FROM dbo.Compliance_Breach_Alerts a
-      WHERE a.Shipment_ID = s.Shipment_ID
+      SELECT 1 FROM compliance_breach_alerts a WHERE a.shipment_id = s.shipment_id
   )
-ORDER BY s.Shipment_ID;
-GO
+ORDER BY s.shipment_id
+LIMIT 15;
 
--- ----------------------------------------------------------------------------
--- Q6: Live Reefer Fleet Thermal Status Snapshot
--- Techniques: CTE + Correlated Latest-Reading Subquery + CASE Envelope Check
--- ----------------------------------------------------------------------------
-WITH Latest_Unit_Reading AS (
+\echo
+\echo Q6: latest reading and thermal state of every truck (LATERAL join, CASE), counted per state
+WITH latest AS (
     SELECT
-        t.Reefer_ID,
-        t.Shipment_ID,
-        t.Recorded_At_UTC,
-        t.Temp_C,
-        t.Humidity_Pct,
-        t.Door_Open
-    FROM dbo.ColdChain_Telemetry_Logs t
-    WHERE t.Recorded_At_UTC = (
-        SELECT MAX(t2.Recorded_At_UTC)
-        FROM dbo.ColdChain_Telemetry_Logs t2
-        WHERE t2.Reefer_ID = t.Reefer_ID
-    )
+        r.reefer_id,
+        CASE
+            WHEN t.telemetry_id IS NULL THEN 'NO_TELEMETRY'
+            WHEN s.shipment_id IS NULL THEN 'NO_CARGO'
+            WHEN t.temp_c NOT BETWEEN s.req_min_temp_c AND s.req_max_temp_c THEN 'OUT_OF_RANGE'
+            WHEN t.door_open THEN 'DOOR_OPEN'
+            ELSE 'IN_RANGE'
+        END AS thermal_state
+    FROM reefer_units r
+    LEFT JOIN LATERAL (
+        SELECT l.telemetry_id, l.shipment_id, l.temp_c, l.door_open
+        FROM (
+            SELECT DISTINCT ON (reefer_id) *
+            FROM coldchain_telemetry_logs
+            ORDER BY reefer_id, recorded_at_utc DESC, telemetry_id DESC
+        ) l
+        WHERE l.reefer_id = r.reefer_id
+    ) t ON TRUE
+    LEFT JOIN shipments s ON s.shipment_id = t.shipment_id
 )
-SELECT
-    r.Unit_Code,
-    r.Health_Status,
-    s.Tracking_Number,
-    s.Cargo_Category,
-    lr.Recorded_At_UTC,
-    lr.Temp_C AS Latest_Temp_C,
-    s.Req_Min_Temp_C,
-    s.Req_Max_Temp_C,
-    CASE
-        WHEN lr.Telemetry_Present = 0 THEN 'NO_TELEMETRY'
-        WHEN s.Shipment_ID IS NULL THEN 'IDLE_NO_CARGO'
-        WHEN lr.Temp_C < s.Req_Min_Temp_C OR lr.Temp_C > s.Req_Max_Temp_C THEN 'OUT_OF_RANGE_BREACH'
-        WHEN lr.Door_Open = 1 THEN 'DOOR_OPEN_WARNING'
-        ELSE 'IN_COMPLIANCE'
-    END AS Thermal_Compliance_State
-FROM dbo.Reefer_Units r
-OUTER APPLY (
-    SELECT TOP (1)
-        1 AS Telemetry_Present,
-        l.Shipment_ID,
-        l.Recorded_At_UTC,
-        l.Temp_C,
-        l.Door_Open
-    FROM Latest_Unit_Reading l
-    WHERE l.Reefer_ID = r.Reefer_ID
-    ORDER BY l.Recorded_At_UTC DESC
-) lr_raw
-CROSS APPLY (
-    SELECT
-        ISNULL(lr_raw.Telemetry_Present, 0) AS Telemetry_Present,
-        lr_raw.Shipment_ID,
-        lr_raw.Recorded_At_UTC,
-        lr_raw.Temp_C,
-        ISNULL(lr_raw.Door_Open, 0) AS Door_Open
-) lr
-LEFT JOIN dbo.Shipments s
-    ON s.Shipment_ID = lr.Shipment_ID
-ORDER BY r.Reefer_ID;
-GO
+SELECT thermal_state, count(*) AS trucks
+FROM latest
+GROUP BY thermal_state
+ORDER BY trucks DESC;

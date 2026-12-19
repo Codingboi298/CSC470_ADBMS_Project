@@ -1,0 +1,39 @@
+CRLP Group 9 (Seed 9) - Part 4.4: deadlock, detection and prevention
+Run at 2026-12-19 13:38:33 UTC
+
+=== Opposite order: A takes dock 1 then 2, B takes dock 2 then 1 ===
+Wait-for graph while both were stuck (from pg_blocking_pids):
+  session B (process 714) -> session A (process 713)
+  session A (process 713) -> session B (process 714)
+Session A aborted: 40P01 deadlock detected
+Process 713 waits for ShareLock on transaction 13552; blocked by process 714.
+Process 714 waits for ShareLock on transaction 13551; blocked by process 713.
+Session B committed
+[PASS] The graph is a cycle
+[PASS] Exactly one session was aborted
+
+=== The server's own deadlock report ===
+2026-12-19 13:38:34.591 UTC [713] ERROR:  deadlock detected
+2026-12-19 13:38:34.591 UTC [713] DETAIL:  Process 713 waits for ShareLock on transaction 13552; blocked by process 714.
+	Process 714 waits for ShareLock on transaction 13551; blocked by process 713.
+	Process 713: UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = $1
+	Process 714: UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = $1
+2026-12-19 13:38:34.591 UTC [713] HINT:  See server log for query details.
+2026-12-19 13:38:34.591 UTC [713] CONTEXT:  while updating tuple (1,50) in relation "loading_docks"
+2026-12-19 13:38:34.591 UTC [713] STATEMENT:  UPDATE loading_docks SET max_capacity_kg = max_capacity_kg + 1 WHERE dock_id = $1
+2026-12-19 13:38:34.592 UTC [714] LOG:  process 714 acquired ShareLock on transaction 13551 after 1001.744 ms
+2026-12-19 13:38:34.592 UTC [714] CONTEXT:  while updating tuple (1,51) in relation "loading_docks"
+[PASS] The server logged the deadlock
+
+=== Prevention by lock order: both take dock 1, then dock 2 ===
+[PASS] No deadlock in 20 rounds: 20 of 20 rounds: both committed
+
+=== Wait-die: A is older (timestamp 10), B is younger (timestamp 20) ===
+  A (older) wants dock 2, held by timestamp 20: it waits
+  B (younger) wants dock 1, held by timestamp 10: it dies and restarts with timestamp 20
+  A committed on attempt 1
+  B committed on attempt 2
+[PASS] The older one waits, the younger one dies and later succeeds
+Wound-wait on the same case: A (older) would abort B and take dock 2 at once, and B would restart with timestamp 20.
+
+5 checks passed, 0 failed.

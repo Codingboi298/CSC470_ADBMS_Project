@@ -1,0 +1,24 @@
+CRLP Group 9 (Seed 9) - Part 5.3: joining across hubs
+Run at 2026-12-19 13:39:12 UTC
+Question asked at Lahore: the bills of all shipments that used a Lahore dock in October 2025.
+Bookings are stored at Lahore. Each bill is stored only at the hub where the shipment started.
+
+  Strategy               | Rows sent | Bytes sent | Steps | Measured ms | Modelled ms
+  -----------------------+-----------+------------+-------+-------------+------------
+  Ship whole             |    55,627 |  4,484,763 |     1 |         211 |         614
+  Semijoin               |       935 |     12,005 |     2 |          56 |         147
+  Fragment and replicate |       935 |     42,860 |     2 |          64 |         157
+Measured: median of 7 runs on one machine. Modelled: the measured time plus a 100 Mbps line with 45 ms round trip between cities.
+[PASS] All strategies give the same answer: 310 bills, 77,633,035 PKR
+[PASS] The semijoin sends the least: 374x less than shipping whole fragments
+
+=== The same filter pushed to the remote hub by the foreign data wrapper ===
+Foreign Scan (actual rows=58 loops=1)
+  Output: s.shipment_id, m.billing_amount_pkr
+  Relations: (remote_khi.shipments_khi s) INNER JOIN (remote_khi.cargo_manifests_khi m)
+  Remote SQL: SELECT r1.shipment_id, r2.billing_amount_pkr FROM (public.shipments_khi r1 INNER JOIN public.cargo_manifests_khi r2 ON (((r1.shipment_id = r2.shipment_id)) AND ((r1.declared_value_pkr > 4500000::numeric)) AND ((r1.shipment_status = 'BREACHED'))))
+Planning Time: 24.660 ms
+Execution Time: 10.642 ms
+[PASS] The whole join runs at Karachi
+
+3 checks passed, 0 failed.

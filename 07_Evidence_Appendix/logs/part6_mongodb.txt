@@ -1,0 +1,79 @@
+CRLP Group 9 (Seed 9) - Part 6.1: telemetry documents in MongoDB
+Run at 2026-12-19 13:40:06 UTC
+[PASS] Documents: 50,000
+
+One document:
+{
+  "telemetry_id": 56,
+  "reefer_id": 29,
+  "unit_code": "RF-2-0029",
+  "shipment_id": 34309,
+  "cargo_category": "PHARMA",
+  "hub_id": 3,
+  "recorded_at_utc": "2026-10-10 11:05:14",
+  "received_at_utc": "2026-10-10 11:41:56",
+  "metrics": {
+    "temp_c": 3.39,
+    "allowed_min_c": 2.0,
+    "allowed_max_c": 8.0,
+    "humidity_pct": 63.74,
+    "door_open": false
+  },
+  "location": {
+    "type": "Point",
+    "coordinates": [
+      72.700925,
+      33.928849
+    ]
+  },
+  "packet_seq_no": 3,
+  "is_duplicate": false,
+  "ingest_state": "LATE",
+  "diagnostics": {
+    "battery_v": 12.12,
+    "compressor": "OK",
+    "ingest_state": "LATE",
+    "signal_dbm": -95
+  }
+}
+
+=== Create, read, update, delete ===
+[PASS] Create and read
+[PASS] The same reading sent twice is refused: unique index uq_reading
+[PASS] Update, including a field that did not exist
+[PASS] Delete
+
+=== Q1 Medicine breaches from Karachi, by cargo type ===
+  {"breaches": 155, "highest_c": 14.5, "category": "PHARMA", "trucks": 34}
+  {"breaches": 89, "highest_c": -8.51, "category": "VACCINE", "trucks": 30}
+[PASS] Q1 reads fewer documents with its index
+[PASS] Q1 returns rows: 2
+
+=== Q2 Largest temperature rises of truck 5 in October 2026 ===
+  {"shipment_id": 64807, "recorded_at_utc": "2026-10-31 13:03:44", "rise_c": 3.76}
+  {"shipment_id": 69639, "recorded_at_utc": "2026-10-08 04:37:52", "rise_c": 3.68}
+  {"shipment_id": 44468, "recorded_at_utc": "2026-10-23 06:13:54", "rise_c": 2.55}
+  {"shipment_id": 75526, "recorded_at_utc": "2026-10-16 02:54:08", "rise_c": 2.45}
+  {"shipment_id": 81691, "recorded_at_utc": "2026-10-24 13:56:45", "rise_c": 2.11}
+[PASS] Q2 reads fewer documents with its index
+[PASS] Q2 returns rows: 5
+
+=== Q3 Trucks that opened their doors within 25 km of the Karachi hub ===
+  {"_id": "RF-2-0035", "door_open_events": 17, "closest_m": 4184.628630714326}
+  {"_id": "RF-1-0028", "door_open_events": 16, "closest_m": 8043.495613325107}
+  {"_id": "RF-3-0021", "door_open_events": 16, "closest_m": 9883.523600506536}
+  {"_id": "RF-1-0016", "door_open_events": 15, "closest_m": 8407.227118570687}
+  {"_id": "RF-1-0001", "door_open_events": 14, "closest_m": 6696.418650916637}
+[PASS] Q3 returns rows: 5
+
+=== Effect of the indexes ===
+  Query     | Median ms | Documents read | Keys read |                      Index
+  ----------+-----------+----------------+-----------+---------------------------
+  Q1 before |      33.0 |         50,000 |         0 |                       none
+  Q1 after  |      14.3 |          9,035 |     9,035 |            idx_hub_cat_dup
+  Q2 before |      36.3 |         50,000 |         0 |                       none
+  Q2 after  |       4.4 |            270 |       270 | idx_reefer_rec, uq_reading
+  Q3 after  |      39.2 |         15,191 |     9,120 |           idx_geo_location
+Q3 has no "before": MongoDB refuses a $geoNear query without a 2dsphere index.
+
+10 checks passed, 0 failed.

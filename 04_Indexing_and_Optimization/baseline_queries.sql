@@ -1,131 +1,58 @@
 -- ============================================================================
--- CRLP (ColdRoute Logistics Pakistan) - Group 9 (Seed: 9)
--- Part 3.2: 5 Baseline Queries (Unindexed PK-Only Baseline)
--- Covers: Join (B1), Aggregation (B2), Correlated Subquery (B3),
---         Top-N (B4), Non-SARGable Range Search (B5)
+-- CRLP - Group 9 (Seed: 9)
+-- Part 3.2: five baseline queries, run with primary-key and unique indexes only.
+-- run_part3.py reads the queries by their @query name.
 -- ============================================================================
 
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
-SET ARITHABORT ON;
-GO
+-- @query Q1  Join: breached medicine shipments from Karachi
+SELECT s.shipment_id, s.tracking_number, c.company_name, r.unit_code, s.cargo_category,
+       s.declared_value_pkr, m.billing_amount_pkr, s.breach_count
+FROM shipments s
+JOIN customers c ON c.customer_id = s.customer_id
+JOIN cargo_manifests m ON m.shipment_id = s.shipment_id
+LEFT JOIN reefer_units r ON r.reefer_id = s.reefer_id
+WHERE s.origin_hub_id = 1
+  AND s.cargo_category IN ('VACCINE', 'PHARMA')
+  AND s.shipment_status = 'BREACHED'
+ORDER BY s.declared_value_pkr DESC;
 
-USE CRLP_DB;
-GO
+-- @query Q2  Aggregation: monthly sensor summary per hub over 320,000 readings
+SELECT h.hub_id, h.hub_code, date_trunc('month', t.recorded_at_utc, 'UTC') AS month_utc,
+       count(*) AS total_readings, round(avg(t.temp_c), 2) AS avg_temp_c,
+       count(*) FILTER (WHERE t.door_open) AS door_open_events,
+       count(*) FILTER (WHERE t.is_duplicate_flag) AS duplicate_packets
+FROM coldchain_telemetry_logs t
+JOIN hubs h ON h.hub_id = t.hub_id
+GROUP BY h.hub_id, h.hub_code, date_trunc('month', t.recorded_at_utc, 'UTC')
+ORDER BY h.hub_id, month_utc;
 
--- Ensure clean baseline (drop any optimization views/indexes if re-running)
-DROP VIEW IF EXISTS dbo.vw_Mat_Hub_Monthly_Telemetry;
-DROP VIEW IF EXISTS dbo.vw_Mat_HubCat_Shipment_Stats;
-DROP INDEX IF EXISTS IX_Shipments_Origin_Cat_Status ON dbo.Shipments;
-DROP INDEX IF EXISTS IX_Shipments_Origin_Cat_Val    ON dbo.Shipments;
-DROP INDEX IF EXISTS IX_Shipments_Breached_Filtered ON dbo.Shipments;
-DROP INDEX IF EXISTS IX_Alerts_Shipment_Severity    ON dbo.Compliance_Breach_Alerts;
-DROP INDEX IF EXISTS IX_Telemetry_Reefer_Date_Cover ON dbo.ColdChain_Telemetry_Logs;
-DROP INDEX IF EXISTS IX_Telemetry_Date_Reefer       ON dbo.ColdChain_Telemetry_Logs;
-GO
-
-SET NOCOUNT ON;
-SET STATISTICS IO ON;
-SET STATISTICS TIME ON;
-SET STATISTICS PROFILE ON;
-GO
-
-PRINT '=== BASELINE B1: Multi-Table Join (Breached Pharma/Vaccine at KHI-HUB) ===';
-SELECT
-    s.Shipment_ID,
-    s.Tracking_Number,
-    c.Company_Name,
-    r.Unit_Code,
-    s.Cargo_Category,
-    s.Declared_Value_PKR,
-    cm.Billing_Amount_PKR,
-    s.Breach_Count
-FROM dbo.Shipments s
-INNER JOIN dbo.Customers c
-    ON c.Customer_ID = s.Customer_ID
-INNER JOIN dbo.Cargo_Manifests cm
-    ON cm.Shipment_ID = s.Shipment_ID
-LEFT JOIN dbo.Reefer_Units r
-    ON r.Reefer_ID = s.Reefer_ID
-WHERE s.Origin_Hub_ID = 1
-  AND s.Cargo_Category IN ('VACCINE', 'PHARMA')
-  AND s.Shipment_Status = 'BREACHED'
-ORDER BY s.Declared_Value_PKR DESC;
-GO
-
-PRINT '=== BASELINE B2: OLAP Aggregation (Monthly Hub Telemetry Summary across 320k rows) ===';
-SELECT
-    h.Hub_ID,
-    h.Hub_Code,
-    YEAR(t.Recorded_At_UTC) AS Rec_Year,
-    MONTH(t.Recorded_At_UTC) AS Rec_Month,
-    COUNT_BIG(*) AS Total_Readings,
-    CAST(AVG(t.Temp_C) AS DECIMAL(6,2)) AS Avg_Temp_C,
-    SUM(CAST(t.Door_Open AS BIGINT)) AS Door_Open_Events,
-    SUM(CAST(t.Is_Duplicate_Flag AS BIGINT)) AS Duplicate_Packets
-FROM dbo.ColdChain_Telemetry_Logs t
-INNER JOIN dbo.Hubs h
-    ON h.Hub_ID = t.Hub_ID
-GROUP BY h.Hub_ID, h.Hub_Code, YEAR(t.Recorded_At_UTC), MONTH(t.Recorded_At_UTC)
-ORDER BY h.Hub_ID, Rec_Year, Rec_Month;
-GO
-
-PRINT '=== BASELINE B3: Correlated Subquery (Above-Hub-Category Avg Breached Critical Shipments) ===';
-SELECT
-    s.Shipment_ID,
-    s.Tracking_Number,
-    s.Origin_Hub_ID,
-    s.Cargo_Category,
-    s.Declared_Value_PKR
-FROM dbo.Shipments s
-WHERE s.Shipment_Status = 'BREACHED'
-  AND s.Declared_Value_PKR > (
-      SELECT AVG(s2.Declared_Value_PKR)
-      FROM dbo.Shipments s2
-      WHERE s2.Origin_Hub_ID = s.Origin_Hub_ID
-        AND s2.Cargo_Category = s.Cargo_Category
+-- @query Q3  Correlated subquery: critical shipments worth more than their hub and cargo average
+SELECT s.shipment_id, s.tracking_number, s.origin_hub_id, s.cargo_category, s.declared_value_pkr
+FROM shipments s
+WHERE s.shipment_status = 'BREACHED'
+  AND s.declared_value_pkr > (
+      SELECT avg(p.declared_value_pkr) FROM shipments p
+      WHERE p.origin_hub_id = s.origin_hub_id AND p.cargo_category = s.cargo_category
   )
   AND EXISTS (
-      SELECT 1
-      FROM dbo.Compliance_Breach_Alerts a
-      WHERE a.Shipment_ID = s.Shipment_ID
-        AND a.Severity = 'CRITICAL'
+      SELECT 1 FROM compliance_breach_alerts a
+      WHERE a.shipment_id = s.shipment_id AND a.severity = 'CRITICAL'
   )
-ORDER BY s.Declared_Value_PKR DESC;
-GO
+ORDER BY s.declared_value_pkr DESC;
 
-PRINT '=== BASELINE B4: Top-N Query (Top 20 Skewed Hot Reefers in Q4 2026) ===';
-SELECT TOP (20)
-    r.Reefer_ID,
-    r.Unit_Code,
-    h.Hub_Code,
-    COUNT_BIG(*) AS Reading_Count,
-    CAST(AVG(t.Temp_C) AS DECIMAL(6,2)) AS Avg_Temp_C
-FROM dbo.ColdChain_Telemetry_Logs t
-INNER JOIN dbo.Reefer_Units r
-    ON r.Reefer_ID = t.Reefer_ID
-INNER JOIN dbo.Hubs h
-    ON h.Hub_ID = r.Home_Hub_ID
-WHERE t.Recorded_At_UTC >= '2026-10-01'
-GROUP BY r.Reefer_ID, r.Unit_Code, h.Hub_Code
-ORDER BY Reading_Count DESC;
-GO
+-- @query Q4  Top-N: the 20 busiest trucks since 1 October 2026
+SELECT r.reefer_id, r.unit_code, h.hub_code, count(*) AS readings, round(avg(t.temp_c), 2) AS avg_temp_c
+FROM coldchain_telemetry_logs t
+JOIN reefer_units r ON r.reefer_id = t.reefer_id
+JOIN hubs h ON h.hub_id = r.home_hub_id
+WHERE t.recorded_at_utc >= '2026-10-01T00:00:00Z'
+GROUP BY r.reefer_id, r.unit_code, h.hub_code
+ORDER BY readings DESC, r.reefer_id
+LIMIT 20;
 
-PRINT '=== BASELINE B5: Non-SARGable Range Search (Hot Reefer 5, Oct 1-15 2026) ===';
-SELECT
-    t.Telemetry_ID,
-    t.Shipment_ID,
-    t.Recorded_At_UTC,
-    t.Temp_C,
-    t.Humidity_Pct,
-    t.Door_Open
-FROM dbo.ColdChain_Telemetry_Logs t
-WHERE t.Reefer_ID = 5
-  AND CAST(t.Recorded_At_UTC AS DATE) BETWEEN '2026-10-01' AND '2026-10-15'
-ORDER BY t.Recorded_At_UTC;
-GO
-
-SET STATISTICS PROFILE OFF;
-SET STATISTICS IO OFF;
-SET STATISTICS TIME OFF;
-GO
+-- @query Q5  Range: readings of truck 5 from 1 to 15 October 2026
+SELECT t.telemetry_id, t.shipment_id, t.recorded_at_utc, t.temp_c, t.humidity_pct, t.door_open
+FROM coldchain_telemetry_logs t
+WHERE t.reefer_id = 5
+  AND (t.recorded_at_utc AT TIME ZONE 'UTC')::date BETWEEN '2026-10-01' AND '2026-10-15'
+ORDER BY t.recorded_at_utc, t.telemetry_id;

@@ -1,8 +1,12 @@
 -- ============================================================================
 -- CRLP - Group 9 (Seed: 9)
--- Part 5.1: schema of one hub node. The setup container replaces :hub_tag
--- (khi, lhr, isb) and :hub_id (1, 2, 3) and runs this on each node.
+-- Part 5.1: schema of one hub node. The setup container runs the "shared" part
+-- once per node, the "copied" part three times (the node's own fragment and the
+-- copies it receives from the other two hubs), and the "own" part once.
+-- It replaces :hub_tag (khi, lhr, isb) and :hub_id (1, 2, 3).
 -- ============================================================================
+
+-- @part shared
 
 -- Reference data, copied to every hub
 CREATE TABLE hubs (
@@ -24,6 +28,7 @@ CREATE TABLE customers_ops (
     primary_hub_id  INTEGER      NOT NULL
 );
 
+-- @part copied
 -- Horizontal fragment of shipments: origin_hub_id = :hub_id
 CREATE TABLE shipments_:hub_tag (
     shipment_id         BIGINT         PRIMARY KEY,
@@ -43,19 +48,8 @@ CREATE TABLE shipments_:hub_tag (
     breach_count        INTEGER        NOT NULL,
     created_at          TIMESTAMPTZ(3) NOT NULL,
     dispatched_at       TIMESTAMPTZ(3) NULL,
-    delivered_at        TIMESTAMPTZ(3) NULL
-);
-
--- Derived fragment of cargo_manifests: stored with its shipment
-CREATE TABLE cargo_manifests_:hub_tag (
-    manifest_id         BIGINT         PRIMARY KEY,
-    shipment_id         BIGINT         NOT NULL UNIQUE REFERENCES shipments_:hub_tag (shipment_id),
-    customs_code        VARCHAR(30)    NOT NULL,
-    total_packages      INTEGER        NOT NULL,
-    gross_weight_kg     NUMERIC(10,2)  NOT NULL,
-    billing_amount_pkr  NUMERIC(12,2)  NOT NULL,
-    payment_status      VARCHAR(20)    NOT NULL,
-    issued_at           TIMESTAMPTZ(3) NOT NULL
+    delivered_at        TIMESTAMPTZ(3) NULL,
+    source_version      BIGINT         NOT NULL DEFAULT 0  -- last core event applied; newest wins
 );
 
 -- Horizontal fragment of dock_reservations: hub_id = :hub_id.
@@ -69,5 +63,19 @@ CREATE TABLE dock_reservations_:hub_tag (
     slot_end_utc        TIMESTAMPTZ(3) NOT NULL,
     reservation_status  VARCHAR(20)    NOT NULL,
     reserved_at         TIMESTAMPTZ(3) NOT NULL,
+    source_version      BIGINT         NOT NULL DEFAULT 0,
     CHECK (slot_end_utc > slot_start_utc)
+);
+
+-- @part own
+-- Derived fragment of cargo_manifests: stored with its shipment
+CREATE TABLE cargo_manifests_:hub_tag (
+    manifest_id         BIGINT         PRIMARY KEY,
+    shipment_id         BIGINT         NOT NULL UNIQUE REFERENCES shipments_:hub_tag (shipment_id),
+    customs_code        VARCHAR(30)    NOT NULL,
+    total_packages      INTEGER        NOT NULL,
+    gross_weight_kg     NUMERIC(10,2)  NOT NULL,
+    billing_amount_pkr  NUMERIC(12,2)  NOT NULL,
+    payment_status      VARCHAR(20)    NOT NULL,
+    issued_at           TIMESTAMPTZ(3) NOT NULL
 );
