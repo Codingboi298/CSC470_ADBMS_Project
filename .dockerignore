@@ -1,0 +1,6 @@
+# Send only the files the images use
+*
+!02_Relational_SQL/*.sql
+!03_Data_Generator/*.py
+!06_Distributed_and_NoSQL/*.sql
+!docker/

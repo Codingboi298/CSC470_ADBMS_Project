@@ -1,0 +1,123 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 580B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 685B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/python:3.14-slim
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 171B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [1/9] FROM docker.io/library/python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+#6 resolve docker.io/library/python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 0.1s done
+#6 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 594B 0.6s done
+#5 DONE 0.6s
+
+#7 [7/9] COPY 06_Distributed_and_NoSQL/hub_schema.sql 06_Distributed_and_NoSQL/hub_schema_lhr_billing.sql 06_Distributed_and_NoSQL/
+#7 CACHED
+
+#8 [6/9] COPY 03_Data_Generator/generate_dataset.py 03_Data_Generator/
+#8 CACHED
+
+#9 [3/9] COPY docker/setup/requirements.txt ./
+#9 CACHED
+
+#10 [5/9] COPY 02_Relational_SQL/01_schema_3nf.sql 02_Relational_SQL/
+#10 CACHED
+
+#11 [8/9] COPY docker/setup/*.py ./
+#11 CACHED
+
+#12 [2/9] WORKDIR /app
+#12 CACHED
+
+#13 [4/9] RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
+#13 CACHED
+
+#14 [9/9] RUN useradd --create-home crlp && mkdir -p 03_Data_Generator/raw_data && chown -R crlp 03_Data_Generator
+#14 CACHED
+
+#15 exporting to image
+#15 exporting layers done
+#15 exporting manifest sha256:78fe5701093b5d6a1759f1f165931c57cb0a568f98ec119fe04a42249ba2d88e 0.0s done
+#15 exporting config sha256:8af5e0773abd151095bf6c87201524222b5fa9a1a6359f1eb71e30b8c9a5325b 0.0s done
+#15 exporting attestation manifest sha256:c8b4dbc617a636136f86b6bbfe0cf90927d323d08a7351f52a6efdaee603238d
+#15 exporting attestation manifest sha256:c8b4dbc617a636136f86b6bbfe0cf90927d323d08a7351f52a6efdaee603238d 0.1s done
+#15 exporting manifest list sha256:c5daf6a00efd6bd7495560334a0ed898135ea89801bf17f42b0b78bdad8039e9 0.1s done
+#15 naming to docker.io/library/crlp-setup:latest
+#15 naming to docker.io/library/crlp-setup:latest 0.0s done
+#15 unpacking to docker.io/library/crlp-setup:latest 0.0s done
+#15 DONE 0.3s
+
+#16 resolving provenance for metadata file
+#16 DONE 0.0s
+=== CRLP setup ===
+=== CRLP Dataset Generation Complete (Seed = 9) in 16.80s ===
+Hubs:                              3
+Loading_Docks:                   150
+Reefer_Units:                  3,500
+Customers:                    12,000
+Shipments:                   110,000
+Dock_Reservations:           104,050
+Cargo_Manifests:              90,000
+ColdChain_Telemetry_Logs:    320,000 (Largest Table)
+Compliance_Breach_Alerts:      7,871
+Dock_Audit_Log:               10,000
+TOTAL RELATIONAL ROWS:       657,574
+NoSQL Telemetry JSONL:        50,000 docs
+Top 1% Hot Reefers (1..35) Telemetry Share: 40.00% (128,000/320,000)
+Dirty/Messy Telemetry Share: 6.52% (Late=8,078, Duplicate=6,302, Out-of-Order=6,485)
+  hubs                              3 rows   0.00s
+  loading_docks                   150 rows   0.01s
+  reefer_units                  3,500 rows   0.15s
+  customers                    12,000 rows   0.53s
+  shipments                   110,000 rows  16.48s
+  dock_reservations           104,050 rows   9.61s
+  cargo_manifests              90,000 rows   3.92s
+  coldchain_telemetry_logs    320,000 rows  39.70s
+  compliance_breach_alerts      7,871 rows   1.20s
+  dock_audit_log               10,000 rows   0.05s
+Core database: loaded in 73.36s.
+Hub KHI: loaded in 3.61s.
+Hub LHR: loaded in 3.78s.
+Hub ISB: loaded in 2.49s.
+MongoDB: loaded in 2.69s.
+=== Setup finished in 102.9s ===
+
+=== CRLP verification ===
+       hubs                              3
+       loading_docks                   150
+       reefer_units                  3,500
+       customers                    12,000
+       shipments                   110,000
+       dock_reservations           104,050
+       cargo_manifests              90,000
+       coldchain_telemetry_logs    320,000
+       compliance_breach_alerts      7,871
+       dock_audit_log               10,000
+[PASS] Core row counts: 657,574 rows (seed data is 657,574)
+[PASS] Skew: top 1% of trucks hold 40.00% of readings (target about 40%)
+[PASS] Messy data: 6.52% late, duplicate or out of order (target at least 5%)
+[PASS] Breach counters: 0 shipments disagree with their alerts
+[PASS] Double booking: back-to-back slots accepted, overlapping slot refused
+       KHI: shipments 45,807, cargo_manifests 37,582, dock_reservations 41,518
+       LHR: shipments 41,999, cargo_manifests 34,373, dock_reservations 41,485
+       ISB: shipments 22,194, cargo_manifests 18,045, dock_reservations 21,047
+[PASS] Hub fragments complete: shipments 110,000, cargo_manifests 90,000, dock_reservations 104,050
+[PASS] Hub fragments disjoint: 0 shipments stored at more than one hub
+[PASS] Customers rebuilt at Lahore: 12,000 rows
+[PASS] Karachi standby: in sync with the primary, 45,807 shipments
+[PASS] MongoDB documents: 50,000 documents, 5 indexes
+=== ALL CHECKS PASSED ===
+CRLP is ready. Total time: 129 seconds.

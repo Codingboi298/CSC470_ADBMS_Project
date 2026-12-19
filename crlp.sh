@@ -1,0 +1,70 @@
+#!/bin/sh
+# CRLP commands for macOS and Linux. Run from any folder as: ./crlp.sh <command>
+cd "$(dirname "$0")" || exit 1
+
+fail() {
+    echo "$1" >&2
+    exit 1
+}
+
+need_docker() {
+    command -v docker >/dev/null || fail "Docker was not found. Install Docker, then try again."
+    docker version >/dev/null 2>&1 || fail "Docker is not running. Start it, then try again."
+}
+
+create_env() {
+    [ -f .env ] && return
+    ( umask 077
+      while IFS= read -r line || [ -n "$line" ]; do
+          case "$line" in
+              *=change-me) printf '%s=%s\n' "${line%%=*}" "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" ;;
+              *) printf '%s\n' "$line" ;;
+          esac
+      done < .env.example > .env )
+    echo "Created .env with random passwords."
+}
+
+prepare() {
+    need_docker
+    create_env
+}
+
+start_stack() {
+    began=$(date +%s)
+    docker compose up --detach --build || fail "The stack did not start. See the messages above."
+    id=$(docker compose ps --all --quiet setup)
+    docker logs --follow --since "$(docker inspect --format '{{.State.StartedAt}}' "$id")" "$id"
+    code=$(docker wait "$id")
+    [ "$code" = 0 ] || fail 'Setup failed. Run "./crlp.sh logs setup" for the full output.'
+    echo "CRLP is ready. Total time: $(($(date +%s) - began)) seconds."
+}
+
+case "${1:-help}" in
+    start) prepare; start_stack ;;
+    stop) prepare; docker compose stop ;;
+    status) prepare; docker compose ps --all ;;
+    logs) prepare; shift; docker compose logs "$@" ;;
+    verify) prepare; docker compose run --rm --no-deps setup python verify.py ;;
+    reset)
+        prepare
+        if [ "$2" != "yes" ]; then
+            printf 'This deletes all CRLP data and loads it again. Type yes to continue: '
+            read -r answer
+            [ "$answer" = yes ] || fail "Cancelled."
+        fi
+        docker compose down --volumes || fail "The old data could not be removed."
+        start_stack
+        ;;
+    *)
+        cat <<'TEXT'
+Usage: ./crlp.sh <command>
+
+  start          Start everything; the first run also creates and loads the data
+  stop           Stop everything and keep the data
+  status         Show each container and its health
+  verify         Check the data in every database
+  logs [name]    Show logs, for one service or all of them
+  reset [yes]    Delete all data and load it again
+TEXT
+        [ "${1:-help}" = help ] ;;
+esac

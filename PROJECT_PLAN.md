@@ -28,24 +28,25 @@ The finished system must handle this story from start to end:
 | Trucks | Set to `IN_TRANSIT` on dispatch and never released by the system |
 | Alerts | Created by trigger; no procedure to acknowledge or resolve them |
 | Duplicate readings | Detected only by a flag already present on the incoming reading, not by the system |
+| Core database | Written for SQL Server, which needs licence acceptance and does not run natively on Apple Silicon |
 | Data sync | A one-time test script moves one shipment; there is no continuous service |
 | User interface | None |
 | Course brief | Open gaps in 3.3, 5.2, 5.3, 5.5, screenshots and README |
 
 ## 3. Target design
 
-Three database systems, which is the maximum the brief allows. No message broker or cache is added.
+Two database systems, within the brief's limit of three. PostgreSQL replaces SQL Server as the relational core, and also runs the three hub nodes. No message broker or cache is added.
 
 ```mermaid
 flowchart LR
     UI["Web app"] --> API["API service"]
     SIM["Truck sensor simulator"] --> API
-    API -->|"bookings, dispatch, alerts"| SQL["SQL Server: system of record"]
+    API -->|"bookings, dispatch, alerts"| SQL["Core PostgreSQL: system of record"]
     API -->|"sensor readings"| MON["MongoDB: telemetry"]
     MON --> W["Sync worker"]
     W -->|"confirmed breaches"| SQL
     SQL -->|"outbox table"| W
-    W -->|"hub data"| PG["PostgreSQL: KHI, LHR, ISB + standby"]
+    W -->|"hub data"| PG["Hub PostgreSQL: KHI, LHR, ISB + standby"]
     API -->|"hub and cross-hub views"| PG
 ```
 
@@ -54,10 +55,21 @@ flowchart LR
 | Packaging | Docker Compose | One command; only Docker is needed on the host |
 | API | Python with FastAPI, plain SQL | The team already uses Python, and the SQL stays visible for the viva |
 | Web app | React, built into static files | Live screens without needing Node on the host |
-| SQL Server to PostgreSQL sync | Outbox table written in the same transaction | No update is lost if a hub is offline |
+| Relational core | PostgreSQL 17 | Free, small, runs natively on Intel, AMD and ARM; same skills as the hub nodes |
+| Core to hub sync | Outbox table written in the same transaction | No update is lost if a hub is offline |
 | Map | Bundled with the app | Works without internet during the demo |
 
-**Limits:** the SQL Server image is built for Intel/AMD processors, so Apple Silicon Macs need emulation. Plan for 8 GB RAM minimum, 16 GB recommended. The first start needs internet to download images.
+**What the PostgreSQL change affects**
+
+- All T-SQL is converted: schema, queries, views, functions, procedures, triggers and experiments.
+- All Part 2, 3 and 4 measurements must be taken again.
+- **3.5 gets stronger:** PostgreSQL has real hash indexes to compare with B-trees.
+- **Double-booking gets stronger:** an exclusion constraint blocks any overlapping dock slot, not only an identical start time.
+- **4.3 changes:** PostgreSQL never allows dirty reads, so the test will show it preventing one. Lost update, non-repeatable read and phantom can still be demonstrated.
+- **Reports use materialized views**, which are refreshed on a schedule. That makes them eventually consistent.
+- The approved proposal names SQL Server, so the instructor should be told about the change.
+
+**Limits:** plan for 8 GB RAM minimum. The first start needs internet to download images.
 
 ---
 
@@ -76,27 +88,31 @@ flowchart LR
 
 ## Phase 2: Docker foundation
 
-- Compose file with SQL Server, three PostgreSQL nodes, one standby and MongoDB, with health checks and memory limits.
+- Compose file with the core PostgreSQL database, three hub nodes, one standby and MongoDB, with health checks and memory limits.
+- Convert the schema to PostgreSQL.
 - Set-up container that creates the schemas, generates the Seed-9 data and loads it.
 - Settings and passwords in an `.env` file, with a safe example file.
 - Short start, stop, reset and test commands for Windows, macOS and Linux.
 
 **Done when**
-- [ ] One command takes an empty machine state to a fully loaded system.
-- [ ] Row counts equal 657,574 relational rows and 50,000 documents.
-- [ ] Skew is about 40% and messy data at least 5%.
-- [ ] Restarting keeps the data; resetting rebuilds it.
-- [ ] Total set-up time is measured and under 30 minutes.
+- [x] One command takes an empty machine state to a fully loaded system.
+- [x] Row counts equal 657,574 relational rows and 50,000 documents.
+- [x] Skew is about 40% and messy data at least 5%.
+- [x] Restarting keeps the data; resetting rebuilds it.
+- [x] Total set-up time is measured and under 30 minutes.
 
 ## Phase 3: Course tasks in Docker, with gaps closed
 
+- Convert the queries, views, functions, procedures, triggers and experiments to PostgreSQL.
 - Port the tests for Parts 2 to 7 so they run in containers.
 - **3.3:** draw relational algebra trees for two queries.
 - **4.4:** capture the full deadlock report.
-- **5.2:** add dock reservations to the hub nodes and implement real quorum writes (N=3, W=2).
+- **4.5:** point-in-time recovery from a base backup and archived log files.
+- **5.2:** implement real quorum writes for dock reservations (N=3, W=2).
 - **5.3:** run all three join strategies, including a true ship-whole.
 - **5.5:** cut the actual container network between two sites.
-- **3.6:** measure the insert cost of the indexed view, since it is recommended in place of the rejected wide indexes.
+- **3.6:** measure the refresh cost of the materialized view, since it is recommended in place of the rejected wide indexes.
+- Update the report text and diagrams from SQL Server to PostgreSQL.
 - **1.5:** make the architecture diagrams match reality. They show every hub replicating to every other hub, but only Karachi publishes today.
 
 **Done when**
@@ -121,10 +137,10 @@ flowchart LR
 
 - API for shipments, docks, trucks, telemetry, alerts, reports and system health, with login and roles.
 - Truck simulator with normal, late, duplicate, door-open and cooling-failure behaviour.
-- Continuous worker: MongoDB to SQL Server for breaches, and SQL Server outbox to the PostgreSQL hubs.
+- Continuous worker: MongoDB to the core database for breaches, and the core outbox to the hub nodes.
 
 **Done when**
-- [ ] A simulated breach appears as a SQL Server alert with no manual step, and the delay is measured.
+- [ ] A simulated breach appears as an alert in the core database with no manual step, and the delay is measured.
 - [ ] Stopping the worker or a hub and restarting it loses and duplicates nothing.
 - [ ] API tests pass, including two users competing for the same dock slot.
 
@@ -202,8 +218,8 @@ Phase 8 is never skipped; it shrinks to cover whatever has been built.
 | Phase | Status |
 |---|---|
 | 1. Clean-up and baseline | Done |
-| 2. Docker foundation | Not started |
-| 3. Course tasks in Docker | Not started |
+| 2. Docker foundation | Done |
+| 3. Course tasks in Docker | In progress |
 | 4. Business logic | Not started |
 | 5. API and pipeline | Not started |
 | 6. Web app | Not started |

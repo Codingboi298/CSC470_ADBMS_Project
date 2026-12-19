@@ -1,74 +1,68 @@
-# CSC 470 Advanced Databases — Group 9 Project (CRLP)
+# CSC 470 Advanced Databases: Group 9 Project (CRLP)
 
-**Case Study:** ColdRoute Logistics Pakistan (CRLP) — Distributed Smart Freight & Cold-Chain Fleet Logistics  
-**Group / Random Seed:** Group `9` (`SEED = 9`)  
-**Stack:** SQL Server 2025 Express (`.\SQLEXPRESS`), Portable Distributed PostgreSQL 17.5 (3 Nodes: `5431–5433`), Portable MongoDB 8.0.10 (`27017`), Python 3.14
+**Case study:** ColdRoute Logistics Pakistan (CRLP), a cold-chain freight company with hubs in Karachi, Lahore and Islamabad  
+**Group and random seed:** 9  
+**Stack:** PostgreSQL 17.5 (core database, three hub nodes, one standby), MongoDB 8.0.10, Python 3.14, Docker Compose
 
----
+## Quick start
 
-## Directory Structure
+The only requirement is [Docker](https://docs.docker.com/get-docker/) with Compose, about 8 GB of RAM, and internet access for the first start.
 
-```text
-CSC470_ADBMS_Project\
-├── README.md                        # This <30-min reproduction guide
-├── CRLP_Group9_Final_Report.md      # Consolidated <=18-page final report
-├── SOURCES_DECLARATION.md          # Deliverable #5: sources declaration
-├── requirements.txt                # Python packages used by the scripts and PDF builder
-├── 01_Proposal_and_Architecture\    # Week 12 proposal, Part 1 report, ER & architecture diagrams
-├── 02_Relational_SQL\               # 3NF schema, 6 advanced queries, views/procs/funcs/triggers
-├── 03_Data_Generator\               # Seed-9 generator (657,574 rows) + bcp bulk loader
-├── 04_Indexing_and_Optimization\    # Baseline vs optimized plans, stats & write-amp experiments
-├── 05_Transactions_and_Recovery\    # ACID savepoints, isolation anomalies, deadlock, PITR backup/restore
-├── 06_Distributed_and_NoSQL\        # Docker Compose, 3-node PG suite, MongoDB suite, E2E integration
-├── 07_Evidence_Appendix\            # Real execution plans, timing logs & Part 7 report
-└── tools\                           # Portable PostgreSQL 17.5 & MongoDB 8.0.10 binaries
+Windows (PowerShell):
+
+```powershell
+.\crlp start
 ```
 
----
+macOS or Linux:
 
-## Step-by-Step Reproduction Guide (< 30 Minutes Total)
+```sh
+./crlp.sh start
+```
 
-### Prerequisites
-- Windows 10/11 with **SQL Server (`.\SQLEXPRESS`)**, `sqlcmd`, and `bcp` on `PATH`.
-- **Python 3.14+** on `PATH`, with the packages in `requirements.txt` (`python -m pip install -r requirements.txt`).
-- Portable PostgreSQL 17.5 & MongoDB 8.0.10 under `.\tools\` (installed automatically by `setup_portable_stack.ps1`).
+The first start downloads the images, creates the databases, generates the Seed-9 data, loads it and checks it. It is ready when the last lines say `ALL CHECKS PASSED` and `CRLP is ready`. Later starts keep the data.
 
-Run every command below from the project root folder.
+| Command | What it does |
+|---|---|
+| `start` | Starts everything and loads any missing data |
+| `stop` | Stops everything and keeps the data |
+| `status` | Shows each container and its health |
+| `verify` | Checks the data in every database |
+| `logs [name]` | Shows logs, for one service or all of them |
+| `reset` | Deletes all data and loads it again (asks first; `reset yes` skips the question) |
 
-### Execution Order (Measured Runtime ≈ 8–10 Minutes)
+## Databases
 
-1. **Optional Tool Setup (~2–5 min if `tools\` not yet present):**
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\06_Distributed_and_NoSQL\setup_portable_stack.ps1
-   ```
-2. **Part 2 — Schema, Programmability Tests & 6 Advanced Queries (~5 s):**
-   ```powershell
-   sqlcmd -S .\SQLEXPRESS -E -C -I -b -i .\02_Relational_SQL\01_schema_3nf.sql
-   sqlcmd -S .\SQLEXPRESS -E -C -I -b -i .\02_Relational_SQL\03_views_procs_triggers.sql
-   sqlcmd -S .\SQLEXPRESS -E -C -I -b -i .\02_Relational_SQL\02_advanced_queries.sql
-   ```
-3. **Part 3.1 — Generate Seed-9 Dataset (657,574 Rows + 50k JSONL) & Bulk Load (~31 s):**
-   ```powershell
-   python .\03_Data_Generator\generate_dataset.py
-   powershell -ExecutionPolicy Bypass -File .\03_Data_Generator\load_to_sqlserver.ps1
-   ```
-4. **Part 3.2–3.6 — Baseline Queries, Optimization & Index/Stats Experiments (~20 s):**
-   ```powershell
-   sqlcmd -S .\SQLEXPRESS -E -C -I -b -i .\04_Indexing_and_Optimization\baseline_queries.sql > .\07_Evidence_Appendix\execution_plans\part3_baseline_plans.txt
-   sqlcmd -S .\SQLEXPRESS -E -C -I -b -i .\04_Indexing_and_Optimization\optimized_queries.sql > .\07_Evidence_Appendix\execution_plans\part3_optimized_plans.txt
-   sqlcmd -S .\SQLEXPRESS -E -C -I -b -i .\04_Indexing_and_Optimization\index_experiments.sql > .\07_Evidence_Appendix\execution_plans\part3_index_experiments.txt
-   ```
-5. **Part 4 — ACID, Concurrency, Deadlock & Backup/Restore (~70 s):**
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\05_Transactions_and_Recovery\run_part4_live_tests.ps1
-   sqlcmd -S .\SQLEXPRESS -E -C -I -b -i .\05_Transactions_and_Recovery\backup_restore.sql > .\07_Evidence_Appendix\timing_logs\part4_backup_restore_output.txt
-   ```
-6. **Part 5 & Part 6 — 3-Node Distributed PostgreSQL & MongoDB (~5.5 min):**
-   ```powershell
-   python .\06_Distributed_and_NoSQL\run_part5_distributed.py
-   python .\06_Distributed_and_NoSQL\nosql_telemetry.py
-   ```
-7. **Part 7 — Live Cross-System End-to-End Integration (~41 s):**
-   ```powershell
-   python .\06_Distributed_and_NoSQL\run_part7_end_to_end.py
-   ```
+| Service | Holds | Port on this computer |
+|---|---|---|
+| `core_db` | All 10 tables, 657,574 rows; the system of record | 5440 |
+| `pg_khi` | Shipments, manifests and dock bookings of Karachi | 5441 |
+| `pg_lhr` | The same for Lahore, plus customer billing details | 5442 |
+| `pg_isb` | The same for Islamabad | 5443 |
+| `pg_khi_standby` | Live read-only copy of `pg_khi` | 5444 |
+| `mongo` | 50,000 sensor documents | 27018 |
+
+The first start creates `.env` with random passwords. Ports can be changed there. The databases accept connections from this computer only.
+
+To open a SQL prompt on the core database:
+
+```powershell
+docker compose exec core_db psql -U postgres crlp_core
+```
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `01_Proposal_and_Architecture` | Proposal, Part 1 report and diagrams |
+| `02_Relational_SQL` | Schema, queries, views, functions, procedures and triggers |
+| `03_Data_Generator` | Seed-9 data generator |
+| `04_Indexing_and_Optimization` | Query plans and index experiments |
+| `05_Transactions_and_Recovery` | Transactions, isolation, deadlock and recovery |
+| `06_Distributed_and_NoSQL` | Hub schema, distributed tests and MongoDB |
+| `07_Evidence_Appendix` | Captured output |
+| `docker`, `scripts` | Container set-up and the commands above |
+
+## Conversion status
+
+The core database has moved from SQL Server to PostgreSQL. The schema and data loading are converted. The scripts and measurements for Parts 2 to 7, and the report, still describe the SQL Server version until Phase 3 of [PROJECT_PLAN.md](PROJECT_PLAN.md) replaces them.

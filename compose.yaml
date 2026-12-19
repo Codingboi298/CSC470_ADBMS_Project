@@ -1,0 +1,186 @@
+# CRLP stack: core database, three hub nodes, one standby and MongoDB.
+# Start it with "crlp start" (see README.md), which also creates .env.
+name: crlp
+
+x-postgres-env: &postgres-env
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run "crlp start", or copy .env.example to .env}
+  REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?Run "crlp start", or copy .env.example to .env}
+
+# A standby needs the same limits as its primary, so all hub nodes share these
+x-hub-command: &hub-command
+  - postgres
+  - -c
+  - wal_level=logical
+  - -c
+  - max_wal_senders=10
+  - -c
+  - max_replication_slots=10
+  - -c
+  - max_prepared_transactions=20
+  - -c
+  - max_connections=60
+  - -c
+  - max_slot_wal_keep_size=1GB
+  - -c
+  - shared_buffers=64MB
+
+# Checked over TCP: during first-time set-up the server only listens on a local socket
+x-health: &health
+  interval: 5s
+  timeout: 5s
+  retries: 30
+  start_period: 60s
+
+services:
+  core_db:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    networks: [crlp]
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: crlp_core
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - max_wal_size=2GB
+    shm_size: 256m
+    mem_limit: 1g
+    ports: ["127.0.0.1:${CORE_PORT:-5440}:5432"]
+    volumes:
+      - ./docker/postgres/init-replication.sh:/docker-entrypoint-initdb.d/10-replication.sh:ro
+      - core_data:/var/lib/postgresql/data
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "crlp_core"]
+
+  pg_khi:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    networks: [crlp]
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: crlp_khi
+      STANDBY_SLOT: standby_khi
+    command: *hub-command
+    mem_limit: 384m
+    ports: ["127.0.0.1:${KHI_PORT:-5441}:5432"]
+    volumes:
+      - ./docker/postgres/init-replication.sh:/docker-entrypoint-initdb.d/10-replication.sh:ro
+      - khi_data:/var/lib/postgresql/data
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "crlp_khi"]
+
+  pg_lhr:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    networks: [crlp]
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: crlp_lhr
+    command: *hub-command
+    mem_limit: 384m
+    ports: ["127.0.0.1:${LHR_PORT:-5442}:5432"]
+    volumes:
+      - ./docker/postgres/init-replication.sh:/docker-entrypoint-initdb.d/10-replication.sh:ro
+      - lhr_data:/var/lib/postgresql/data
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "crlp_lhr"]
+
+  pg_isb:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    networks: [crlp]
+    environment:
+      <<: *postgres-env
+      POSTGRES_DB: crlp_isb
+    command: *hub-command
+    mem_limit: 384m
+    ports: ["127.0.0.1:${ISB_PORT:-5443}:5432"]
+    volumes:
+      - ./docker/postgres/init-replication.sh:/docker-entrypoint-initdb.d/10-replication.sh:ro
+      - isb_data:/var/lib/postgresql/data
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "crlp_isb"]
+
+  # Streaming copy of the Karachi node, ready to take over
+  pg_khi_standby:
+    image: postgres:17.5-alpine
+    restart: unless-stopped
+    networks: [crlp]
+    user: postgres
+    entrypoint: ["sh", "/usr/local/bin/standby-entrypoint.sh"]
+    command: *hub-command
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+      PRIMARY_HOST: pg_khi
+      STANDBY_SLOT: standby_khi
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
+    mem_limit: 384m
+    ports: ["127.0.0.1:${STANDBY_PORT:-5444}:5432"]
+    volumes:
+      - ./docker/postgres/standby-entrypoint.sh:/usr/local/bin/standby-entrypoint.sh:ro
+      - khi_standby_data:/var/lib/postgresql/data
+    depends_on:
+      pg_khi:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "crlp_khi"]
+
+  mongo:
+    image: mongo:8.0.10
+    restart: unless-stopped
+    networks: [crlp]
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: crlp_admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Run "crlp start", or copy .env.example to .env}
+    mem_limit: 768m
+    ports: ["127.0.0.1:${MONGO_PORT:-27018}:27017"]
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      <<: *health
+      interval: 10s
+      timeout: 10s
+      test: ["CMD-SHELL", "mongosh --quiet --host $$(hostname) -u $$MONGO_INITDB_ROOT_USERNAME -p $$MONGO_INITDB_ROOT_PASSWORD --eval 'db.adminCommand({ping: 1}).ok' | grep -q 1"]
+
+  # Runs once per start: loads whatever is missing, checks the result, then exits
+  setup:
+    build:
+      context: .
+      dockerfile: docker/setup/Dockerfile
+    networks: [crlp]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MONGO_PASSWORD: ${MONGO_PASSWORD}
+    mem_limit: 768m
+    volumes:
+      - seed_data:/app/03_Data_Generator/raw_data
+    depends_on:
+      core_db: {condition: service_healthy}
+      pg_khi: {condition: service_healthy}
+      pg_lhr: {condition: service_healthy}
+      pg_isb: {condition: service_healthy}
+      pg_khi_standby: {condition: service_healthy}
+      mongo: {condition: service_healthy}
+
+networks:
+  crlp:
+
+volumes:
+  core_data:
+  khi_data:
+  lhr_data:
+  isb_data:
+  khi_standby_data:
+  mongo_data:
+  seed_data:
