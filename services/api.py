@@ -16,8 +16,9 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Annotated, Literal
 
+import orjson
 import psycopg
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg.rows import dict_row
@@ -34,17 +35,21 @@ TOKEN_HOURS = 12
 SECRET = os.environ["TOKEN_SECRET"].encode()
 NO_USER_HASH = make_hash("no such user")  # so an unknown name takes as long as a wrong password
 
-pool = ConnectionPool(kwargs={**pg_settings("core_db", "crlp_core", "crlp_api"), "row_factory": dict_row}, min_size=2, max_size=20, timeout=5, open=False,
+pool = ConnectionPool(kwargs={**pg_settings("core_db", "crlp_core", "crlp_api"), "row_factory": dict_row}, min_size=2, max_size=15, timeout=5, open=False,
                       check=ConnectionPool.check_connection)  # drops connections that died with a restarted database
+hub_pools = {hub["tag"]: ConnectionPool(kwargs={**pg_settings(hub["host"], hub["db"], "crlp_api"), "row_factory": dict_row, "connect_timeout": 3}, min_size=1, max_size=5, timeout=3,
+                                        open=False, check=ConnectionPool.check_connection) for hub in HUBS}
 client = mongo("crlp_app")
 readings = client["crlp_telemetry"]["sensor_logs"]
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    pool.open()
+    for each in (pool, *hub_pools.values()):
+        each.open()
     yield
-    pool.close()
+    for each in (pool, *hub_pools.values()):
+        each.close()
 
 
 app = FastAPI(title="CRLP cold-chain API", lifespan=lifespan)
@@ -124,6 +129,11 @@ def pool_error(_: Request, __: PoolTimeout):
 def mongo_error(_: Request, error: PyMongoError):
     print(f"MongoDB error: {error!r}", flush=True)
     return JSONResponse({"detail": "Sensor storage is not available. Please try again shortly."}, 503)
+
+
+def rows_as_json(rows: list[dict]) -> Response:
+    """Long lists go out directly. The general conversion checks every value and takes most of the request's time."""
+    return Response(orjson.dumps(rows, default=float), media_type="application/json")
 
 
 def one_or_404(row, what: str):
@@ -319,11 +329,13 @@ def dock_bookings(dock_id: int, _: AnyUser, start: AwareDatetime, end: AwareDate
 def suitable_docks(shipment_id: int, _: Dispatcher, hub_id: int, start: AwareDatetime, end: AwareDatetime):
     """Docks at a hub that suit this shipment and are free for the whole slot."""
     with database() as conn:
-        one_or_404(conn.execute("SELECT 1 FROM shipments WHERE shipment_id = %s", (shipment_id,)).fetchone(), "This shipment")
-        return conn.execute("""
+        docks = conn.execute("""
             SELECT f.* FROM shipments s
             CROSS JOIN LATERAL fn_get_compatible_docks(%s, s.req_min_temp_c, s.req_max_temp_c, %s, %s, s.cargo_weight_kg) f
             WHERE s.shipment_id = %s ORDER BY f.max_capacity_kg, f.dock_id""", (hub_id, start, end, shipment_id)).fetchall()
+        if not docks:
+            one_or_404(conn.execute("SELECT 1 FROM shipments WHERE shipment_id = %s", (shipment_id,)).fetchone(), "This shipment")
+    return rows_as_json(docks)
 
 
 @app.post("/bookings/{reservation_id}/check-in", status_code=204, tags=["Docks"])
@@ -544,12 +556,12 @@ BY_TAG = {hub["tag"]: hub for hub in HUBS}
 @app.get("/hubs/{tag}/shipments", tags=["Hubs"])
 def hub_shipments(tag: Literal["khi", "lhr", "isb"], _: AnyUser, destination: int | None = None, limit: Annotated[int, Query(ge=1, le=200)] = 50):
     """The shipments as one hub sees them, from its own copy. Works while the core database is down."""
-    hub = BY_TAG[tag]
     try:
-        with pg(hub["host"], hub["db"], "crlp_api", row_factory=dict_row, connect_timeout=3) as conn:
-            return conn.execute("""SELECT shipment_id, tracking_number, origin_hub_id, dest_hub_id, shipment_status, cargo_category, breach_count FROM shipments_all
+        with hub_pools[tag].connection() as conn:
+            rows = conn.execute("""SELECT shipment_id, tracking_number, origin_hub_id, dest_hub_id, shipment_status, cargo_category, breach_count FROM shipments_all
                 WHERE %(d)s::int IS NULL OR dest_hub_id = %(d)s ORDER BY shipment_id DESC LIMIT %(n)s""", {"d": destination, "n": limit}).fetchall()
-    except psycopg.OperationalError:
+        return rows_as_json(rows)
+    except (psycopg.OperationalError, PoolTimeout):
         raise HTTPException(503, f"The {tag.upper()} hub cannot be reached.") from None
 
 

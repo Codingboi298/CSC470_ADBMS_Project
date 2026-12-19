@@ -19,7 +19,7 @@ DOOR_LIMIT = timedelta(minutes=15)   # longer than this outside the limits is a 
 CONTEXT = timedelta(minutes=30)      # how much history the rules need
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Point:
     at: datetime
     temp: float
@@ -35,6 +35,8 @@ class Forecast:
 
 def fit_line(points: list[Point], now: Point, low: float, high: float) -> Forecast | None:
     """The least-squares line through the points, if it is straight and steep enough to trust."""
+    if max(p.temp for p in points) - min(p.temp for p in points) < MIN_CHANGE:
+        return None
     minutes = [(p.at - now.at).total_seconds() / 60 for p in points]
     mean_x = sum(minutes) / len(points)
     mean_y = sum(p.temp for p in points) / len(points)

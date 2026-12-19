@@ -14,7 +14,7 @@ import time
 
 
 def main() -> None:
-    plan = json.load(sys.stdin)  # {"start": unix time, "threads": n, "requests": [[offset, name, method, path, body, headers], ...]}
+    plan = json.load(sys.stdin)  # {"start": time.monotonic(), "threads": n, "requests": [[offset, name, method, path, body, headers], ...]}
     work: queue.Queue = queue.Queue()
     results, lock = [], threading.Lock()
 
@@ -30,7 +30,7 @@ def main() -> None:
             except Exception as error:
                 connection.close()
                 status = type(error).__name__
-            done = time.time() - plan["start"]
+            done = time.monotonic() - plan["start"]
             with lock:
                 results.append((name, status, offset, done))
 
@@ -38,7 +38,7 @@ def main() -> None:
     for thread in threads:
         thread.start()
     for item in plan["requests"]:
-        pause = plan["start"] + item[0] - time.time()
+        pause = plan["start"] + item[0] - time.monotonic()
         if pause > 0:
             time.sleep(pause)
         work.put(item)

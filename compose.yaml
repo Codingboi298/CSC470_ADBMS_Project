@@ -220,7 +220,7 @@ services:
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
       DEVICE_KEY: ${DEVICE_KEY}
       TOKEN_SECRET: ${TOKEN_SECRET}
-    mem_limit: 384m
+    mem_limit: 512m
     ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     depends_on: &after-setup
       setup: {condition: service_completed_successfully}

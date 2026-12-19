@@ -11,15 +11,15 @@
     "0 min after the warning": {
       "n": 800,
       "min": -10.9,
-      "median": -1.31,
+      "median": -1.24,
       "p95": 10.99,
       "max": 20.43
     },
     "5 min after the warning": {
       "n": 800,
       "min": -12.62,
-      "median": -1.35,
-      "p95": 2.86,
+      "median": -1.34,
+      "p95": 2.78,
       "max": 7.31
     }
   },

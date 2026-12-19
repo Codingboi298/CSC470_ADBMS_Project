@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import datetime, timezone
+from bisect import bisect_left, bisect_right, insort
+from datetime import datetime, timedelta, timezone
 
 from psycopg.types.json import Jsonb
 from pymongo import UpdateOne
@@ -62,27 +63,67 @@ def point(doc: dict) -> Point:
     return Point(doc["recorded_at_utc"], doc["metrics"]["temp_c"], doc["metrics"]["door_open"])
 
 
-def earlier_points(batch: list[dict], known: dict) -> dict[tuple, list[Point]]:
-    """The readings just before this batch, per shipment and truck."""
-    shipments = list({known[n][0] for n in known if known[n][0] is not None})
-    if not shipments:
-        return {}
-    since = min(d["recorded_at_utc"] for d in batch) - CONTEXT
-    series: dict[tuple, list[Point]] = {}
-    for doc in db["sensor_logs"].find({"shipment_id": {"$in": shipments}, "recorded_at_utc": {"$gte": since}, "sync_state": "DONE"},
-                                      {"shipment_id": 1, "reefer_id": 1, "recorded_at_utc": 1, "metrics": 1}):
-        series.setdefault((doc["shipment_id"], doc["reefer_id"]), []).append(point(doc))
-    return series
+class RecentReadings:
+    """The last readings of every shipment and truck in memory, so the rules need not fetch them again.
+
+    MongoDB stays the source: after a restart, or for a very late packet, they are loaded from there.
+    """
+    KEEP = timedelta(hours=1)
+
+    def __init__(self):
+        self.series: dict[tuple, list[Point]] = {}
+        self.known_from: dict[tuple, datetime] = {}
+
+    def add(self, key: tuple, new: Point) -> None:
+        series = self.series.setdefault(key, [])
+        place = bisect_left(series, new.at, key=lambda p: p.at)
+        if new not in series[place:place + 3]:  # the same batch may be repeated after an error
+            insort(series, new, key=lambda p: p.at)
+
+    def prepare(self, wanted: dict[tuple, datetime]) -> None:
+        """Makes sure that every wanted series is complete from 30 minutes before the given time."""
+        missing = {key: at - CONTEXT for key, at in wanted.items() if key not in self.known_from or at - CONTEXT < self.known_from[key]}
+        if not missing:
+            return
+        if len(self.series) > 50_000:
+            self.series.clear()
+            self.known_from.clear()
+        since = min(missing.values())
+        for doc in db["sensor_logs"].find({"shipment_id": {"$in": list({key[0] for key in missing})}, "recorded_at_utc": {"$gte": since}, "sync_state": "DONE"},
+                                          {"shipment_id": 1, "reefer_id": 1, "recorded_at_utc": 1, "metrics": 1}):
+            if (doc["shipment_id"], doc["reefer_id"]) in missing:
+                self.add((doc["shipment_id"], doc["reefer_id"]), point(doc))
+        self.known_from.update(dict.fromkeys(missing, since))
+
+    def before(self, key: tuple, at: datetime) -> list[Point]:
+        """The last 30 minutes up to a reading, including it."""
+        series = self.series[key]
+        return series[bisect_left(series, at - CONTEXT, key=lambda p: p.at):bisect_right(series, at, key=lambda p: p.at)]
+
+    def forget_old(self, key: tuple) -> None:
+        series = self.series[key]
+        limit = series[-1].at - self.KEEP
+        if series[0].at < limit:
+            del series[:bisect_left(series, limit, key=lambda p: p.at)]
+            self.known_from[key] = max(self.known_from[key], limit)
+
+
+recent = RecentReadings()
 
 
 def sync_readings(conn) -> int:
     """Core keeps warnings, breaches and each shipment's first reading; MongoDB keeps everything."""
-    batch = list(db["sensor_logs"].find({"sync_state": "NEW"}).sort("_id", 1).limit(500))
+    batch = list(db["sensor_logs"].find({"sync_state": "NEW"}).sort("_id", 1).limit(1000))
     if not batch:
         return 0
     asked = [{"n": n, "reefer_id": d["reefer_id"], "at": d["recorded_at_utc"].isoformat(), "claimed": d.get("claimed_shipment_id")} for n, d in enumerate(batch)]
     known = {row[0]: row[1:] for row in conn.execute(FIND_SHIPMENT, (Jsonb(asked),))}
-    series = earlier_points(batch, known)
+    wanted: dict[tuple, datetime] = {}
+    for n, doc in enumerate(batch):
+        if n in known and known[n][0] is not None:
+            key = (known[n][0], doc["reefer_id"])
+            wanted[key] = min(wanted.get(key, doc["recorded_at_utc"]), doc["recorded_at_utc"])
+    recent.prepare(wanted)
     to_core, updates, started, warned = [], [], set(), set()
     for n, doc in sorted(enumerate(batch), key=lambda item: item[1]["recorded_at_utc"]):
         if n not in known:  # no such truck
@@ -94,10 +135,8 @@ def sync_readings(conn) -> int:
             found |= {"metrics.allowed_min_c": float(low), "metrics.allowed_max_c": float(high)}
             temp, key = doc["metrics"]["temp_c"], (shipment_id, doc["reefer_id"])
             # The rules look back from this reading, so a late packet is judged by its own time
-            recent = series.setdefault(key, [])
-            recent.append(point(doc))
-            recent.sort(key=lambda p: p.at)
-            past = [p for p in recent if doc["recorded_at_utc"] - CONTEXT <= p.at <= doc["recorded_at_utc"]]
+            recent.add(key, point(doc))
+            past = recent.before(key, doc["recorded_at_utc"])
             breach = is_breach(past, float(low), float(high))
             if not breach and not float(low) <= temp <= float(high):
                 found["excursion"] = "DOOR"
@@ -120,6 +159,8 @@ def sync_readings(conn) -> int:
         conn.execute(SAVE_READINGS, (Jsonb(to_core),))
     conn.commit()  # first the core database, then the mark in MongoDB: a crash in between only repeats work
     db["sensor_logs"].bulk_write(updates, ordered=False)
+    for key in wanted:
+        recent.forget_old(key)
     return len(batch)
 
 

@@ -317,6 +317,9 @@ DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crlp_api') THEN CREATE ROLE crlp_api NOLOGIN; END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crlp_worker') THEN CREATE ROLE crlp_worker NOLOGIN; END IF;
 END $$;
+-- The services run many short queries, which compiling only slows down
+ALTER ROLE crlp_api SET jit = off;
+ALTER ROLE crlp_worker SET jit = off;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO crlp_api, crlp_worker;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO crlp_api, crlp_worker;
 REVOKE SELECT ON app_users FROM crlp_worker;

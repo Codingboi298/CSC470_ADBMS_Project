@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - API, sync worker and simulator
-Run at 2026-12-19 14:21:16 UTC
+Run at 2026-12-19 14:53:14 UTC
 
 === Sign-in and roles ===
 [PASS] Wrong password refused
@@ -13,7 +13,7 @@ Run at 2026-12-19 14:21:16 UTC
 
 === Clear errors ===
 [PASS] Same origin and destination: 422 Origin and destination must be different hubs.
-[PASS] Deliver a shipment that never left: 409 Shipment 110045 does not exist or is not on the road.
+[PASS] Deliver a shipment that never left: 409 Shipment 117086 does not exist or is not on the road.
 [PASS] Unknown shipment: 404 This shipment was not found.
 [PASS] Unknown tracking number: 404 This tracking number was not found.
 
@@ -42,18 +42,18 @@ History: BOOKED -> DISPATCHED -> IN_TRANSIT -> DELIVERED, by dispatcher
 
 === A breach becomes an alert with no manual step ===
 [PASS] Scenario cooling-failure: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}
-[PASS] Delay from sending a packet to the stored alert is below 2 s: median 171 ms, 95% 197 ms, longest 222 ms, 30 runs
+[PASS] Delay from sending a packet to the stored alert is below 2 s: median 176 ms, 95% 193 ms, longest 200 ms, 30 runs
 
 === Worker stopped, then started again ===
 While it was off, 120 readings and 5 hub changes collected.
-[PASS] Nothing lost, nothing twice: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}, caught up in 1.0 s
+[PASS] Nothing lost, nothing twice: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}, caught up in 0.8 s
 
 === Worker killed five times during a stream ===
 [PASS] Every reading once, one alert per shipment: 720 readings, 312 in the core database, 6 alerts
 
 === Hub stopped, then started again ===
 [PASS] Booking goes on, and only Karachi's changes wait: waiting per hub: {1: 15}
-[PASS] After the restart every hub equals the core database: 304,196 rows identical, caught up in 1.6 s
+[PASS] After the restart every hub equals the core database: 304,196 rows identical, caught up in 1.4 s
 
 === Core database stopped, then started again ===
 [PASS] Trucks can still deliver readings
