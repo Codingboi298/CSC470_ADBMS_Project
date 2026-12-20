@@ -27,5 +27,12 @@ def main() -> bool:
     out(done.stdout)
     out.check("Success and failure cases", done.returncode == 0 and "FAIL" not in done.stdout)
     ok = out.close() and ok
+
+    out = Report("part2_portal_tests", "Customers, drivers, quality, fleet and finance, with row-level privacy")
+    added = psql("crlp_lab", "02_Relational_SQL/09_company_portals.sql", "core_db", "--single-transaction", "-q")
+    done = psql("crlp_lab", "02_Relational_SQL/10_company_portals_tests.sql")
+    out(added.stdout + done.stdout)
+    out.check("Success and failure cases", added.returncode == done.returncode == 0 and "FAIL" not in done.stdout)
+    ok = out.close() and ok
     drop_lab()
     return ok

@@ -52,7 +52,7 @@ function Start-Stack {
     docker logs --follow --since (docker inspect --format '{{.State.StartedAt}}' $id) $id
     $code = docker wait $id
     if ($code -ne '0') { Stop-WithError 'Setup failed. Run ".\crlp logs setup" for the full output.' }
-    docker compose up --detach --build --wait --no-deps api worker
+    docker compose up --detach --build --wait --no-deps api worker demo
     if ($LASTEXITCODE -ne 0) { Stop-WithError 'The services did not start. Run ".\crlp logs api" for details.' }
     Write-Host ('CRLP is ready. Total time: {0:N0} seconds.' -f $timer.Elapsed.TotalSeconds) -ForegroundColor Green
 }

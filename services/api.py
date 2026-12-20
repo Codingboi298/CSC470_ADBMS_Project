@@ -1,57 +1,38 @@
 """CRLP API. Business rules live in the database procedures; this layer checks who
 is asking, calls them, and turns their errors into clear answers.
 
-Interactive documentation: http://localhost:8000/docs
+base.py      connections, sign-in, roles and error messages
+api.py       shipments, docks, trucks, sensor packets, alerts, rescue and reports
+portals.py   the pages of customers, drivers, hubs, quality, fleet, finance and managers
+control.py   system status, Database lab and demo controls
+
+Web app: http://localhost:8000   Interactive documentation: http://localhost:8000/docs
 """
 from __future__ import annotations
 
-import base64
-import hashlib
-import hmac
-import json
-import os
-import time
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Annotated, Literal
 
-import orjson
 import psycopg
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from psycopg.rows import dict_row
-from psycopg_pool import ConnectionPool, PoolTimeout
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from psycopg_pool import PoolTimeout
 from pydantic import AwareDatetime, BaseModel, Field
-from pymongo.errors import BulkWriteError, PyMongoError
+from pymongo.errors import BulkWriteError
 
-from common import HUBS, mongo, pg, pg_settings
+import control
+import portals
+from base import (AlertHandler, AnyUser, Customer, Dispatcher, DockPlanner, Manager, SignedIn, User, answer_errors, client, database, hub_pools, make_token, one_or_404,
+                  pool, portal, readings, rows_as_json)
+from devices import from_device
+from live import minutes_left, newest
 from passwords import make_hash, matches
 from record import build
-from spoilage import CONTEXT, Point, forecast
 
-TOKEN_HOURS = 12
-SECRET = os.environ["TOKEN_SECRET"].encode()
 NO_USER_HASH = make_hash("no such user")  # so an unknown name takes as long as a wrong password
-
-
-
-def connect_again(lost: ConnectionPool) -> None:
-    """Keeps a pool trying every second during an outage.
-
-    By itself it doubles its wait after every failure, so staff would still be refused long
-    after the database is back.
-    """
-    if not lost.closed:
-        lost.resize(lost.min_size, lost.max_size)
-
-
-RETRY = {"reconnect_timeout": 1, "reconnect_failed": connect_again, "open": False, "check": ConnectionPool.check_connection}  # check drops connections that died with a restarted database
-pool = ConnectionPool(kwargs={**pg_settings("core_db", "crlp_core", "crlp_api"), "row_factory": dict_row}, min_size=2, max_size=15, timeout=5, **RETRY)
-hub_pools = {hub["tag"]: ConnectionPool(kwargs={**pg_settings(hub["host"], hub["db"], "crlp_api"), "row_factory": dict_row, "connect_timeout": 3}, min_size=1, max_size=5, timeout=3, **RETRY) for hub in HUBS}
-client = mongo("crlp_app")
-readings = client["crlp_telemetry"]["sensor_logs"]
 
 
 @asynccontextmanager
@@ -66,91 +47,9 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="CRLP cold-chain API", lifespan=lifespan)
 
 
-# ---------------------------------------------------------------- sign-in and roles
-class User(BaseModel):
-    username: str
-    role: str
-
-
-def sign(text: str) -> str:
-    return hmac.new(SECRET, text.encode(), hashlib.sha256).hexdigest()
-
-
-def make_token(user: User) -> str:
-    body = base64.urlsafe_b64encode(json.dumps({**user.model_dump(), "until": time.time() + TOKEN_HOURS * 3600}).encode()).decode()
-    return f"{body}.{sign(body)}"
-
-
-def signed_in(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]) -> User:
-    body, _, signature = credentials.credentials.partition(".") if credentials else ("", "", "")
-    if not body or not hmac.compare_digest(signature, sign(body)):
-        raise HTTPException(401, "Please sign in.")
-    claims = json.loads(base64.urlsafe_b64decode(body))
-    if claims["until"] < time.time():
-        raise HTTPException(401, "Your session has expired. Please sign in again.")
-    return User(**claims)
-
-
-def allow(*roles: str):
-    """Administrators may do everything."""
-    def check(user: Annotated[User, Depends(signed_in)]) -> User:
-        if user.role != "ADMIN" and user.role not in roles:
-            raise HTTPException(403, "Your role does not allow this.")
-        return user
-    return Depends(check)
-
-
-AnyUser = Annotated[User, Depends(signed_in)]
-Dispatcher = Annotated[User, allow("DISPATCHER")]
-AlertHandler = Annotated[User, allow("COMPLIANCE", "DISPATCHER")]
-Manager = Annotated[User, allow("MANAGER", "COMPLIANCE")]
-Admin = Annotated[User, allow("MANAGER")]
-
-
-# ------------------------------------------------------------- database and errors
-@contextmanager
-def database(user: User | None = None):
-    """One transaction, recorded under the signed-in user's name."""
-    with pool.connection() as conn:
-        if user:
-            conn.execute("SELECT set_config('crlp.user', %s, true)", (user.username,))
-        yield conn
-
-
-@app.exception_handler(psycopg.Error)
-def database_error(_: Request, error: psycopg.Error):
-    state = error.sqlstate or ""
-    if state.startswith("CR"):  # a business rule said no
-        status = 422 if state in ("CR001", "CR020") else 409
-        return JSONResponse({"detail": error.diag.message_primary, "code": state}, status)
-    if state in ("40001", "40P01", "55P03"):
-        return JSONResponse({"detail": "Someone else changed this at the same moment. Please try again.", "code": state}, 409)
-    if state.startswith("23") or state.startswith("22"):
-        return JSONResponse({"detail": "The database refused these values.", "code": state}, 422)
-    print(f"Database error: {error!r}", flush=True)
-    return JSONResponse({"detail": "The main database is not available. Please try again shortly."}, 503)
-
-
-@app.exception_handler(PoolTimeout)
-def pool_error(_: Request, __: PoolTimeout):
-    return JSONResponse({"detail": "The main database is not available. Please try again shortly."}, 503)
-
-
-@app.exception_handler(PyMongoError)
-def mongo_error(_: Request, error: PyMongoError):
-    print(f"MongoDB error: {error!r}", flush=True)
-    return JSONResponse({"detail": "Sensor storage is not available. Please try again shortly."}, 503)
-
-
-def rows_as_json(rows: list[dict]) -> Response:
-    """Long lists go out directly. The general conversion checks every value and takes most of the request's time."""
-    return Response(orjson.dumps(rows, default=float), media_type="application/json")
-
-
-def one_or_404(row, what: str):
-    if row is None:
-        raise HTTPException(404, f"{what} was not found.")
-    return row
+answer_errors(app)
+app.include_router(portals.router)
+app.include_router(control.router)
 
 
 # ------------------------------------------------------------------------- sign in
@@ -162,11 +61,20 @@ class Login(BaseModel):
 @app.post("/login", tags=["Sign in"])
 def login(body: Login):
     with database() as conn:
-        row = conn.execute("SELECT username, role, password_hash FROM app_users WHERE username = %s AND active", (body.username,)).fetchone()
+        row = conn.execute("SELECT username, role, customer_id, driver_id, hub_id, password_hash FROM app_users WHERE username = %s AND active", (body.username,)).fetchone()
     if not matches(body.password, row["password_hash"] if row else NO_USER_HASH) or row is None:
         raise HTTPException(401, "The user name or password is wrong.")
-    user = User(username=row["username"], role=row["role"])
+    user = User(**{k: v for k, v in row.items() if k != "password_hash"})
     return {"token": make_token(user), "role": user.role}
+
+
+@app.get("/me", tags=["Sign in"])
+def me(user: SignedIn):
+    """Who is signed in, with the names behind the numbers."""
+    with database() as conn:
+        names = conn.execute("""SELECT (SELECT company_name FROM customers WHERE customer_id = %s) AS company, (SELECT full_name FROM drivers WHERE driver_id = %s) AS driver,
+                                       (SELECT city FROM hubs WHERE hub_id = %s) AS city""", (user.customer_id, user.driver_id, user.hub_id)).fetchone()
+    return {**user.model_dump(), **names}
 
 
 # ----------------------------------------------------------------------- shipments
@@ -262,7 +170,7 @@ class Reason(BaseModel):
 
 
 @app.post("/shipments/{shipment_id}/dock", status_code=201, tags=["Shipments"])
-def book_dock(shipment_id: int, body: Slot, user: Dispatcher):
+def book_dock(shipment_id: int, body: Slot, user: DockPlanner):
     with database(user) as conn:
         row = conn.execute("CALL sp_reserve_dock_slot(%s, %s, %s, %s)", (body.dock_id, shipment_id, body.start, body.end)).fetchone()
     return {"reservation_id": row["p_reservation_id"]}
@@ -298,7 +206,7 @@ def suitable_trucks(shipment_id: int, _: Dispatcher, limit: Annotated[int, Query
             JOIN reefer_units r ON r.health_status = 'AVAILABLE' AND r.min_temp_capability_c <= s.req_min_temp_c
                  AND r.max_temp_capability_c >= s.req_max_temp_c AND r.payload_capacity_kg >= s.cargo_weight_kg
             JOIN hubs h ON h.hub_id = r.home_hub_id
-            WHERE s.shipment_id = %s
+            WHERE s.shipment_id = %s AND NOT EXISTS (SELECT 1 FROM driver_trips t WHERE t.reefer_id = r.reefer_id AND t.trip_status IN ('ASSIGNED', 'READY'))
             ORDER BY r.home_hub_id <> s.origin_hub_id, r.payload_capacity_kg, r.reefer_id LIMIT %s""", (shipment_id, limit)).fetchall()
 
 
@@ -337,7 +245,7 @@ def dock_bookings(dock_id: int, _: AnyUser, start: AwareDatetime, end: AwareDate
 
 
 @app.get("/shipments/{shipment_id}/docks", tags=["Shipments"])
-def suitable_docks(shipment_id: int, _: Dispatcher, hub_id: int, start: AwareDatetime, end: AwareDatetime):
+def suitable_docks(shipment_id: int, _: DockPlanner, hub_id: int, start: AwareDatetime, end: AwareDatetime):
     """Docks at a hub that suit this shipment and are free for the whole slot."""
     with database() as conn:
         docks = conn.execute("""
@@ -350,13 +258,13 @@ def suitable_docks(shipment_id: int, _: Dispatcher, hub_id: int, start: AwareDat
 
 
 @app.post("/bookings/{reservation_id}/check-in", status_code=204, tags=["Docks"])
-def check_in(reservation_id: int, user: Dispatcher):
+def check_in(reservation_id: int, user: DockPlanner):
     with database(user) as conn:
         conn.execute("CALL sp_check_in_dock(%s)", (reservation_id,))
 
 
 @app.post("/bookings/{reservation_id}/cancel", status_code=204, tags=["Docks"])
-def cancel_booking(reservation_id: int, user: Dispatcher):
+def cancel_booking(reservation_id: int, user: DockPlanner):
     with database(user) as conn:
         conn.execute("CALL sp_cancel_dock_slot(%s)", (reservation_id,))
 
@@ -385,11 +293,9 @@ class Reading(BaseModel):
     diagnostics: dict = Field(default_factory=dict, description="Anything else the sensor sends")
 
 
-@app.post("/telemetry", status_code=202, tags=["Trucks"])
-def receive(batch: Annotated[list[Reading], Field(min_length=1, max_length=500)], x_device_key: Annotated[str, Header()] = ""):
+@app.post("/telemetry", status_code=202, tags=["Trucks"], dependencies=[Depends(from_device)])
+def receive(batch: Annotated[list[Reading], Field(min_length=1, max_length=500)]):
     """Stores packets as they come. Works without the core database, so an outage there loses no reading."""
-    if not hmac.compare_digest(x_device_key, os.environ["DEVICE_KEY"]):
-        raise HTTPException(401, "Unknown device.")
     now = datetime.now(timezone.utc)
     if any(r.recorded_at > now + timedelta(minutes=5) for r in batch):
         raise HTTPException(422, "A reading has a time in the future. Check the clock of the sensor.")
@@ -470,23 +376,14 @@ def close_warning(warning_id: int, body: Reason, user: AlertHandler):
 @app.get("/shipments/{shipment_id}/rescue", tags=["Preventing spoilage"])
 def rescue_options(shipment_id: int, _: AlertHandler):
     """Docks and spare trucks that can take the load, quickest first, from the truck's last position."""
-    last = readings.find_one({"shipment_id": shipment_id, "is_duplicate": False}, sort=[("recorded_at_utc", -1)])
+    last = newest(shipment_id)
     if last is None:
         raise HTTPException(404, "No sensor reading has been received for this shipment yet, so its position is unknown.")
     longitude, latitude = last["location"]["coordinates"]
     with database() as conn:
         ship = conn.execute("SELECT req_min_temp_c, req_max_temp_c FROM shipments WHERE shipment_id = %s", (shipment_id,)).fetchone()
         options = conn.execute("SELECT * FROM fn_rescue_options(%s, %s::numeric, %s::numeric)", (shipment_id, latitude, longitude)).fetchall()
-    # Judged again from the newest readings, because the first estimate of a warning is the least certain
-    low, high = float(ship["req_min_temp_c"]), float(ship["req_max_temp_c"])
-    recent = readings.find({"shipment_id": shipment_id, "reefer_id": last["reefer_id"], "is_duplicate": False, "recorded_at_utc": {"$gte": last["recorded_at_utc"] - CONTEXT}},
-                           {"recorded_at_utc": 1, "metrics": 1}).sort("recorded_at_utc", 1)
-    series = [Point(r["recorded_at_utc"], r["metrics"]["temp_c"], r["metrics"]["door_open"]) for r in recent]
-    if not low <= series[-1].temp <= high:
-        left = 0
-    else:
-        trend = forecast(series, low, high)
-        left = round(trend.minutes_left, 1) if trend else None  # None: no sign of a problem
+    left = minutes_left(shipment_id, last, float(ship["req_min_temp_c"]), float(ship["req_max_temp_c"]))
     if left is not None:
         for option in options:
             option["in_time"] = option["minutes_away"] <= left
@@ -509,18 +406,33 @@ def rescue_with_dock(shipment_id: int, body: DockRescue, user: AlertHandler):
     return {"reservation_id": row["p_reservation_id"]}
 
 
+def record_page(conn, shipment_id: int) -> str:
+    ship = shipment_details(conn, shipment_id)
+    warnings = conn.execute("SELECT * FROM early_warnings WHERE shipment_id = %s ORDER BY warning_id", (shipment_id,)).fetchall()
+    actions = conn.execute("""
+        SELECT a.*, r.unit_code AS new_truck, d.dock_code FROM rescue_actions a LEFT JOIN reefer_units r ON r.reefer_id = a.new_reefer_id
+        LEFT JOIN dock_reservations b USING (reservation_id) LEFT JOIN loading_docks d USING (dock_id)
+        WHERE a.shipment_id = %s ORDER BY a.action_id""", (shipment_id,)).fetchall()
+    proof = conn.execute("SELECT * FROM proofs_of_delivery WHERE shipment_id = %s", (shipment_id,)).fetchone()
+    decision = conn.execute("SELECT * FROM cargo_decisions WHERE shipment_id = %s", (shipment_id,)).fetchone()
+    series = list(readings.find({"shipment_id": shipment_id, "is_duplicate": False}, {"_id": 0, "recorded_at_utc": 1, "metrics": 1, "excursion": 1}).sort("recorded_at_utc", 1))
+    return build(ship, series, warnings, actions, proof, decision)
+
+
 @app.get("/shipments/{shipment_id}/record", response_class=HTMLResponse, tags=["Preventing spoilage"])
 def compliance_record(shipment_id: int, _: AnyUser):
     """A printable page with the temperature history and every decision."""
     with database() as conn:
-        ship = shipment_details(conn, shipment_id)
-        warnings = conn.execute("SELECT * FROM early_warnings WHERE shipment_id = %s ORDER BY warning_id", (shipment_id,)).fetchall()
-        actions = conn.execute("""
-            SELECT a.*, r.unit_code AS new_truck, d.dock_code FROM rescue_actions a LEFT JOIN reefer_units r ON r.reefer_id = a.new_reefer_id
-            LEFT JOIN dock_reservations b USING (reservation_id) LEFT JOIN loading_docks d USING (dock_id)
-            WHERE a.shipment_id = %s ORDER BY a.action_id""", (shipment_id,)).fetchall()
-    series = list(readings.find({"shipment_id": shipment_id, "is_duplicate": False}, {"_id": 0, "recorded_at_utc": 1, "metrics": 1, "excursion": 1}).sort("recorded_at_utc", 1))
-    return build(ship, series, warnings, actions)
+        return record_page(conn, shipment_id)
+
+
+@app.get("/my/shipments/{shipment_id}/record", response_class=HTMLResponse, tags=["Customer pages"])
+def my_certificate(shipment_id: int, user: Customer):
+    """The same page for the customer, after the database has confirmed that the shipment is theirs."""
+    with portal(user) as conn:
+        one_or_404(conn.execute("SELECT 1 FROM shipments WHERE shipment_id = %s", (shipment_id,)).fetchone(), "This shipment")
+    with database() as conn:
+        return record_page(conn, shipment_id)
 
 
 # ------------------------------------------------------------------------- reports
@@ -561,9 +473,6 @@ def delivery(_: Manager):
 
 
 # -------------------------------------------------------------------- hubs, system
-BY_TAG = {hub["tag"]: hub for hub in HUBS}
-
-
 @app.get("/hubs/{tag}/shipments", tags=["Hubs"])
 def hub_shipments(tag: Literal["khi", "lhr", "isb"], _: AnyUser, destination: int | None = None, limit: Annotated[int, Query(ge=1, le=200)] = 50):
     """The shipments as one hub sees them, from its own copy. Works while the core database is down."""
@@ -585,24 +494,5 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/system", tags=["System"])
-def system(_: Admin):
-    """State of every database, the links between them, and the sync worker."""
-    answer: dict = {"hubs": {}}
-    with database() as conn:
-        answer["outbox"] = conn.execute("""
-            SELECT h.hub_code, count(e.event_id) AS waiting, coalesce(round(extract(epoch FROM now() - min(e.created_at)), 1), 0) AS oldest_seconds
-            FROM hubs h LEFT JOIN outbox_events e ON e.hub_id = h.hub_id AND e.delivered_at IS NULL GROUP BY h.hub_id ORDER BY h.hub_id""").fetchall()
-    for hub in HUBS:
-        try:
-            with pg(hub["host"], hub["db"], "crlp_api", row_factory=dict_row, connect_timeout=2) as conn:
-                links = conn.execute("""SELECT application_name AS receiver, state, coalesce(round(extract(epoch FROM replay_lag) * 1000, 1), 0) AS lag_ms
-                                        FROM pg_stat_replication ORDER BY 1""").fetchall()
-            answer["hubs"][hub["tag"]] = {"up": True, "receivers": links}
-        except psycopg.Error:
-            answer["hubs"][hub["tag"]] = {"up": False}
-    db = client["crlp_telemetry"]
-    answer["readings_waiting"] = db["sensor_logs"].count_documents({"sync_state": "NEW"})
-    now = datetime.now(timezone.utc)
-    answer["worker"] = {w["_id"]: {"seconds_since_last_run": round((now - w["at"]).total_seconds(), 1), "error": w.get("error")} for w in db["worker_state"].find()}
-    return answer
+# The web app. Last, so that every address above comes first.
+app.mount("/", StaticFiles(directory="web", html=True, check_dir=False), name="web")

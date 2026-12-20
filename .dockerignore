@@ -6,4 +6,9 @@
 !06_Distributed_and_NoSQL/*.sql
 !docker/
 !services/
+!07_Evidence_Appendix/logs/*.json
+!07_Evidence_Appendix/logs/*.txt
+!web/
+web/node_modules
+web/dist
 **/__pycache__

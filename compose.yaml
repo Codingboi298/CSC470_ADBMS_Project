@@ -197,6 +197,7 @@ services:
       API_DB_PASSWORD: ${API_DB_PASSWORD}
       WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
+      DEMO_DB_PASSWORD: ${DEMO_DB_PASSWORD}
       APP_PASSWORD: ${APP_PASSWORD}
       DEVICE_KEY: ${DEVICE_KEY}
     mem_limit: 768m
@@ -244,6 +245,23 @@ services:
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
     mem_limit: 256m
     depends_on: *after-setup
+
+  # Plays the trucks of a demo and runs the experiments of the Database lab. Its account
+  # owns one small database and may read the sensor data, but cannot open the core database.
+  demo:
+    image: crlp-services
+    build: *services-build
+    command: ["uvicorn", "demo:app", "--host", "0.0.0.0", "--port", "8001", "--no-access-log"]
+    restart: unless-stopped
+    networks: [hq]
+    environment:
+      DEMO_DB_PASSWORD: ${DEMO_DB_PASSWORD}
+      DEVICE_KEY: ${DEVICE_KEY}
+    mem_limit: 192m
+    depends_on: *after-setup
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8001), 4)"]
 
   # Plays a truck on demand ("crlp simulate")
   simulator:

@@ -30,11 +30,20 @@ SQL = APP / "02_Relational_SQL"
 CORE_SCHEMA = SQL / "01_schema_3nf.sql"
 # Installed after the load, so the triggers do not fire for historic rows
 CORE_PROGRAMS = [SQL / "03_views_procs_triggers.sql", SQL / "04_business_logic.sql", SQL / "07_spoilage_prevention.sql"]
+CORE_PORTALS = SQL / "09_company_portals.sql"
 CORE_INDEXES = APP / "04_Indexing_and_Optimization" / "recommended_indexes.sql"
 HUB_SCHEMA = APP / "06_Distributed_and_NoSQL" / "hub_schema.sql"
 HUB_LINKS = APP / "06_Distributed_and_NoSQL" / "hub_links.sql"
 BILLING_SCHEMA = APP / "06_Distributed_and_NoSQL" / "hub_schema_lhr_billing.sql"
 TAGS = [hub["tag"] for hub in HUBS]
+
+# name, role, and for some the customer, driver or hub they belong to
+SAMPLE_USERS = [
+    ("dispatcher", "DISPATCHER", None, None, None), ("compliance", "COMPLIANCE", None, None, None), ("manager", "MANAGER", None, None, 1),
+    ("admin", "ADMIN", None, None, None), ("customer", "CUSTOMER", 759, None, None), ("customer2", "CUSTOMER", 75, None, None),
+    ("driver", "DRIVER", None, 1, None), ("driver2", "DRIVER", None, 4, None), ("hub", "HUB", None, None, 1), ("fleet", "FLEET", None, None, None),
+    ("finance", "FINANCE", None, None, None), ("executive", "EXECUTIVE", None, None, None),
+]
 
 # Parents before children, so foreign keys hold while loading.
 # The last value is the identity column to move past the loaded rows.
@@ -131,6 +140,29 @@ def finish_core() -> None:
             print("Core database: recommended indexes added.")
 
 
+def add_portals() -> None:
+    """The tables for customers, drivers and managers. Also added to a database that was loaded before they existed."""
+    with core() as conn:
+        if conn.execute("SELECT to_regclass('driver_trips') IS NOT NULL").fetchone()[0]:
+            return
+        conn.execute(CORE_PORTALS.read_text(encoding="utf-8"))
+    with core(autocommit=True) as conn:
+        conn.execute("ANALYZE")
+    print("Core database: portals added.")
+
+
+def create_demo_database() -> None:
+    """A small database of its own for the Database lab. Its account can open no other database."""
+    with pg("core_db", "postgres", autocommit=True) as conn:
+        if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'crlp_demo'").fetchone():
+            conn.execute("CREATE ROLE crlp_demo")
+        conn.execute(sql.SQL("ALTER ROLE crlp_demo LOGIN PASSWORD {}").format(sql.Literal(os.environ["DEMO_DB_PASSWORD"])))
+        if not conn.execute("SELECT 1 FROM pg_database WHERE datname = 'crlp_demo'").fetchone():
+            conn.execute("CREATE DATABASE crlp_demo OWNER crlp_demo")
+        conn.execute("REVOKE CONNECT ON DATABASE crlp_core, crlp_seed, crlp_demo, postgres, template1 FROM PUBLIC")
+        conn.execute("GRANT CONNECT ON DATABASE crlp_core TO crlp_api, crlp_worker")
+
+
 def create_service_logins() -> None:
     """The API and the worker get their own accounts, with only the rights they need."""
     for host, db in [("core_db", "crlp_core"), *((hub["host"], hub["db"]) for hub in HUBS)]:
@@ -143,13 +175,16 @@ def create_service_logins() -> None:
 
 
 def create_users() -> None:
-    """One sample user per role. They share the password APP_PASSWORD from .env."""
+    """Sample users for every role. They share the password APP_PASSWORD from .env."""
     with core() as conn:
-        if conn.execute("SELECT count(*) FROM app_users").fetchone()[0]:
-            return
-        for username, role in (("dispatcher", "DISPATCHER"), ("compliance", "COMPLIANCE"), ("manager", "MANAGER"), ("admin", "ADMIN")):
-            conn.execute("INSERT INTO app_users (username, password_hash, role) VALUES (%s, %s, %s)", (username, make_hash(os.environ["APP_PASSWORD"]), role))
-    print("Core database: sample users created (password: APP_PASSWORD in .env).")
+        known = {row[0] for row in conn.execute("SELECT username FROM app_users")}
+        missing = [user for user in SAMPLE_USERS if user[0] not in known]
+        for username, role, customer_id, driver_id, hub_id in missing:
+            conn.execute("INSERT INTO app_users (username, password_hash, role, customer_id, driver_id, hub_id) VALUES (%s, %s, %s, %s, %s, %s)",
+                         (username, make_hash(os.environ["APP_PASSWORD"]), role, customer_id, driver_id, hub_id))
+        conn.execute("UPDATE app_users SET hub_id = 1 WHERE username = 'manager' AND hub_id IS NULL")  # added before users had a hub
+    if missing:
+        print(f"Core database: {len(missing)} sample users created (password: APP_PASSWORD in .env).")
 
 
 def read_rows(filename: str):
@@ -274,6 +309,9 @@ def finish_mongo() -> None:
         db["sensor_logs"].create_index([("shipment_id", ASCENDING), ("recorded_at_utc", ASCENDING)], name="idx_shipment_time")
         command = "updateUser" if db.command("usersInfo", "crlp_app")["users"] else "createUser"
         db.command(command, "crlp_app", pwd=os.environ["MONGO_APP_PASSWORD"], roles=["readWrite"])
+        own = client["crlp_demo"]  # the Database lab may read the sensor data, but not change it
+        command = "updateUser" if own.command("usersInfo", "crlp_demo")["users"] else "createUser"
+        own.command(command, "crlp_demo", pwd=os.environ["DEMO_DB_PASSWORD"], roles=["readWrite", {"role": "read", "db": "crlp_telemetry"}])
 
 
 def main() -> int:
@@ -283,7 +321,9 @@ def main() -> int:
     create_service_logins()
     load_core()
     finish_core()
+    add_portals()
     create_users()
+    create_demo_database()
     for hub in HUBS:
         load_hub(hub)
     link_hubs()

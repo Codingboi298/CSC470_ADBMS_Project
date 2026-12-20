@@ -27,6 +27,12 @@ def send(batch: list[dict]) -> dict:
         return json.load(answer)
 
 
+def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Straight line over the globe (haversine), as fn_distance_km in the database."""
+    a = math.sin(math.radians(lat2 - lat1) / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(a))
+
+
 def temperatures(scenario: str, low: float, high: float, minutes: int, seed: int, fault_at: int):
     """(temperature, door open, compressor state) for every minute of the trip.
 

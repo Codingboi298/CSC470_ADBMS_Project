@@ -51,7 +51,7 @@ start_stack() {
     docker logs --follow --since "$(docker inspect --format '{{.State.StartedAt}}' "$id")" "$id"
     code=$(docker wait "$id")
     [ "$code" = 0 ] || fail 'Setup failed. Run "./crlp.sh logs setup" for the full output.'
-    docker compose up --detach --build --wait --no-deps api worker || fail 'The services did not start. Run "./crlp.sh logs api" for details.'
+    docker compose up --detach --build --wait --no-deps api worker demo || fail 'The services did not start. Run "./crlp.sh logs api" for details.'
     echo "CRLP is ready. Total time: $(($(date +%s) - began)) seconds."
 }
 

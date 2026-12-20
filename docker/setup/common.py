@@ -17,6 +17,7 @@ PASSWORDS = {
     "crlp_worker": "WORKER_DB_PASSWORD",
     "crlp_admin": "MONGO_PASSWORD",
     "crlp_app": "MONGO_APP_PASSWORD",
+    "crlp_demo": "DEMO_DB_PASSWORD",  # the Database lab, in PostgreSQL and in MongoDB
 }
 
 
@@ -48,7 +49,7 @@ def mongo(user: str = "crlp_admin") -> MongoClient:
         "mongo",
         username=user,
         password=os.environ[PASSWORDS[user]],
-        authSource="admin" if user == "crlp_admin" else "crlp_telemetry",
+        authSource={"crlp_admin": "admin", "crlp_demo": "crlp_demo"}.get(user, "crlp_telemetry"),
         serverSelectionTimeoutMS=10_000,
         tz_aware=True,
     )
