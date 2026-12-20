@@ -1,6 +1,6 @@
 {
-  "seconds": 16.7,
-  "slowest_hub_delivery_ms": "1257",
+  "seconds": 11.1,
+  "slowest_hub_delivery_ms": "110",
   "risk": [
     60,
     80

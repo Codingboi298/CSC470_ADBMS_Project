@@ -19,7 +19,7 @@ The finished system must handle this story from start to end:
 
 > A vaccine shipment is booked, given a cold dock and dispatched in a refrigerated truck. On the road its temperature starts rising. The system warns staff **before** the limit is crossed, recommends a dock or replacement truck that can take the load, records the decision, and produces a compliance record on delivery.
 
-## 2. What is missing today
+## 2. What was missing at the start
 
 | Area | Current state |
 |---|---|
@@ -146,22 +146,32 @@ flowchart LR
 
 ## Phase 6: Web app
 
-| Screen | User | Purpose |
-|---|---|---|
-| Control tower | Operations | Live map, active shipments, open alerts |
-| Shipments | Dispatcher | Book, assign dock, dispatch, deliver |
-| Docks | Dispatcher | Slot calendar per hub, with conflicts blocked |
-| Shipment detail | All staff | Temperature chart, timeline, risk score |
-| Alerts | Compliance officer | Acknowledge, act, resolve |
-| Reports | Manager | Breach rates, dock use, delivery performance |
-| System status | Admin | Database and hub health, replication delay |
-| Tracking | Customer | Shipment status by tracking number |
+The first list of eight staff screens was replaced by 21 pages, one set for each kind of user.
+
+| User | Pages |
+|---|---|
+| Everyone | Home, quote, track |
+| Customer | My shipments, book, live shipment, invoices and claims |
+| Driver (phone) | My trip and truck check, on the road, deliver with signature |
+| Dispatcher | Dispatch board, live operations with warnings and rescue options |
+| Hub staff | Gate and docks, with "Two users, same slot" |
+| Quality officer | Breach cases |
+| Fleet manager | Trucks |
+| Finance | Bills, payments, credit and claims |
+| Hub manager | Hub performance |
+| Executive | Company overview, routes and top customers |
+| IT administrator | System status and demo controls, database lab |
+
+This needed twelve more tables (drivers, trips, truck checks, deliveries, claims, payments and others), six more roles, and row-level security, so that PostgreSQL itself keeps the customers apart.
 
 **Done when**
-- [ ] The full shipment story can be completed using only the browser.
-- [ ] Every screen shows live database data, with no placeholder values.
-- [ ] Errors, such as a taken slot, are shown in plain language.
-- [ ] Screens work on a laptop and a phone.
+- [x] The full shipment story can be completed using only the browser.
+- [x] Every screen shows live database data, with no placeholder values.
+- [x] Errors, such as a taken slot, are shown in plain language.
+- [x] Screens work on a laptop and a phone.
+- [x] The same slot is booked by two users at once: exactly one booking, every time.
+- [x] A stopped hub appears on the status page within 10 seconds.
+- [x] Browser tests cover the story, every role and the main errors.
 
 ## Phase 7: Preventing spoilage
 
@@ -193,7 +203,7 @@ These are clear, explainable rules, so the team can defend them in the viva.
 ## Phase 9: Report, submission and viva
 
 - Replace all report figures with results from the Docker runs.
-- Add the web app when it is built, and the team names and enrolment numbers; keep the report within 18 pages.
+- Add the team names and enrolment numbers; keep the report within 18 pages.
 - Build a small submission ZIP without binaries or database files.
 - Prepare a demo script and viva questions covering every part for each member.
 
@@ -222,7 +232,7 @@ Phase 8 is never skipped; it shrinks to cover whatever has been built.
 | 3. Course tasks in Docker | Done |
 | 4. Business logic | Done |
 | 5. API and pipeline | Done |
-| 6. Web app | Not started |
-| 7. Preventing spoilage | Done (back end; its screens come with Phase 6) |
+| 6. Web app | Done |
+| 7. Preventing spoilage | Done |
 | 8. Full testing | Done, except the installation by a teammate on a second computer |
 | 9. Report and viva | Done, except names and enrolment numbers, and practice by each member |

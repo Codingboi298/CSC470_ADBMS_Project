@@ -22,24 +22,34 @@ CREATE TABLE cargo_rules (
 );
 INSERT INTO cargo_rules VALUES ('VACCINE', -22, -15), ('PHARMA', 2, 8), ('DAIRY_MEAT', 0, 4), ('CITRUS_MANGO', 4, 10);
 
+-- Distance and delivery time belong to the route alone, so they are not repeated for each cargo type
+CREATE TABLE routes (
+    origin_hub_id   INTEGER  NOT NULL,
+    dest_hub_id     INTEGER  NOT NULL,
+    road_km         INTEGER  NOT NULL,
+    promise_hours   INTEGER  NOT NULL,
+    CONSTRAINT pk_routes PRIMARY KEY (origin_hub_id, dest_hub_id),
+    CONSTRAINT fk_routes_origin FOREIGN KEY (origin_hub_id) REFERENCES hubs (hub_id),
+    CONSTRAINT fk_routes_dest FOREIGN KEY (dest_hub_id) REFERENCES hubs (hub_id),
+    CONSTRAINT ck_routes_positive CHECK (road_km > 0 AND promise_hours > 0)
+);
+INSERT INTO routes VALUES (1, 2, 1210, 43), (2, 1, 1210, 43), (1, 3, 1410, 48), (3, 1, 1410, 48), (2, 3, 375, 22), (3, 2, 375, 22);
+
 -- One price for each route and cargo type
 CREATE TABLE rate_card (
     origin_hub_id   INTEGER        NOT NULL,
     dest_hub_id     INTEGER        NOT NULL,
     cargo_category  VARCHAR(20)    NOT NULL,
-    road_km         INTEGER        NOT NULL,
     base_fee_pkr    NUMERIC(12,2)  NOT NULL,
     fee_per_kg_pkr  NUMERIC(8,2)   NOT NULL,
-    promise_hours   INTEGER        NOT NULL,
     CONSTRAINT pk_rate_card PRIMARY KEY (origin_hub_id, dest_hub_id, cargo_category),
-    CONSTRAINT fk_rate_origin FOREIGN KEY (origin_hub_id) REFERENCES hubs (hub_id),
-    CONSTRAINT fk_rate_dest FOREIGN KEY (dest_hub_id) REFERENCES hubs (hub_id),
+    CONSTRAINT fk_rate_route FOREIGN KEY (origin_hub_id, dest_hub_id) REFERENCES routes (origin_hub_id, dest_hub_id),
     CONSTRAINT fk_rate_cargo FOREIGN KEY (cargo_category) REFERENCES cargo_rules (cargo_category),
-    CONSTRAINT ck_rate_positive CHECK (road_km > 0 AND base_fee_pkr > 0 AND fee_per_kg_pkr > 0 AND promise_hours > 0)
+    CONSTRAINT ck_rate_positive CHECK (base_fee_pkr > 0 AND fee_per_kg_pkr > 0)
 );
 INSERT INTO rate_card
-SELECT r.a, r.b, c.cargo, r.km, round(40000 * c.factor, -2), round(r.km * 0.012 * c.factor, 2), ceil(r.km / 60.0 * 1.5)::integer + 12
-FROM (VALUES (1, 2, 1210), (2, 1, 1210), (1, 3, 1410), (3, 1, 1410), (2, 3, 375), (3, 2, 375)) AS r (a, b, km)
+SELECT r.origin_hub_id, r.dest_hub_id, c.cargo, round(40000 * c.factor, -2), round(r.road_km * 0.012 * c.factor, 2)
+FROM routes r
 CROSS JOIN (VALUES ('VACCINE', 1.6), ('PHARMA', 1.3), ('DAIRY_MEAT', 1.1), ('CITRUS_MANGO', 1.0)) AS c (cargo, factor);
 
 CREATE TABLE drivers (
@@ -240,9 +250,9 @@ GROUP BY o.hub_id, d.hub_id;
 CREATE FUNCTION fn_quote(p_origin INTEGER, p_dest INTEGER, p_cargo VARCHAR, p_weight NUMERIC)
 RETURNS TABLE (fee_pkr NUMERIC, road_km INTEGER, promise_hours INTEGER, min_temp_c NUMERIC, max_temp_c NUMERIC)
 LANGUAGE sql STABLE AS $$
-    SELECT round(r.base_fee_pkr + r.fee_per_kg_pkr * p_weight, -2), r.road_km, r.promise_hours, c.min_temp_c, c.max_temp_c
-    FROM rate_card r JOIN cargo_rules c USING (cargo_category)
-    WHERE r.origin_hub_id = p_origin AND r.dest_hub_id = p_dest AND r.cargo_category = p_cargo AND p_weight > 0;
+    SELECT round(r.base_fee_pkr + r.fee_per_kg_pkr * p_weight, -2), w.road_km, w.promise_hours, c.min_temp_c, c.max_temp_c
+    FROM rate_card r JOIN routes w USING (origin_hub_id, dest_hub_id) JOIN cargo_rules c USING (cargo_category)
+    WHERE origin_hub_id = p_origin AND dest_hub_id = p_dest AND r.cargo_category = p_cargo AND p_weight > 0;
 $$;
 
 -- ------------------------------------------------------------ 6. Procedures
@@ -589,7 +599,7 @@ BEGIN
         EXECUTE format('GRANT SELECT ON %I TO crlp_portal', v_rule.table_name);
     END LOOP;
 END $$;
-GRANT SELECT ON hubs, hub_locations, cargo_rules, rate_card, vw_bills TO crlp_portal;
+GRANT SELECT ON hubs, hub_locations, cargo_rules, routes, rate_card, vw_bills TO crlp_portal;
 GRANT SELECT (reefer_id, unit_code) ON reefer_units TO crlp_portal;
 
 -- ------------------------------------------------------------- 10. Privileges

@@ -1,12 +1,12 @@
 {
   "breach_delay_ms": {
     "n": 30,
-    "min": 46.67,
-    "median": 76.8,
-    "p95": 109.02,
-    "max": 116.43
+    "min": 51.43,
+    "median": 77.47,
+    "p95": 91.07,
+    "max": 94.25
   },
-  "worker_catch_up_s": 1.2,
-  "hub_catch_up_s": 1.7,
-  "api_back_s": 2.1
+  "worker_catch_up_s": 0.9,
+  "hub_catch_up_s": 1.6,
+  "api_back_s": 0.2
 }

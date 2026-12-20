@@ -1,6 +1,6 @@
 CRLP Group 9 (Seed 9) - Customers, drivers, quality, fleet and finance, with row-level privacy
-Run at 2026-12-20 07:04:22 UTC
-psql:/project/02_Relational_SQL/09_company_portals.sql:562: NOTICE:  role "crlp_api" has already been granted membership in role "crlp_portal" by role "postgres"
+Run at 2026-12-20 08:11:09 UTC
+psql:/project/02_Relational_SQL/09_company_portals.sql:572: NOTICE:  role "crlp_api" has already been granted membership in role "crlp_portal" by role "postgres"
  n  | result |                                            test                                            |                       expected                        |                                           actual                                           
 ----+--------+--------------------------------------------------------------------------------------------+-------------------------------------------------------+--------------------------------------------------------------------------------------------
   1 | PASS   | Quote: price, hours and temperature range                                                  | 180200 43 -22.00 -15.00                               | 180200 43 -22.00 -15.00

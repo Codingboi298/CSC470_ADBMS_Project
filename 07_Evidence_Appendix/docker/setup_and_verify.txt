@@ -1,7 +1,7 @@
-First start from the extracted ZIP: no data, no CRLP images, no .env. The PostgreSQL, MongoDB and Python base images were already downloaded. Image-build and container messages are left out.
+First start after `.\crlp reset`, which deleted all data, 20 December 2026. The base images were already downloaded. Image-build and container messages are left out.
 
 === CRLP setup ===
-=== CRLP Dataset Generation Complete (Seed = 9) in 15.93s ===
+=== CRLP Dataset Generation Complete (Seed = 9) in 15.46s ===
 Hubs:                              3
 Loading_Docks:                   150
 Reefer_Units:                  3,500
@@ -19,23 +19,24 @@ Dirty/Messy Telemetry Share: 6.52% (Late=8,078, Duplicate=6,302, Out-of-Order=6,
   hubs                              3 rows   0.00s
   loading_docks                   150 rows   0.01s
   reefer_units                  3,500 rows   0.13s
-  customers                    12,000 rows   0.48s
-  shipments                   110,000 rows  16.48s
-  dock_reservations           104,050 rows   8.73s
-  cargo_manifests              90,000 rows   3.86s
-  coldchain_telemetry_logs    320,000 rows  40.43s
-  compliance_breach_alerts      7,871 rows   1.30s
-  dock_audit_log               10,000 rows   0.04s
-Core database: loaded in 73.55s.
+  customers                    12,000 rows   0.60s
+  shipments                   110,000 rows  16.11s
+  dock_reservations           104,050 rows   9.26s
+  cargo_manifests              90,000 rows   4.62s
+  coldchain_telemetry_logs    320,000 rows  39.99s
+  compliance_breach_alerts      7,871 rows   1.26s
+  dock_audit_log               10,000 rows   0.05s
+Core database: loaded in 74.32s.
 Core database: seed copy kept for tests.
 Core database: recommended indexes added.
-Core database: sample users created (password: APP_PASSWORD in .env).
-Hub KHI: loaded in 4.11s.
-Hub LHR: loaded in 4.90s.
-Hub ISB: loaded in 2.23s.
-Hub links: 6 replication links created in 8.62s.
-MongoDB: loaded in 2.54s.
-=== Setup finished in 117.4s ===
+Core database: portals added.
+Core database: 12 sample users created (password: APP_PASSWORD in .env).
+Hub KHI: loaded in 4.03s.
+Hub LHR: loaded in 4.04s.
+Hub ISB: loaded in 2.74s.
+Hub links: 6 replication links created in 9.49s.
+MongoDB: loaded in 2.85s.
+=== Setup finished in 121.5s ===
 
 === CRLP verification ===
        hubs                              3
@@ -64,4 +65,4 @@ MongoDB: loaded in 2.54s.
 [PASS] MongoDB documents: 50,000 documents, 8 indexes
 === ALL CHECKS PASSED ===
 
-CRLP is ready. Total time: 156 seconds.
+CRLP is ready. Total time: 171 seconds.

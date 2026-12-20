@@ -2,15 +2,17 @@
 
 CSC 470 Advanced Databases, Group 9, seed 9.
 
-ColdRoute Logistics Pakistan (CRLP) moves vaccines, medicine, dairy and fruit between Karachi, Lahore and Islamabad. The system books docks and trucks, watches the temperature of every load, warns staff before cargo spoils, and keeps the proof for auditors. The report is [CRLP_Group9_Final_Report.pdf](CRLP_Group9_Final_Report.pdf).
+ColdRoute Logistics Pakistan (CRLP) moves vaccines, medicine, dairy and fruit between Karachi, Lahore and Islamabad. Customers, drivers, staff and managers work in one web app. The system books docks and trucks, watches the temperature of every load, warns staff before cargo spoils, and keeps the proof for auditors. The report is [CRLP_Group9_Final_Report.pdf](CRLP_Group9_Final_Report.pdf).
 
-**Built with:** PostgreSQL 17.5 (core database, three hubs, one standby), MongoDB 8.0.10, Python 3.14 (FastAPI), Docker Compose.
+**Built with:** PostgreSQL 17.5 (core database, three hubs, one standby), MongoDB 8.0.10, Python 3.14 (FastAPI), React 19, Docker Compose.
 
 ## Start it
 
 You need [Docker](https://docs.docker.com/get-docker/) with Compose, about 8 GB of memory, and internet access for the first start.
 
-Windows (PowerShell):
+Windows: double-click **`start.bat`**. It starts Docker if needed, then the project, and opens the web app. **`stop.bat`** stops everything and keeps the data.
+
+Or in PowerShell:
 
 ```powershell
 .\crlp start
@@ -22,19 +24,26 @@ macOS or Linux:
 ./crlp.sh start
 ```
 
-The first start builds the containers, then creates, loads and checks the data. It is ready when it says `ALL CHECKS PASSED` and `CRLP is ready`. Loading takes about 3 minutes on our laptop, plus the download time. Later starts keep the data.
+The first start builds the containers, then creates, loads and checks the data. It is ready when it says `ALL CHECKS PASSED` and `CRLP is ready`. Loading takes about 3 minutes on our laptop, plus the download time. Later starts keep the data and work without internet.
 
-Then open **http://localhost:8000/docs**. It lists everything the system can do and lets you try it.
+Then open **http://localhost:8000**. It works without internet. Prices and tracking need no account. For the other pages press **Sign in** and choose a sample user. All of them share one password: `APP_PASSWORD` in the `.env` file, which the first start creates with random passwords.
 
-1. Run `POST /login` with the user `dispatcher`. The password is `APP_PASSWORD` in the `.env` file, which the first start creates with random passwords.
-2. Copy the `token` from the answer, press **Authorize** and paste it.
-
-| User | May do |
+| User | Pages |
 |---|---|
-| `dispatcher` | book, dispatch, deliver, order a rescue |
-| `compliance` | handle alerts, read reports |
-| `manager` | read reports |
-| `admin` | everything |
+| `customer`, `customer2` | my shipments, book a shipment, live shipment, invoices and claims |
+| `driver`, `driver2` | my trip, on the road, deliver (made for a phone) |
+| `dispatcher` | dispatch board, live operations with the map, warnings and rescue options |
+| `hub` | gate and docks of Karachi |
+| `compliance` | breach cases |
+| `fleet` | trucks and workshop |
+| `finance` | bills, payments, credit and claims |
+| `manager` | performance of the Karachi hub |
+| `executive` | company overview, routes and top customers |
+| `admin` | system status, demo controls, database lab, and the desks of the staff |
+
+Each browser tab keeps its own user, so one laptop can show several people at once. "What this shows" at the bottom of a page names the database feature behind it. The API behind the pages is described at http://localhost:8000/docs.
+
+There are no real trucks. When a driver starts a trip, the demo service drives a simulated truck in fast motion. The administrator chooses what happens to it under **System and demo**. Drivers, prices and the users above are sample data.
 
 ## Commands
 
@@ -54,23 +63,24 @@ Write `./crlp.sh` instead of `.\crlp` on macOS and Linux.
 
 ## Repeat our results
 
-`.\crlp test` runs every test below except the last two rows, in about 12 minutes. `.\crlp test 5` runs one part. Results go to `07_Evidence_Appendix/logs` and **replace the files there**. Pass and fail results stay the same; times differ from computer to computer. Only `load` can fail on a slow or busy computer, because it asks for a speed.
+`.\crlp test` runs every test below except the last three rows, in about 12 minutes. `.\crlp test 5` runs one part. Results go to `07_Evidence_Appendix/logs` and **replace the files there**. Pass and fail results stay the same; times differ from computer to computer. Only `load` can fail on a slow or busy computer, because it asks for a speed.
 
 | Part | What it shows | Code |
 |---|---|---|
-| `2` | six queries; 85 success and failure cases of the database rules | `02_Relational_SQL` |
+| `2` | six queries; 140 success and failure cases of the database rules | `02_Relational_SQL` |
 | `3` | query plans before and after, statistics, index types, a rejected index | `04_Indexing_and_Optimization` |
 | `4` | transactions, schedules, isolation levels, deadlock, restore to a point in time | `05_Transactions_and_Recovery` |
 | `5` | fragments, quorum, joins over hubs, two-phase commit, network cut, failover | `06_Distributed_and_NoSQL` |
 | `6` | MongoDB documents, queries and indexes | `06_Distributed_and_NoSQL` |
 | `7` | one shipment through every system | `06_Distributed_and_NoSQL` |
-| `api` | sign-in, competing users, crashes of the worker, a hub and the core | `services` |
+| `api` | sign-in, pages of each role, privacy between customers, competing users, crashes of the worker, a hub and the core | `services` |
 | `spoilage` | warnings on 2,400 simulated trips, door openings, rescues | `services` |
 | `story` | a vaccine load is booked, warned about, rescued and delivered | `services` |
 | `drills` | five failures while staff are working | `services` |
 | `load` | all operations together, up to the 3x peak | `services` |
+| `web` | the whole story, every role and the main errors, in a real browser | `services`, `web` |
 
-Parts 2 to 4 use a temporary copy of the database. Parts 5, `api` and `drills` stop containers and cut networks, then repair them. To do that, the test container controls Docker on this computer; it exists only while a test runs.
+Parts 2 to 4 use a temporary copy of the database. Parts 5, `api`, `drills` and `web` stop containers and cut networks, then repair them. To do that, the test container controls Docker on this computer; it exists only while a test runs.
 
 ## Databases
 
@@ -96,7 +106,8 @@ docker compose exec core_db psql -U postgres crlp_core
 | `03_Data_Generator` | data generator for seed 9 |
 | `04_…`, `05_…`, `06_…` | scripts for Parts 3 to 7 |
 | `07_Evidence_Appendix` | saved output; start with [EVIDENCE_INDEX.md](07_Evidence_Appendix/EVIDENCE_INDEX.md) |
-| `services` | API, sync worker, truck simulator, forecast and their tests |
+| `services` | API, sync worker, truck simulator, demo service, forecast and their tests |
+| `web` | pages of the web app; Docker builds them, so Node.js is not needed |
 | `docker`, `scripts`, `compose.yaml` | containers, set-up and the commands above |
 
 To build the report PDF after changing the `.md` file, run `pip install -r requirements.txt` and `python build_report.py`.

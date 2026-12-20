@@ -4,31 +4,47 @@ Every member should run each command below at least once and be able to explain 
 
 ## Before the demo
 
-1. Plug in the laptop and start Docker.
+1. Plug in the laptop, start Docker, and close other heavy programs.
 2. Run `.\crlp start`, then `.\crlp verify`. It must end with `ALL CHECKS PASSED`.
-3. Open http://localhost:8000/docs and two PowerShell windows in the project folder. In both windows run:
+3. Open http://localhost:8000 in **seven browser tabs**. In each tab press **Sign in**, choose one sample user and type the password (`APP_PASSWORD` in `.env`): `customer`, `hub`, `dispatcher`, `driver`, `compliance`, `executive`, `admin`. Each tab keeps its own user. The browser can hide the password, so nobody reads it from the projector.
+4. Make the driver's window as narrow as a phone.
+5. In the `admin` tab, under **System and demo**, check that the next trip is "The cooling fails" and the speed is "Normal". Press **Finish demo** if an older demo is open.
+6. Open one PowerShell window in the project folder for minute 7.
 
-```powershell
-docker compose exec core_db psql -U postgres crlp_core
-```
+## Ten-minute demo in the browser
 
-## Ten-minute demo
+| Minute | Tab | Do | Say |
+|---|---|---|---|
+| 0 to 1 | (no sign-in) | Show the home page and a price under **Quote** | Cargo spoils because people learn about it too late. We warn them in time, and the data must stay correct when things fail |
+| 1 to 2 | `customer` | **Book a shipment**: vaccines, 5,000 kg, Karachi to Lahore, value 4,000,000. Press **Book this shipment** | One procedure checks price, temperature range and credit limit. This customer cannot read any other customer's rows, because PostgreSQL filters them |
+| 2 to 3 | `hub` | Find the new load, press **Give a dock**, book the first one and **Check in** | Only docks that suit the cargo are offered |
+| | `hub` | Scroll down to **Two users, same slot** and press **Let both book now** | Two real sessions ask for the same hour. The exclusion constraint lets exactly one through, every time |
+| 3 to 4 | `dispatcher` | **Dispatch board**: press **Plan**, then **Assign truck and driver** | Only free trucks that hold the temperature and the weight are offered |
+| | `driver` | Tick the three checks, press **All good** and **Start the trip** | The truck cannot leave before the check. The status rules are rows in a table, and a trigger enforces them |
+| 4 to 6 | `dispatcher` | **Live operations**: wait about 20 seconds for the warning. Show the minutes left and press **Move the load** beside a spare truck | The cargo is still within its limits. The readings are in MongoDB, the worker sees the trend, and PostgreSQL ranks docks and trucks that can be reached |
+| | `driver` | Open **3. Deliver**, enter a name, sign, and press **Confirm the delivery** | The delivery, the signature and the freed truck are one transaction |
+| 6 to 7 | `customer` | Open the shipment, then **Open the certificate** | Every temperature, warning and decision on one page |
+| | `executive` | **Company overview**: the load is listed as saved, with its value | The monthly figures come from a stored summary that is refreshed every 5 minutes |
+| 7 to 8 | `admin` | Run `docker stop crlp-pg_lhr-1` in PowerShell and watch **System and demo**. Then run `docker start crlp-pg_lhr-1` | The hub is gone within seconds, the work goes on, its changes wait and are delivered when it returns |
+| 8 to 10 | `admin` | **Database lab**: Part 3 **Measure both now**, then Part 4 **Deadlock** and its cure | An index and a rewrite, measured now. Two sessions wait for each other, and PostgreSQL ends one |
 
-| Minute | Show | Say |
-|---|---|---|
-| 0 to 1 | Figure 1 of the report | Cargo spoils because staff learn about it too late. We warn them in time, and the databases must stay correct when things fail |
-| 1 to 2 | `.\crlp status` and `.\crlp verify` | Three hubs, a standby, the core and MongoDB are running; the data matches the brief |
-| 2 to 5 | `.\crlp test story` | One vaccine load: booked, warned, moved to a spare truck, delivered, and the record for the auditor |
-| 5 to 6 | the overlapping booking below | The database itself refuses a double booking, whoever asks |
-| 6 to 7 | the deadlock below | Two sessions wait for each other, and PostgreSQL ends one |
-| 7 to 9 | `.\crlp test drills 3` | Karachi dies under load, and its standby takes over |
-| 9 to 10 | the load table in 7.2 of the report | What one laptop carries, what breaks first, and what we would pay for |
+Afterwards press **Finish demo** in the `admin` tab. It closes all open demo shipments through the normal procedures.
+
+**If there is time for a breach:** press **Start a trip now** in the `admin` tab, wait for "Paused at the warning", and press **Drive on, nobody acts**. The case appears in the `compliance` tab, where the cargo is released or rejected with a reason.
+
+**If something goes wrong:** every page shows the message of the database. The trip waits at the warning until someone acts, so there is no hurry. If the browser cannot be used, `.\crlp test story` shows the same story in the terminal.
 
 Running a test replaces its log in `07_Evidence_Appendix/logs`. To bring back the submitted logs, copy them from the ZIP again.
 
 ## Live commands
 
-Commands marked A and B go into the two SQL windows.
+These show the same things without the web app. Open two PowerShell windows in the project folder, and run this in both:
+
+```powershell
+docker compose exec core_db psql -U postgres crlp_core
+```
+
+Commands marked A and B go into the two windows.
 
 **Part 2: the database refuses a double booking.** The second booking overlaps the first and fails with "already booked for part of that time". `\gset` keeps the new shipment number for the next lines. Nothing is kept.
 
@@ -70,11 +86,7 @@ docker compose exec pg_khi psql -U postgres crlp_khi -c "SELECT application_name
 
 **Part 6: MongoDB.** Run `.\crlp test 6`.
 
-**Part 7: a truck whose cooling fails.** Book and dispatch a medicine shipment in the API page, then run this with its numbers and watch `GET /warnings` and `GET /alerts`:
-
-```powershell
-.\crlp simulate cooling-failure --shipment SHIPMENT_ID --truck TRUCK_ID
-```
+**Part 7: a truck whose cooling fails.** Use the demo above, or run `.\crlp test story`.
 
 ## Likely questions
 
@@ -88,6 +100,8 @@ docker compose exec pg_khi psql -U postgres crlp_khi -c "SELECT application_name
 
 - *Where is the schema denormalized?* `dock_reservations.hub_id`, protected by a two-column foreign key, and `shipments.breach_count`, kept by the alert trigger.
 - *Why an exclusion constraint and not a unique index?* A unique index refuses only equal times. Two bookings from 8 to 10 and 9 to 11 are different but overlap.
+- *How do you keep customers apart?* Row-level security. The API switches to a database role that sees only the rows of one customer, so a forgotten `WHERE` in our code shows nothing extra.
+- *Why does a payment not change the bill?* The hubs hold copies of the bills. A payment is a row of its own, so the copies stay equal.
 - *Why a trigger for alerts?* Whatever program stores a bad reading, the alert is written in the same transaction.
 
 **Part 3**
@@ -124,7 +138,10 @@ docker compose exec pg_khi psql -U postgres crlp_khi -c "SELECT application_name
 - *How does the early warning work?* It fits a line through the last 5, 7 and 10 minutes and warns if the line reaches a limit within 45 minutes.
 - *How do you know that it works?* We tuned it on one set of simulated trips and tested it on another. Real trucks still have to confirm it.
 - *What breaks first at three times the load?* Processor time. See the table in 7.2 and be ready to explain it.
-- *What is not finished?* The screens for staff, and everything runs on one computer, so delays between cities are calculated.
+- *Can the web app break a rule?* No. It calls the same procedures as every other program, and its database user cannot change a table directly.
+- *Is the web app simulated?* The pages and the data are real. The trucks, drivers and prices are made up. A demo truck drives in fast motion, and its sensor times are set back so that the trip ends now.
+- *How does the status page know that a hub is down?* The API asks each database when the page refreshes. It has no access to Docker.
+- *What is not finished?* Real sensors, and several computers: everything runs on one, so delays between cities are calculated.
 
 **AI use**
 

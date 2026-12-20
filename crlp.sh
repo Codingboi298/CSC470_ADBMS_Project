@@ -44,14 +44,24 @@ prepare() {
     update_env
 }
 
+# A rebuild needs internet now and then. Without it, the images from the last start are used.
+update_images() {
+    docker compose build core_db setup api worker demo && return
+    for image in crlp-core-db crlp-setup crlp-services; do
+        [ -n "$(docker image ls --quiet $image)" ] || fail "The containers could not be built. The first start needs internet access. See the messages above."
+    done
+    echo "The containers could not be rebuilt, perhaps because there is no internet. Starting the version that was built before."
+}
+
 start_stack() {
     began=$(date +%s)
-    docker compose up --detach --build setup || fail "The databases did not start. See the messages above."
+    update_images
+    docker compose up --detach --no-build setup || fail "The databases did not start. See the messages above."
     id=$(docker compose ps --all --quiet setup)
     docker logs --follow --since "$(docker inspect --format '{{.State.StartedAt}}' "$id")" "$id"
     code=$(docker wait "$id")
     [ "$code" = 0 ] || fail 'Setup failed. Run "./crlp.sh logs setup" for the full output.'
-    docker compose up --detach --build --wait --no-deps api worker demo || fail 'The services did not start. Run "./crlp.sh logs api" for details.'
+    docker compose up --detach --no-build --wait --no-deps api worker demo || fail 'The services did not start. Run "./crlp.sh logs api" for details.'
     echo "CRLP is ready. Total time: $(($(date +%s) - began)) seconds."
 }
 

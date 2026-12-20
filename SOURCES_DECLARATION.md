@@ -16,3 +16,5 @@ AI tools were partially used for understanding concepts and for development supp
 6. MongoDB Atlas prices, read on 19 December 2026. https://www.mongodb.com/pricing
 7. CockroachDB Cloud prices, read on 19 December 2026. https://www.cockroachlabs.com/pricing/
 8. Ideas for the case study: engineering articles by Turvo (shared freight data) and BlackBerry Radar (sensors on trailers, late and repeated messages).
+9. Web app: React (https://react.dev/), Lucide icons (https://lucide.dev/), Barlow font by Jeremy Tribby under the SIL Open Font License (https://fonts.google.com/specimen/Barlow), and Playwright for its tests (https://playwright.dev/python/).
+10. Outline of Pakistan on the maps: Natural Earth, public domain, the version drawn from Pakistan's point of view. https://www.naturalearthdata.com/

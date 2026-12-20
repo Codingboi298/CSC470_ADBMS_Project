@@ -73,7 +73,7 @@ export function HomePage() {
           ))}
         </div>
         <Shows part="public data only (Part 2)">
-          <li>Hubs, temperature ranges and routes are read from the tables <code>hubs</code>, <code>cargo_rules</code> and <code>rate_card</code>. Nothing on this page is typed in by hand.</li>
+          <li>Hubs, temperature ranges and routes are read from the tables <code>hubs</code>, <code>cargo_rules</code>, <code>routes</code> and <code>rate_card</code>. Nothing on this page is typed in by hand.</li>
           <li>This is a student project. The company, its customers, drivers and prices are sample data.</li>
         </Shows>
       </main>

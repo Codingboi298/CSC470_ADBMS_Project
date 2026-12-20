@@ -6,12 +6,12 @@
 |---|---|
 | To be filled in by the group | |
 
-CRLP moves vaccines, medicine, dairy and fruit between Karachi, Lahore and Islamabad in refrigerated trucks. The problem is spoilage: most systems tell staff that cargo got too warm after it is already lost. Our system predicts it, shows which dock or spare truck can still be reached, and keeps the proof for auditors.
+CRLP moves vaccines, medicine, dairy and fruit between Karachi, Lahore and Islamabad in refrigerated trucks. The problem is spoilage: most systems tell staff that cargo got too warm after it is already lost. Our system predicts it, shows which dock or spare truck can still be reached, and keeps the proof for auditors. Customers, drivers, staff and managers use it in one web app.
 
 | Result | Measured |
 |---|---|
 | Warning before cargo leaves its safe range | 13 to 33 minutes ahead, in 800 of 800 simulated cooling failures, with 0 false warnings in 1,600 other trips |
-| Reading received to alert stored | median 76 ms |
+| Reading received to alert stored | median 77 ms |
 | Core database restored after a deletion by mistake | 12.3 s, nothing lost |
 | Karachi hub lost, standby takes over | 14.6 s, 0 of 261 confirmed writes lost |
 
@@ -72,7 +72,7 @@ That is two database products. Keeping them in step costs one Python worker. It 
 
 ![Figure 1. The running system. Arrows show who writes to whom.](01_Proposal_and_Architecture/Architecture_Diagrams/architecture.svg)
 
-A change and its message to the hubs are saved in one core transaction (the outbox table). The worker delivers each message and marks it. After a crash it simply tries again, because a hub ignores a version it already has.
+Every user works in the web app (7.1). Its pages are React files that the API serves itself, so it runs without internet and adds no server. A change and its message to the hubs are saved in one core transaction (the outbox table). The worker delivers each message and marks it. After a crash it simply tries again, because a hub ignores a version it already has.
 
 # Part 2: Relational design and database programming
 
@@ -80,7 +80,7 @@ A change and its message to the hubs are saved in one core transaction (the outb
 
 ![Figure 2. The ten core tables with their row counts.](01_Proposal_and_Architecture/Architecture_Diagrams/er_diagram.svg)
 
-**1NF:** every column holds one value. Sensor details that differ by device go into one JSONB column that no rule depends on. **2NF:** every primary key is a single column, so no partial dependency is possible. **3NF and BCNF:** each determinant is a candidate key. Two splits were needed:
+**1NF:** every column holds one value. Sensor details that differ by device go into one JSONB column that no rule depends on. **2NF:** the ten tables have single-column keys, so no partial dependency is possible. The price list of the web app has the key (origin, destination, cargo), and the road distance depends on the first two only. It is therefore split into `routes` and `rate_card`. **3NF and BCNF:** each determinant is a candidate key. Two splits were needed:
 
 - `hubs` and `loading_docks` are separate, because `hub_id → city, province` would otherwise repeat for every dock.
 - `dock_reservations` and `cargo_manifests` are separate, because a shipment has several bookings but at most one bill (`shipment_id → billing_amount_pkr`).
@@ -106,12 +106,13 @@ The rules live in the database, so no program can go around them. The API's data
 
 | Kind | Main ones |
 |---|---|
-| Views | `vw_hub_dock_availability`, `vw_coldchain_compliance_summary`, `vw_highvalue_atrisk_shipments`, `vw_value_at_risk` |
-| Functions | `fn_calculate_coldchain_riskscore`, `fn_get_compatible_docks`, `fn_rescue_options` |
-| Procedures | `sp_reserve_dock_slot`, `sp_dispatch_shipment_and_manifest`, `sp_deliver_shipment`, `sp_handle_alert`, `sp_rescue_with_truck` and nine more |
+| Views | `vw_hub_dock_availability`, `vw_coldchain_compliance_summary`, `vw_highvalue_atrisk_shipments`, `vw_value_at_risk`, `vw_bills` |
+| Functions | `fn_calculate_coldchain_riskscore`, `fn_get_compatible_docks`, `fn_rescue_options`, `fn_quote` |
+| Procedures | `sp_reserve_dock_slot`, `sp_dispatch_shipment_and_manifest`, `sp_deliver_shipment`, `sp_handle_alert`, `sp_rescue_with_truck`, `sp_customer_book`, `sp_hand_over` and 20 more |
+| Row-level security | eleven tables show a customer only the rows of that customer |
 | Triggers | a reading outside the limits creates an alert and marks the shipment; every booking is checked and audited; every status change must follow the `status_rules` table and is recorded with the user's name |
 
-The test files hold 85 success and failure cases, and all pass (`part2_*_tests.txt`). Examples:
+The test files hold 140 success and failure cases, and all pass (`part2_*_tests.txt`). Examples:
 
 | Case | Result |
 |---|---|
@@ -122,8 +123,14 @@ The test files hold 85 success and failure cases, and all pass (`part2_*_tests.t
 | Dispatch with zero packages | constraint error; booking, truck and bill all stay unchanged |
 | Reading outside the limits | one critical alert, shipment marked, risk score rises from 60 to 80 |
 | Insert an overlapping booking directly, without the procedure | refused by the exclusion constraint |
+| Book a load that costs more than the credit left | refused, CR043 |
+| Read all shipments as a customer, without a WHERE clause | only the shipments of that customer |
 
 An exclusion constraint is stronger than a unique index here: it refuses partly overlapping times as well as equal ones.
+
+**Privacy between customers.** A forgotten `WHERE` in a program must not show one customer the cargo of another. For every customer request the API switches to the role `crlp_portal` and sets the customer number for that transaction. PostgreSQL then adds the filter itself. Without a number the role sees nothing.
+
+**A payment is a row of its own.** The hubs hold copies of the bills, so `bill_payments` records the payment and the bill stays unchanged. `vw_bills` joins the two.
 
 # Part 3: Indexing, query processing and optimization
 
@@ -425,12 +432,12 @@ This is an estimate from list prices, not a quote. Atlas does not state the regi
 
 ## 7.1 One shipment through every system
 
-`part7_end_to_end.txt` follows one vaccine shipment through the API. The whole scenario took 17 s, checks included.
+`part7_end_to_end.txt` follows one vaccine shipment through the API. The whole scenario took 11 s, checks included.
 
 | Step | Where | Result |
 |---|---|---|
 | Staff book, reserve a dock and dispatch | API, core | one transaction each, risk score 60 |
-| The hubs learn about it | outbox, worker, Karachi, Lahore | confirmed by two hubs 1.3 s after the booking, at the slowest |
+| The hubs learn about it | outbox, worker, Karachi, Lahore | confirmed by two hubs 0.1 s after the booking, at the slowest |
 | The truck reports while its cooling fails | API, MongoDB | all 120 packets stored once |
 | The breach is found | worker, trigger | one critical alert, risk score 80; the core keeps 47 of the 120 readings |
 | Compliance officer acts, cargo is delivered | API, core | every change recorded with the user's name |
@@ -452,6 +459,27 @@ This is an estimate from list prices, not a quote. Atlas does not state the regi
 We tuned the rules on one set of simulated trips and measured them on another (`spoilage.txt`). Real trucks will be less regular. In the rescue test, a vaccine load worth 4.8 million rupees was warned about in minute 44, moved to a spare truck 23 minutes away and delivered without a breach. Without the move it would have passed −15 °C in minute 74.
 
 ![Figure 5. Temperature of the rescued shipment, from its compliance record. The dashed lines are the limits.](07_Evidence_Appendix/rescued_shipment.svg)
+
+### The web app
+
+One web app serves ten kinds of users with 21 pages. Each role sees only its own pages, and the API checks the role again on every request. The pages decide nothing themselves: they call the procedures of Part 2 and show the database's own message when it refuses something.
+
+| User | Pages | Database feature that it shows |
+|---|---|---|
+| Visitor | home, quote, track | price function; only harmless columns are public |
+| Customer | shipments, book, live shipment, invoices and claims | row-level security, credit check, two databases on one page |
+| Driver, on a phone | my trip, on the road, deliver | status rules, one transaction for the delivery and its signature |
+| Dispatcher | dispatch board, live operations | matching trucks, early warning, rescue options |
+| Hub staff | gate and docks | exclusion constraint: two users, same slot |
+| Quality, fleet, finance | breach cases, trucks, bills | triggers, audit trail, credit |
+| Hub manager, executive | hub performance, overview, routes | views, materialized view, fragments |
+| IT administrator | system status, database lab | replication delay, plans, isolation levels, deadlock |
+
+<figure class="two"><img src="07_Evidence_Appendix/screenshots/web_warning.png" alt=""><img src="07_Evidence_Appendix/screenshots/web_driver_warning.png" alt=""><figcaption>Figure 6. The same warning on the dispatcher's laptop and on the driver's phone. The cargo is still within its limits.</figcaption></figure>
+
+`web_app.txt` is a test in a real browser. All 67 checks pass: the whole story from booking to the value saved, five rounds of two users on one slot with exactly one booking each, every role on a laptop and on a phone, errors in plain words, and the lab. In the story the warning appeared 15 s after the truck left, before the limit was reached. A stopped hub was shown as down after WEBDOWN s.
+
+**Safe by design.** The database lab runs only fixed experiments, and those that write use a small database of their own. The web app has no access to Docker and does not know the password of the database owner.
 
 ## 7.2 What if
 
@@ -520,7 +548,7 @@ The price is fewer places to survive a disaster, and slower national reports.
 | Trucks drive at 60 km/h on roads 1.3 times the straight line | used for rescue times. Traffic or closed roads make an option late |
 | The busiest 1% of trucks keep 40% of the readings | true in our seed data. If it changes, hash partitions become more even, but our indexes still work |
 
-**Limits.** All sites run on one computer, so the delays between cities are calculated, not measured. Trucks are simulated. The system is used through its API and the API's test page at `/docs`; it has no screens for staff yet.
+**Limits.** All sites run on one computer, so the delays between cities are calculated, not measured. Trucks are simulated. Drivers, prices and the demo users are sample data, marked as such in the SQL file. A demo truck drives in fast motion, so its sensor times are set back to make the trip end now. In the web app a customer's bill is a list entry, not a tax invoice, and payments are typed in by finance, not received from a bank.
 
 **Lessons learned**
 
@@ -528,7 +556,7 @@ The price is fewer places to survive a disaster, and slower national reports.
 - An index that still has to fetch a fifth of the data helps little (6.1). In one earlier run it was even slower, so we measure more than once.
 - Synchronous replication in both directions can deadlock across servers, where no server sees it.
 - Saving a message in the same transaction as the change made crashes harmless. We killed the worker five times in one stream and lost nothing.
-- Repeat the failure tests. Three faults appeared only in some runs: a hub link that stayed down for three minutes, an API that refused staff for seconds after the core was back (now 0.8 s), and a rewind without its log file (5.6). Each is fixed and has a test or a watcher.
+- Repeat the failure tests. Three faults appeared only in some runs: a hub link that stayed down for three minutes, an API that refused staff for seconds after the core was back (now below 1 s), and a rewind without its log file (5.6). Each is fixed and has a test or a watcher.
 - Our first forecast gave false warnings for dairy, whose range is narrow. Testing on fresh trips showed it, and checking three time windows fixed it.
 
 # AI and sources declaration

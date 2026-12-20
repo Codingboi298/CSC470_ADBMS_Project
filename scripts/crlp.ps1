@@ -44,15 +44,26 @@ function Initialize-Crlp {
     Update-EnvFile
 }
 
+# A rebuild needs internet now and then. Without it, the images from the last start are used.
+function Update-Images {
+    docker compose build core_db setup api worker demo
+    if ($LASTEXITCODE -eq 0) { return }
+    foreach ($image in 'crlp-core-db', 'crlp-setup', 'crlp-services') {
+        if (-not (docker image ls --quiet $image)) { Stop-WithError 'The containers could not be built. The first start needs internet access. See the messages above.' }
+    }
+    Write-Host 'The containers could not be rebuilt, perhaps because there is no internet. Starting the version that was built before.' -ForegroundColor Yellow
+}
+
 function Start-Stack {
     $timer = [Diagnostics.Stopwatch]::StartNew()
-    docker compose up --detach --build setup  # the databases, then the set-up program
+    Update-Images
+    docker compose up --detach --no-build setup  # the databases, then the set-up program
     if ($LASTEXITCODE -ne 0) { Stop-WithError 'The databases did not start. See the messages above.' }
     $id = docker compose ps --all --quiet setup
     docker logs --follow --since (docker inspect --format '{{.State.StartedAt}}' $id) $id
     $code = docker wait $id
     if ($code -ne '0') { Stop-WithError 'Setup failed. Run ".\crlp logs setup" for the full output.' }
-    docker compose up --detach --build --wait --no-deps api worker demo
+    docker compose up --detach --no-build --wait --no-deps api worker demo
     if ($LASTEXITCODE -ne 0) { Stop-WithError 'The services did not start. Run ".\crlp logs api" for details.' }
     Write-Host ('CRLP is ready. Total time: {0:N0} seconds.' -f $timer.Elapsed.TotalSeconds) -ForegroundColor Green
 }

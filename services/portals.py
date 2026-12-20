@@ -34,7 +34,7 @@ def network():
         return {
             "hubs": conn.execute("SELECT h.hub_id, h.hub_code, h.hub_name, h.city, l.latitude, l.longitude FROM hubs h JOIN hub_locations l USING (hub_id) ORDER BY h.hub_id").fetchall(),
             "cargo": conn.execute("SELECT * FROM cargo_rules ORDER BY min_temp_c").fetchall(),
-            "rates": conn.execute("SELECT * FROM rate_card ORDER BY origin_hub_id, dest_hub_id, cargo_category").fetchall(),
+            "rates": conn.execute("SELECT * FROM rate_card JOIN routes USING (origin_hub_id, dest_hub_id) ORDER BY origin_hub_id, dest_hub_id, cargo_category").fetchall(),
         }
 
 
@@ -98,7 +98,7 @@ def my_shipment(shipment_id: int, user: Customer):
         ship["proof"] = conn.execute("SELECT receiver_name, packages_received, signature_path, note, signed_at FROM proofs_of_delivery WHERE shipment_id = %s", (shipment_id,)).fetchone()
         ship["decision"] = conn.execute("SELECT decision, reason, decided_at FROM cargo_decisions WHERE shipment_id = %s", (shipment_id,)).fetchone()
         ship["claim"] = conn.execute("SELECT claim_id, amount_pkr, claim_status, answer FROM claims WHERE shipment_id = %s", (shipment_id,)).fetchone()
-        ship["road_km"] = conn.execute("SELECT road_km FROM rate_card WHERE origin_hub_id = %s AND dest_hub_id = %s LIMIT 1", (ship["origin_hub_id"], ship["dest_hub_id"])).fetchone()["road_km"]
+        ship["road_km"] = conn.execute("SELECT road_km FROM routes WHERE origin_hub_id = %s AND dest_hub_id = %s", (ship["origin_hub_id"], ship["dest_hub_id"])).fetchone()["road_km"]
     # Only now, with the owner confirmed, are the sensor readings fetched from MongoDB
     ship["live"] = live.state(shipment_id, ship["req_min_temp_c"], ship["req_max_temp_c"], ship["origin_hub_id"], ship["dest_hub_id"], ship["road_km"])
     ship["curve"] = live.curve(shipment_id)
@@ -143,7 +143,7 @@ TRIP = """
            s.shipment_id, s.tracking_number, s.cargo_category, s.cargo_weight_kg, s.req_min_temp_c, s.req_max_temp_c, s.shipment_status, s.breach_count, s.declared_value_pkr,
            s.origin_hub_id, s.dest_hub_id, o.city AS from_city, d.city AS to_city, k.road_km, w.warning_id, w.raised_at_utc AS warned_at
     FROM driver_trips t JOIN drivers v USING (driver_id) JOIN shipments s USING (shipment_id) JOIN reefer_units r ON r.reefer_id = t.reefer_id
-    JOIN hubs o ON o.hub_id = s.origin_hub_id JOIN hubs d ON d.hub_id = s.dest_hub_id JOIN rate_card k USING (origin_hub_id, dest_hub_id, cargo_category)
+    JOIN hubs o ON o.hub_id = s.origin_hub_id JOIN hubs d ON d.hub_id = s.dest_hub_id JOIN routes k USING (origin_hub_id, dest_hub_id)
     LEFT JOIN early_warnings w ON w.shipment_id = s.shipment_id AND w.warning_status = 'OPEN'
 """
 
@@ -223,7 +223,7 @@ def for_device(shipment_id: int):
                    EXISTS (SELECT 1 FROM early_warnings w WHERE w.shipment_id = s.shipment_id AND w.warning_status = 'CLOSED') AS warning_closed,
                    (SELECT greatest(extract(epoch FROM b.slot_start_utc - a.decided_at_utc) / 60, 0)::int FROM rescue_actions a JOIN dock_reservations b USING (reservation_id)
                     WHERE a.shipment_id = s.shipment_id ORDER BY a.action_id DESC LIMIT 1) AS dock_minutes
-            FROM shipments s JOIN rate_card c USING (origin_hub_id, dest_hub_id, cargo_category) WHERE s.shipment_id = %s""", (shipment_id,)).fetchone(), "This shipment")
+            FROM shipments s JOIN routes c USING (origin_hub_id, dest_hub_id) WHERE s.shipment_id = %s""", (shipment_id,)).fetchone(), "This shipment")
 
 
 # ---------------------------------------------------------------------- dispatcher

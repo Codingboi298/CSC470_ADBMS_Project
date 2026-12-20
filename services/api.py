@@ -48,8 +48,6 @@ app = FastAPI(title="CRLP cold-chain API", lifespan=lifespan)
 
 
 answer_errors(app)
-app.include_router(portals.router)
-app.include_router(control.router)
 
 
 # ------------------------------------------------------------------------- sign in
@@ -406,15 +404,16 @@ def rescue_with_dock(shipment_id: int, body: DockRescue, user: AlertHandler):
     return {"reservation_id": row["p_reservation_id"]}
 
 
-def record_page(conn, shipment_id: int) -> str:
-    ship = shipment_details(conn, shipment_id)
-    warnings = conn.execute("SELECT * FROM early_warnings WHERE shipment_id = %s ORDER BY warning_id", (shipment_id,)).fetchall()
-    actions = conn.execute("""
-        SELECT a.*, r.unit_code AS new_truck, d.dock_code FROM rescue_actions a LEFT JOIN reefer_units r ON r.reefer_id = a.new_reefer_id
-        LEFT JOIN dock_reservations b USING (reservation_id) LEFT JOIN loading_docks d USING (dock_id)
-        WHERE a.shipment_id = %s ORDER BY a.action_id""", (shipment_id,)).fetchall()
-    proof = conn.execute("SELECT * FROM proofs_of_delivery WHERE shipment_id = %s", (shipment_id,)).fetchone()
-    decision = conn.execute("SELECT * FROM cargo_decisions WHERE shipment_id = %s", (shipment_id,)).fetchone()
+def record_page(shipment_id: int) -> str:
+    with database() as conn:  # given back before the slower work, so that other requests do not wait for it
+        ship = shipment_details(conn, shipment_id)
+        warnings = conn.execute("SELECT * FROM early_warnings WHERE shipment_id = %s ORDER BY warning_id", (shipment_id,)).fetchall()
+        actions = conn.execute("""
+            SELECT a.*, r.unit_code AS new_truck, d.dock_code FROM rescue_actions a LEFT JOIN reefer_units r ON r.reefer_id = a.new_reefer_id
+            LEFT JOIN dock_reservations b USING (reservation_id) LEFT JOIN loading_docks d USING (dock_id)
+            WHERE a.shipment_id = %s ORDER BY a.action_id""", (shipment_id,)).fetchall()
+        proof = conn.execute("SELECT * FROM proofs_of_delivery WHERE shipment_id = %s", (shipment_id,)).fetchone()
+        decision = conn.execute("SELECT * FROM cargo_decisions WHERE shipment_id = %s", (shipment_id,)).fetchone()
     series = list(readings.find({"shipment_id": shipment_id, "is_duplicate": False}, {"_id": 0, "recorded_at_utc": 1, "metrics": 1, "excursion": 1}).sort("recorded_at_utc", 1))
     return build(ship, series, warnings, actions, proof, decision)
 
@@ -422,8 +421,7 @@ def record_page(conn, shipment_id: int) -> str:
 @app.get("/shipments/{shipment_id}/record", response_class=HTMLResponse, tags=["Preventing spoilage"])
 def compliance_record(shipment_id: int, _: AnyUser):
     """A printable page with the temperature history and every decision."""
-    with database() as conn:
-        return record_page(conn, shipment_id)
+    return record_page(shipment_id)
 
 
 @app.get("/my/shipments/{shipment_id}/record", response_class=HTMLResponse, tags=["Customer pages"])
@@ -431,8 +429,7 @@ def my_certificate(shipment_id: int, user: Customer):
     """The same page for the customer, after the database has confirmed that the shipment is theirs."""
     with portal(user) as conn:
         one_or_404(conn.execute("SELECT 1 FROM shipments WHERE shipment_id = %s", (shipment_id,)).fetchone(), "This shipment")
-    with database() as conn:
-        return record_page(conn, shipment_id)
+    return record_page(shipment_id)
 
 
 # ------------------------------------------------------------------------- reports
@@ -494,5 +491,7 @@ def health():
     return {"status": "ok"}
 
 
-# The web app. Last, so that every address above comes first.
+# Addresses are tried in this order: first the busy ones above, then the pages of each role, then the files of the web app
+app.include_router(portals.router)
+app.include_router(control.router)
 app.mount("/", StaticFiles(directory="web", html=True, check_dir=False), name="web")

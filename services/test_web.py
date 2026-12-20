@@ -432,7 +432,12 @@ def last_booking() -> int:
         return conn.execute("SELECT max(reservation_id) FROM dock_reservations").fetchone()[0]
 
 
-def forget(s: Session, bookings_before: int) -> None:
+def demo_settings() -> dict | None:
+    with mongo() as client:
+        return client["crlp_demo"]["settings"].find_one({"_id": "demo"})
+
+
+def forget(s: Session, bookings_before: int, settings_before: dict | None) -> None:
     """Removes the bookings of "Two users, same slot" and what the story added to the portal tables. Session.remove() deletes the shipments."""
     settle()
     for hub in HUBS:
@@ -451,6 +456,9 @@ def forget(s: Session, bookings_before: int) -> None:
         conn.execute("DELETE FROM truck_service WHERE reefer_id = ANY(%s)", (s.trucks,))
     with mongo() as client:
         client["crlp_demo"]["runs"].delete_many({"_id": {"$in": s.shipments}})
+        client["crlp_demo"]["settings"].delete_many({})  # back to the choices from before the test
+        if settings_before:
+            client["crlp_demo"]["settings"].insert_one(settings_before)
 
 
 SECTIONS = {"story": story, "slot": same_slot, "breach": nobody_acts, "roles": every_page, "lab": lab, "down": databases_down}
@@ -459,6 +467,7 @@ SECTIONS = {"story": story, "slot": same_slot, "breach": nobody_acts, "roles": e
 def main(*wanted: str) -> bool:
     """All sections, or only the named ones. Pictures for the report are taken if WEB_PICTURES=yes."""
     out, s, bookings_before = Report("web_app", "The web app in a real browser"), Session(), last_booking()
+    settings_before = demo_settings()
     with sync_playwright() as play:
         browser = play.chromium.launch()
         office = Office(browser)
@@ -474,7 +483,7 @@ def main(*wanted: str) -> bool:
                 out(f"Open window: {page.url}: {' | '.join(page.locator('.note.bad, h1').all_inner_texts())}")
         finally:
             browser.close()
-            forget(s, bookings_before)
+            forget(s, bookings_before, settings_before)
             s.remove()
     equal, detail = hubs_equal_core()
     out.check("All three hubs equal the core database after the demo", equal, detail)

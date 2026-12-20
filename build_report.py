@@ -37,7 +37,8 @@ table { width: 100%; border-collapse: collapse; margin: 4pt 0 6pt; font-size: 8.
 th { background: #edf2f7; text-align: left; border-bottom: 1pt solid #1f5fa8; } th, td { padding: 2.2pt 4.5pt; vertical-align: top; } td { border-bottom: .5pt solid #d5dbe1; }
 tr { break-inside: avoid; } thead { display: table-header-group; }
 code { font: 92% Consolas, monospace; overflow-wrap: anywhere; } blockquote { margin: 4pt 0; padding: 2pt 8pt; border-left: 2pt solid #b3322b; font: 7.8pt Consolas, monospace; }
-figure { margin: 6pt 0; break-inside: avoid; } figure img { display: block; width: 100%; } img[src$="architecture.svg"] { width: 86%; margin: auto; } figcaption { font-size: 8pt; color: #5a6875; margin-top: 2pt; }
+figure { margin: 6pt 0; break-inside: avoid; } figure img { display: block; width: 100%; } img[src$="architecture.svg"] { width: 78%; margin: auto; } img[src$="er_diagram.svg"] { width: 88%; margin: auto; } figcaption { font-size: 8pt; color: #5a6875; margin-top: 2pt; }
+figure.two { display: grid; grid-template-columns: 3.85fr 1fr; gap: 8pt; align-items: start; } figure.two figcaption { grid-column: 1 / -1; margin: 0; }
 a { color: #1f5fa8; }
 """
 
