@@ -58,7 +58,7 @@ main > * + * { margin-top: var(--gap); }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 20px; }
 .facts dt { font-size: 15px; }
 .facts dd { font-weight: 600; }
-.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border: 1px solid var(--green); border-radius: 10px; overflow: hidden; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); border: 1px solid var(--green); border-radius: 10px; overflow: hidden; }
 .figures > div { padding: 14px 18px; border-left: 1px solid var(--leaf); }
 .figures > div:first-child { border-left: 0; }
 .figures dt { font-size: 15px; }

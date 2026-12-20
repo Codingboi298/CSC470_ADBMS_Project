@@ -19,5 +19,5 @@ export function duration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   return `${hours} h ${Math.round(minutes - hours * 60)} min`;
 }
-export const words = (value: string) => value.charAt(0) + value.slice(1).toLowerCase().replaceAll("_", " ");
+export const words = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).toLowerCase().replaceAll("_", " ");
 export const CARGO: Record<string, string> = { VACCINE: "Vaccines", PHARMA: "Medicine", DAIRY_MEAT: "Dairy and meat", CITRUS_MANGO: "Citrus and mango" };
