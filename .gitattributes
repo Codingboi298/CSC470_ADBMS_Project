@@ -4,5 +4,5 @@
 *.cmd text eol=crlf
 *.bat text eol=crlf
 # Not part of the submission ZIP
-PROJECT_PLAN.md export-ignore
-Project-*.docx export-ignore
+docs/PROJECT_PLAN.md export-ignore
+docs/Project-*.docx export-ignore

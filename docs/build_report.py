@@ -1,6 +1,6 @@
 """Builds CRLP_Group9_Final_Report.pdf from CRLP_Group9_Final_Report.md.
 
-Needs Chrome, Edge or Chromium, and: pip install -r requirements.txt
+Needs Chrome, Edge or Chromium, and: pip install -r docs/requirements.txt
 """
 from __future__ import annotations
 
@@ -14,9 +14,8 @@ from pathlib import Path
 import markdown
 import pymupdf
 
-ROOT = Path(__file__).resolve().parent
-SOURCE = ROOT / "CRLP_Group9_Final_Report.md"
-PDF = SOURCE.with_suffix(".pdf")
+SOURCE = Path(__file__).resolve().parent / "CRLP_Group9_Final_Report.md"
+PDF = SOURCE.parents[1] / "CRLP_Group9_Final_Report.pdf"
 MAX_PAGES = 18
 BROWSERS = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -56,7 +55,7 @@ def main() -> None:
     body = re.sub(r"(\d) (ms|s|MB|GB|min|km|µs|pages|minutes|seconds)\b", "\\1\u00a0\\2", body)  # keep numbers with their units
     with tempfile.TemporaryDirectory() as folder:
         page = Path(folder) / "report.html"
-        page.write_text(f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><base href="{ROOT.as_uri()}/"><title>CRLP final report, Group 9</title><style>{STYLE}</style><body>{body}</body></html>', encoding="utf-8")
+        page.write_text(f'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><base href="{SOURCE.parent.as_uri()}/"><title>CRLP final report, Group 9</title><style>{STYLE}</style><body>{body}</body></html>', encoding="utf-8")
         made = Path(folder) / "report.pdf"
         subprocess.run([browser(), "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--user-data-dir={folder}/profile", f"--print-to-pdf={made}", page.as_uri()],
                        check=True, capture_output=True, timeout=120)

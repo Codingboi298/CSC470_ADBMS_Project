@@ -18,7 +18,7 @@ const CITIES: Record<number, { name: string; lat: number; lon: number }> = {
   2: { name: "Lahore", lat: 31.5204, lon: 74.3587 },
   3: { name: "Islamabad", lat: 33.6844, lon: 73.0479 },
 };
-// Cities on the way, the same as in services/demo.py
+// Cities on the way, the same as in app/api/demo.py
 const VIA: Record<string, [number, number][]> = {
   "1-2": [[68.36, 25.39], [68.85, 27.71], [71.52, 30.16]],
   "1-3": [[68.36, 25.39], [68.85, 27.71], [71.52, 30.16], [73.08, 31.42], [72.7, 32.78]],

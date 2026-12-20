@@ -243,7 +243,7 @@ def failures(out: Report, s: Session) -> None:
     status, answer = s.dispatcher("GET", "/shipments")
     out.check("Staff get a clear message", status == 503, answer["detail"])
     status, answer = s.dispatcher("GET", "/hubs/lhr/shipments?limit=1")
-    out.check("Hub copies can still be read", status == 200 and len(answer) == 1)
+    out.check("Hub copies can still be read", status == 200 and len(answer) == 1, "" if status == 200 else f"{status}: {answer}")
     # The API has several processes. Enough requests at once reach every one of them.
     def all_answer() -> bool:
         with ThreadPoolExecutor(30) as clients:

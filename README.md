@@ -73,12 +73,12 @@ Write `./crlp.sh` instead of `.\crlp` on macOS and Linux.
 | `5` | fragments, quorum, joins over hubs, two-phase commit, network cut, failover | `06_Distributed_and_NoSQL` |
 | `6` | MongoDB documents, queries and indexes | `06_Distributed_and_NoSQL` |
 | `7` | one shipment through every system | `06_Distributed_and_NoSQL` |
-| `api` | sign-in, pages of each role, privacy between customers, competing users, crashes of the worker, a hub and the core | `services` |
-| `spoilage` | warnings on 2,400 simulated trips, door openings, rescues | `services` |
-| `story` | a vaccine load is booked, warned about, rescued and delivered | `services` |
-| `drills` | five failures while staff are working | `services` |
-| `load` | all operations together, up to the 3x peak | `services` |
-| `web` | the whole story, every role and the main errors, in a real browser | `services`, `web` |
+| `api` | sign-in, pages of each role, privacy between customers, competing users, crashes of the worker, a hub and the core | `tests` |
+| `spoilage` | warnings on 2,400 simulated trips, door openings, rescues | `tests` |
+| `story` | a vaccine load is booked, warned about, rescued and delivered | `tests` |
+| `drills` | five failures while staff are working | `tests` |
+| `load` | all operations together, up to the 3x peak | `tests` |
+| `web` | the whole story, every role and the main errors, in a real browser | `tests` |
 
 Parts 2 to 4 use a temporary copy of the database. Parts 5, `api`, `drills` and `web` stop containers and cut networks, then repair them. To do that, the test container controls Docker on this computer; it exists only while a test runs.
 
@@ -106,11 +106,13 @@ docker compose exec core_db psql -U postgres crlp_core
 | `03_Data_Generator` | data generator for seed 9 |
 | `04_…`, `05_…`, `06_…` | scripts for Parts 3 to 7 |
 | `07_Evidence_Appendix` | saved output; start with [EVIDENCE_INDEX.md](07_Evidence_Appendix/EVIDENCE_INDEX.md) |
-| `services` | API, sync worker, truck simulator, demo service, forecast and their tests |
-| `web` | pages of the web app; Docker builds them, so Node.js is not needed |
+| `app/api` | API, sync worker, truck simulator, demo service and forecast |
+| `app/web` | pages of the web app; Docker builds them, so Node.js is not needed |
+| `tests` | test runner and the tests of the app; Parts 2 to 7 keep theirs in their own folders |
+| `docs` | report source, demo script and viva questions |
 | `docker`, `scripts`, `compose.yaml` | containers, set-up and the commands above |
 
-To build the report PDF after changing the `.md` file, run `pip install -r requirements.txt` and `python build_report.py`.
+To build the report PDF after changing the `.md` file, run `pip install -r docs/requirements.txt` and `python docs/build_report.py`.
 
 ## If something goes wrong
 

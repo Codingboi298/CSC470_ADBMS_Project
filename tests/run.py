@@ -15,12 +15,12 @@ PARTS = {
     "5": "06_Distributed_and_NoSQL/run_part5.py",
     "6": "06_Distributed_and_NoSQL/run_part6.py",
     "7": "06_Distributed_and_NoSQL/run_part7.py",
-    "api": "services/test_services.py",
-    "spoilage": "services/test_spoilage.py",
-    "story": "services/test_story.py",
-    "drills": "services/test_drills.py",
-    "load": "services/test_load.py",
-    "web": "services/test_web.py",
+    "api": "tests/test_services.py",
+    "spoilage": "tests/test_spoilage.py",
+    "story": "tests/test_story.py",
+    "drills": "tests/test_drills.py",
+    "load": "tests/test_load.py",
+    "web": "tests/test_web.py",
 }
 BY_NAME_ONLY = ("drills", "load", "web")  # "web" needs its own image with a browser
 

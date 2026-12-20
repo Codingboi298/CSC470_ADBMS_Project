@@ -478,7 +478,8 @@ def hub_shipments(tag: Literal["khi", "lhr", "isb"], _: AnyUser, destination: in
             rows = conn.execute("""SELECT shipment_id, tracking_number, origin_hub_id, dest_hub_id, shipment_status, cargo_category, breach_count FROM shipments_all
                 WHERE %(d)s::int IS NULL OR dest_hub_id = %(d)s ORDER BY shipment_id DESC LIMIT %(n)s""", {"d": destination, "n": limit}).fetchall()
         return rows_as_json(rows)
-    except (psycopg.OperationalError, PoolTimeout):
+    except (psycopg.OperationalError, PoolTimeout) as error:
+        print(f"Hub {tag}: {error!r}", flush=True)
         raise HTTPException(503, f"The {tag.upper()} hub cannot be reached.") from None
 
 

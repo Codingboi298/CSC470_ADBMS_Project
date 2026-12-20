@@ -479,6 +479,11 @@ def main(*wanted: str) -> bool:
         except Exception:
             # The browser tool puts typed text, so also the password, into its error messages
             out.check("The test ran to its end", False, traceback.format_exc().replace(PASSWORD, "(hidden)"))
+            with core() as conn, mongo() as client:
+                for ship in s.shipments:
+                    state = conn.execute("SELECT shipment_status, breach_count, (SELECT count(*) FROM compliance_breach_alerts a WHERE a.shipment_id = s.shipment_id) FROM shipments s WHERE shipment_id = %s", (ship,)).fetchone()
+                    packets = {kind: client["crlp_telemetry"]["sensor_logs"].count_documents({"shipment_id": ship, "sync_state": kind}) for kind in ("NEW", "DONE")}
+                    out(f"Shipment {ship}: status, breaches, alerts {state}; readings {packets}")
             for page in (p for c in browser.contexts for p in c.pages):
                 out(f"Open window: {page.url}: {' | '.join(page.locator('.note.bad, h1').all_inner_texts())}")
         finally:

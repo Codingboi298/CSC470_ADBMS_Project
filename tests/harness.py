@@ -11,7 +11,7 @@ from pathlib import Path
 
 from common import pg
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 LOGS = ROOT / "07_Evidence_Appendix" / "logs"
 
 

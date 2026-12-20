@@ -4,84 +4,84 @@
   "light": {
     "OP1 reserve dock": {
       "asked_per_s": 12.0,
-      "reached_per_s": 11.99,
-      "median_ms": 18.26,
-      "p95_ms": 90.05,
+      "reached_per_s": 12.0,
+      "median_ms": 11.79,
+      "p95_ms": 46.07,
       "target_ms": 80,
       "errors": 0
     },
     "OP2 dispatch": {
       "asked_per_s": 9.0,
-      "reached_per_s": 8.99,
-      "median_ms": 22.29,
-      "p95_ms": 105.3,
+      "reached_per_s": 9.0,
+      "median_ms": 14.15,
+      "p95_ms": 44.32,
       "target_ms": 100,
       "errors": 0
     },
     "OP3 readings x25": {
       "asked_per_s": 10.0,
       "reached_per_s": 10.0,
-      "median_ms": 7.34,
-      "p95_ms": 42.15,
+      "median_ms": 5.36,
+      "p95_ms": 14.19,
       "target_ms": 50,
       "errors": 0
     },
     "OP4 free docks": {
       "asked_per_s": 40.0,
-      "reached_per_s": 39.97,
-      "median_ms": 8.67,
-      "p95_ms": 54.53,
+      "reached_per_s": 39.99,
+      "median_ms": 5.65,
+      "p95_ms": 16.54,
       "target_ms": 30,
       "errors": 0
     },
     "OP5 compliance record": {
       "asked_per_s": 8.0,
       "reached_per_s": 8.0,
-      "median_ms": 34.16,
-      "p95_ms": 149.45,
+      "median_ms": 19.38,
+      "p95_ms": 58.01,
       "target_ms": 150,
       "errors": 0
     },
     "OP7 cross-hub list": {
       "asked_per_s": 3.0,
       "reached_per_s": 3.0,
-      "median_ms": 27.39,
-      "p95_ms": 86.24,
+      "median_ms": 16.98,
+      "p95_ms": 46.79,
       "target_ms": 500,
       "errors": 0
     },
     "OP8 dashboard": {
       "asked_per_s": 0.01,
       "reached_per_s": 0.03,
-      "median_ms": 6.33,
-      "p95_ms": 6.33,
+      "median_ms": 5.44,
+      "p95_ms": 5.44,
       "target_ms": 3000,
       "errors": 0
     },
     "OP6 breach alert": {
       "asked_per_s": 4.5,
       "reached_per_s": 4.5,
-      "median_ms": 58.0,
+      "median_ms": 51.0,
       "p95_ms": 102.0,
       "target_ms": 200,
       "errors": 0
     },
     "cores_used": {
+      "api": 0.34,
+      "worker": 0.13,
       "demo": 0.02,
-      "worker": 0.16,
-      "api": 0.49,
-      "pg_khi_standby": 0.03,
-      "pg_lhr": 0.08,
-      "pg_isb": 0.12,
-      "core_db": 0.4,
-      "mongo": 0.24,
-      "pg_khi": 0.09,
-      "load generator": 0.11
+      "pg_khi_standby": 0.02,
+      "pg_lhr": 0.1,
+      "pg_isb": 0.11,
+      "core_db": 0.31,
+      "mongo": 0.17,
+      "pg_khi": 0.1,
+      "load generator": 0.08
     },
     "after": {
-      "waiting_readings": 0,
-      "waiting_hub_changes": 1,
-      "caught_up_s": 0.1
+      "waiting_readings": 25,
+      "waiting_hub_changes": 7,
+      "caught_up_s": 0.0
     },
     "accepted_readings": 7500,
     "unanswered_readings": 0,
@@ -91,84 +91,84 @@
   "half": {
     "OP1 reserve dock": {
       "asked_per_s": 20.0,
-      "reached_per_s": 19.97,
-      "median_ms": 25.15,
-      "p95_ms": 330.07,
+      "reached_per_s": 20.0,
+      "median_ms": 11.59,
+      "p95_ms": 33.22,
       "target_ms": 80,
       "errors": 0
     },
     "OP2 dispatch": {
       "asked_per_s": 15.0,
       "reached_per_s": 15.0,
-      "median_ms": 30.44,
-      "p95_ms": 286.38,
+      "median_ms": 14.24,
+      "p95_ms": 39.13,
       "target_ms": 100,
       "errors": 0
     },
     "OP3 readings x25": {
       "asked_per_s": 16.67,
       "reached_per_s": 16.67,
-      "median_ms": 14.23,
-      "p95_ms": 192.87,
+      "median_ms": 5.23,
+      "p95_ms": 12.93,
       "target_ms": 50,
       "errors": 0
     },
     "OP4 free docks": {
       "asked_per_s": 66.67,
-      "reached_per_s": 66.62,
-      "median_ms": 13.52,
-      "p95_ms": 280.71,
+      "reached_per_s": 66.66,
+      "median_ms": 5.79,
+      "p95_ms": 14.43,
       "target_ms": 30,
       "errors": 0
     },
     "OP5 compliance record": {
       "asked_per_s": 13.33,
       "reached_per_s": 13.33,
-      "median_ms": 41.78,
-      "p95_ms": 446.3,
+      "median_ms": 20.62,
+      "p95_ms": 36.28,
       "target_ms": 150,
       "errors": 0
     },
     "OP7 cross-hub list": {
       "asked_per_s": 5.0,
       "reached_per_s": 5.0,
-      "median_ms": 33.39,
-      "p95_ms": 269.96,
+      "median_ms": 17.2,
+      "p95_ms": 31.08,
       "target_ms": 500,
       "errors": 0
     },
     "OP8 dashboard": {
       "asked_per_s": 0.01,
       "reached_per_s": 0.03,
-      "median_ms": 16.36,
-      "p95_ms": 16.36,
+      "median_ms": 26.43,
+      "p95_ms": 26.43,
       "target_ms": 3000,
       "errors": 0
     },
     "OP6 breach alert": {
       "asked_per_s": 7.5,
       "reached_per_s": 7.5,
-      "median_ms": 59.0,
-      "p95_ms": 140.0,
+      "median_ms": 39.0,
+      "p95_ms": 101.0,
       "target_ms": 200,
       "errors": 0
     },
     "cores_used": {
-      "demo": 0.03,
-      "worker": 0.18,
-      "api": 0.77,
-      "pg_khi_standby": 0.03,
-      "pg_lhr": 0.09,
-      "pg_isb": 0.08,
-      "core_db": 0.48,
-      "mongo": 0.33,
-      "pg_khi": 0.13,
-      "load generator": 0.15
+      "api": 0.52,
+      "worker": 0.13,
+      "demo": 0.02,
+      "pg_khi_standby": 0.02,
+      "pg_lhr": 0.06,
+      "pg_isb": 0.06,
+      "core_db": 0.34,
+      "mongo": 0.24,
+      "pg_khi": 0.07,
+      "load generator": 0.12
     },
     "after": {
       "waiting_readings": 0,
-      "waiting_hub_changes": 0,
-      "caught_up_s": 0.0
+      "waiting_hub_changes": 5,
+      "caught_up_s": 0.1
     },
     "accepted_readings": 12500,
     "unanswered_readings": 0,
@@ -178,83 +178,83 @@
   "normal": {
     "OP1 reserve dock": {
       "asked_per_s": 40.0,
-      "reached_per_s": 37.8,
-      "median_ms": 458.67,
-      "p95_ms": 2099.53,
+      "reached_per_s": 39.92,
+      "median_ms": 40.68,
+      "p95_ms": 325.28,
       "target_ms": 80,
       "errors": 0
     },
     "OP2 dispatch": {
       "asked_per_s": 30.0,
-      "reached_per_s": 28.38,
-      "median_ms": 462.0,
-      "p95_ms": 2013.33,
+      "reached_per_s": 29.92,
+      "median_ms": 43.64,
+      "p95_ms": 322.06,
       "target_ms": 100,
       "errors": 0
     },
     "OP3 readings x25": {
       "asked_per_s": 33.33,
-      "reached_per_s": 31.56,
-      "median_ms": 318.93,
-      "p95_ms": 1950.11,
+      "reached_per_s": 33.29,
+      "median_ms": 19.27,
+      "p95_ms": 194.49,
       "target_ms": 50,
       "errors": 0
     },
     "OP4 free docks": {
       "asked_per_s": 133.33,
-      "reached_per_s": 126.13,
-      "median_ms": 439.78,
-      "p95_ms": 2012.59,
+      "reached_per_s": 133.06,
+      "median_ms": 24.65,
+      "p95_ms": 286.23,
       "target_ms": 30,
       "errors": 0
     },
     "OP5 compliance record": {
       "asked_per_s": 26.67,
-      "reached_per_s": 25.24,
-      "median_ms": 653.6,
-      "p95_ms": 2837.66,
+      "reached_per_s": 26.59,
+      "median_ms": 64.09,
+      "p95_ms": 454.26,
       "target_ms": 150,
       "errors": 0
     },
     "OP7 cross-hub list": {
       "asked_per_s": 10.0,
-      "reached_per_s": 9.47,
-      "median_ms": 408.82,
-      "p95_ms": 2494.23,
+      "reached_per_s": 9.98,
+      "median_ms": 44.37,
+      "p95_ms": 290.64,
       "target_ms": 500,
       "errors": 0
     },
     "OP8 dashboard": {
       "asked_per_s": 0.03,
       "reached_per_s": 0.03,
-      "median_ms": 64.6,
-      "p95_ms": 64.6,
+      "median_ms": 35.03,
+      "p95_ms": 35.03,
       "target_ms": 3000,
       "errors": 0
     },
     "OP6 breach alert": {
       "asked_per_s": 15.0,
       "reached_per_s": 15.0,
-      "median_ms": 62.0,
-      "p95_ms": 196.0,
+      "median_ms": 47.0,
+      "p95_ms": 195.0,
       "target_ms": 200,
       "errors": 0
     },
     "cores_used": {
-      "demo": 0.03,
-      "worker": 0.26,
-      "api": 1.22,
+      "api": 1.08,
+      "worker": 0.27,
+      "demo": 0.02,
       "pg_khi_standby": 0.03,
       "pg_lhr": 0.1,
       "pg_isb": 0.11,
-      "core_db": 0.67,
-      "mongo": 0.44,
+      "core_db": 0.64,
+      "mongo": 0.41,
       "pg_khi": 0.11,
-      "load generator": 0.2
+      "load generator": 0.21
     },
     "after": {
       "waiting_readings": 0,
-      "waiting_hub_changes": 4,
+      "waiting_hub_changes": 0,
       "caught_up_s": 0.0
     },
     "accepted_readings": 25000,
@@ -265,82 +265,82 @@
   "peak": {
     "OP1 reserve dock": {
       "asked_per_s": 120,
-      "reached_per_s": 39.41,
-      "median_ms": 29651.52,
-      "p95_ms": 58447.56,
+      "reached_per_s": 42.65,
+      "median_ms": 24631.34,
+      "p95_ms": 51846.29,
       "target_ms": 80,
       "errors": 0
     },
     "OP2 dispatch": {
       "asked_per_s": 90,
-      "reached_per_s": 29.56,
-      "median_ms": 29602.04,
-      "p95_ms": 58497.31,
+      "reached_per_s": 32.0,
+      "median_ms": 24602.27,
+      "p95_ms": 51787.89,
       "target_ms": 100,
       "errors": 0
     },
     "OP3 readings x25": {
       "asked_per_s": 100,
-      "reached_per_s": 32.84,
-      "median_ms": 29490.96,
-      "p95_ms": 58245.24,
+      "reached_per_s": 35.56,
+      "median_ms": 24496.21,
+      "p95_ms": 51635.78,
       "target_ms": 50,
       "errors": 0
     },
     "OP4 free docks": {
       "asked_per_s": 400,
-      "reached_per_s": 131.36,
-      "median_ms": 29554.64,
-      "p95_ms": 58451.95,
+      "reached_per_s": 142.2,
+      "median_ms": 24580.73,
+      "p95_ms": 51747.83,
       "target_ms": 30,
       "errors": 0
     },
     "OP5 compliance record": {
       "asked_per_s": 80,
-      "reached_per_s": 26.27,
-      "median_ms": 29787.07,
-      "p95_ms": 58254.74,
+      "reached_per_s": 28.43,
+      "median_ms": 24672.53,
+      "p95_ms": 52157.02,
       "target_ms": 150,
       "errors": 0
     },
     "OP7 cross-hub list": {
       "asked_per_s": 30,
-      "reached_per_s": 9.85,
-      "median_ms": 29566.96,
-      "p95_ms": 58192.49,
+      "reached_per_s": 10.66,
+      "median_ms": 24533.14,
+      "p95_ms": 51908.81,
       "target_ms": 500,
       "errors": 0
     },
     "OP8 dashboard": {
       "asked_per_s": 0.08,
       "reached_per_s": 0.03,
-      "median_ms": 31033.15,
-      "p95_ms": 46716.36,
+      "median_ms": 27175.55,
+      "p95_ms": 41289.43,
       "target_ms": 3000,
       "errors": 0
     },
     "OP6 breach alert": {
       "asked_per_s": 45,
       "reached_per_s": 45.0,
-      "median_ms": 192.5,
-      "p95_ms": 964.0,
+      "median_ms": 425.5,
+      "p95_ms": 2626.0,
       "target_ms": 200,
       "errors": 0
     },
     "cores_used": {
+      "api": 1.3,
+      "worker": 0.41,
       "demo": 0.02,
-      "worker": 0.39,
-      "api": 1.31,
       "pg_khi_standby": 0.03,
       "pg_lhr": 0.11,
       "pg_isb": 0.11,
-      "core_db": 0.68,
-      "mongo": 0.46,
-      "pg_khi": 0.11,
-      "load generator": 0.18
+      "core_db": 0.72,
+      "mongo": 0.47,
+      "pg_khi": 0.12,
+      "load generator": 0.19
     },
     "after": {
-      "waiting_readings": 0,
+      "waiting_readings": 2025,
       "waiting_hub_changes": 0,
       "caught_up_s": 0.0
     },

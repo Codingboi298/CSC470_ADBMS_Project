@@ -72,7 +72,7 @@ case "$command" in
     status) prepare; docker compose ps --all ;;
     logs) prepare; shift; docker compose logs "$@" ;;
     verify) prepare; docker compose run --rm --no-deps setup python verify.py ;;
-    test) prepare; shift; image=tests; case " $* " in *" web "*) image=webtests ;; esac; docker compose build --quiet $image && docker compose run --rm $image "$@" ;;
+    test) prepare; shift; image=tests; case " $* " in *" web "*) image=webtests ;; esac; docker compose build --quiet $image || [ -n "$(docker image ls --quiet crlp-$image)" ] || fail "The test programs could not be built. The first test needs internet access."; docker compose run --rm $image "$@" ;;
     simulate) prepare; shift; docker compose run --rm --no-deps simulator "$@" ;;
     backup) prepare; docker compose exec -T -u postgres core_db backup.sh ;;
     reset)

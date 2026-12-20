@@ -5,10 +5,9 @@
 !03_Data_Generator/*.py
 !06_Distributed_and_NoSQL/*.sql
 !docker/
-!services/
+!app/
 !07_Evidence_Appendix/logs/*.json
 !07_Evidence_Appendix/logs/*.txt
-!web/
-web/node_modules
-web/dist
+app/web/node_modules
+app/web/dist
 **/__pycache__

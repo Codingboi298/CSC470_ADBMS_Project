@@ -74,7 +74,7 @@ switch ($Command) {
     'status' { Initialize-Crlp; docker compose ps --all; exit $LASTEXITCODE }
     'logs' { Initialize-Crlp; if ($Option) { docker compose logs $Option } else { docker compose logs }; exit $LASTEXITCODE }
     'verify' { Initialize-Crlp; docker compose run --rm --no-deps setup python verify.py; exit $LASTEXITCODE }
-    'test' { Initialize-Crlp; $parts = @(@($Option) + @($Rest) | Where-Object { $_ }); $image = if ($parts -contains 'web') { 'webtests' } else { 'tests' }; docker compose build --quiet $image; docker compose run --rm $image @parts; exit $LASTEXITCODE }
+    'test' { Initialize-Crlp; $parts = @(@($Option) + @($Rest) | Where-Object { $_ }); $image = if ($parts -contains 'web') { 'webtests' } else { 'tests' }; docker compose build --quiet $image; if ($LASTEXITCODE -ne 0 -and -not (docker image ls --quiet "crlp-$image")) { Stop-WithError 'The test programs could not be built. The first test needs internet access.' }; docker compose run --rm $image @parts; exit $LASTEXITCODE }
     'simulate' { Initialize-Crlp; docker compose run --rm --no-deps simulator $Option @Rest; exit $LASTEXITCODE }
     'backup' { Initialize-Crlp; docker compose exec -T -u postgres core_db backup.sh; exit $LASTEXITCODE }
     'reset' {

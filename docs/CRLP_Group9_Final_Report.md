@@ -70,7 +70,7 @@ That is two database products. Keeping them in step costs one Python worker. It 
 
 ## 1.5 Architecture
 
-![Figure 1. The running system. Arrows show who writes to whom.](01_Proposal_and_Architecture/Architecture_Diagrams/architecture.svg)
+![Figure 1. The running system. Arrows show who writes to whom.](../01_Proposal_and_Architecture/Architecture_Diagrams/architecture.svg)
 
 Every user works in the web app (7.1). Its pages are React files that the API serves itself, so it runs without internet and adds no server. A change and its message to the hubs are saved in one core transaction (the outbox table). The worker delivers each message and marks it. After a crash it simply tries again, because a hub ignores a version it already has.
 
@@ -78,7 +78,7 @@ Every user works in the web app (7.1). Its pages are React files that the API se
 
 ## 2.1 Schema and normal form
 
-![Figure 2. The ten core tables with their row counts.](01_Proposal_and_Architecture/Architecture_Diagrams/er_diagram.svg)
+![Figure 2. The ten core tables with their row counts.](../01_Proposal_and_Architecture/Architecture_Diagrams/er_diagram.svg)
 
 **1NF:** every column holds one value. Sensor details that differ by device go into one JSONB column that no rule depends on. **2NF:** the ten tables have single-column keys, so no partial dependency is possible. The price list of the web app has the key (origin, destination, cargo), and the road distance depends on the first two only. It is therefore split into `routes` and `rate_card`. **3NF and BCNF:** each determinant is a candidate key. Two splits were needed:
 
@@ -156,7 +156,7 @@ Strategy A is never an index; strategy B is an index. Each cell is the median ti
 
 ## 3.3 How the optimizer worked
 
-![Figure 3. Algebra trees of Q1 and Q5. σ is selection, π projection, ⋈ join, ⟕ left join, τ sort.](01_Proposal_and_Architecture/Architecture_Diagrams/algebra_trees.svg)
+![Figure 3. Algebra trees of Q1 and Q5. σ is selection, π projection, ⋈ join, ⟕ left join, τ sort.](../01_Proposal_and_Architecture/Architecture_Diagrams/algebra_trees.svg)
 
 **Q1.** *Heuristics:* the three conditions are pushed below the joins, so 441 of 110,000 shipments go on, and only the needed columns are kept. *Cost-based choices:* the smallest input, the filtered shipments, is joined first. Hash joins win because all 90,000 bills must be matched once and nothing is sorted. The access path is a full scan. With the partial index `ix_shipments_breached` it becomes an index scan.
 
@@ -232,7 +232,7 @@ The items are D1 (a dock), R1 (a truck) and S1 (a shipment). `schedules.py` chec
 
 **Schedule B:** r1(D1) r2(D1) w1(D1) w2(D1) r1(R1) w1(R1) c1 w2(S1) c2 r3(R1) r3(S1) w3(S1) c3 r4(S1) w4(S1) r4(D1) c4
 
-![Figure 4. Precedence graphs of both schedules, and the wait-for graph of the deadlock in 4.4.](01_Proposal_and_Architecture/Architecture_Diagrams/schedules_and_deadlock.svg)
+![Figure 4. Precedence graphs of both schedules, and the wait-for graph of the deadlock in 4.4.](../01_Proposal_and_Architecture/Architecture_Diagrams/schedules_and_deadlock.svg)
 
 | | Schedule A (T1 and T3 overlap) | Schedule B |
 |---|---|---|
@@ -415,7 +415,7 @@ Both indexes help. The first query gains less, because it still has to fetch 18%
 
 **We recommend managed databases:** Amazon RDS for PostgreSQL in the UAE region, MongoDB Atlas, and containers for our Python programs. A small company cannot watch standbys and backups day and night, and that is what the service sells. We keep our SQL, so moving back to our own servers stays possible. CockroachDB has no exclusion constraint for booking slots, so our most important rule would need new code.
 
-**Size and cost.** The load test shows the processor time that each part uses (7.2). At the 3x peak that adds up to about 3.2 cores for the API, 2.1 for the core, 1.5 for MongoDB and 0.8 for the worker. We plan to use about half of what we rent.
+**Size and cost.** The load test shows the processor time that each part uses (7.2). At the 3x peak that adds up to about 3.1 cores for the API, 2.0 for the core, 1.3 for MongoDB and 0.8 for the worker. We plan to use about half of what we rent.
 
 | Part | Normal month (730 h) | Cost | Extra for a 72 h peak | Cost |
 |---|---|---:|---|---:|
@@ -458,7 +458,7 @@ This is an estimate from list prices, not a quote. Atlas does not state the regi
 
 We tuned the rules on one set of simulated trips and measured them on another (`spoilage.txt`). Real trucks will be less regular. In the rescue test, a vaccine load worth 4.8 million rupees was warned about in minute 44, moved to a spare truck 23 minutes away and delivered without a breach. Without the move it would have passed −15 °C in minute 74.
 
-![Figure 5. Temperature of the rescued shipment, from its compliance record. The dashed lines are the limits.](07_Evidence_Appendix/rescued_shipment.svg)
+![Figure 5. Temperature of the rescued shipment, from its compliance record. The dashed lines are the limits.](../07_Evidence_Appendix/rescued_shipment.svg)
 
 ### The web app
 
@@ -475,9 +475,9 @@ One web app serves ten kinds of users with 21 pages. Each role sees only its own
 | Hub manager, executive | hub performance, overview, routes | views, materialized view, fragments |
 | IT administrator | system status, database lab | replication delay, plans, isolation levels, deadlock |
 
-<figure class="two"><img src="07_Evidence_Appendix/screenshots/web_warning.png" alt=""><img src="07_Evidence_Appendix/screenshots/web_driver_warning.png" alt=""><figcaption>Figure 6. The same warning on the dispatcher's laptop and on the driver's phone. The cargo is still within its limits.</figcaption></figure>
+<figure class="two"><img src="../07_Evidence_Appendix/screenshots/web_warning.png" alt=""><img src="../07_Evidence_Appendix/screenshots/web_driver_warning.png" alt=""><figcaption>Figure 6. The same warning on the dispatcher's laptop and on the driver's phone. The cargo is still within its limits.</figcaption></figure>
 
-`web_app.txt` is a test in a real browser. All 67 checks pass: the whole story from booking to the value saved, five rounds of two users on one slot with exactly one booking each, every role on a laptop and on a phone, errors in plain words, and the lab. In the story the warning appeared 15 s after the truck left, before the limit was reached. A stopped hub was shown as down after WEBDOWN s.
+`web_app.txt` is a test in a real browser. All 67 checks pass: the whole story from booking to the value saved, five rounds of two users on one slot with exactly one booking each, every role on a laptop and on a phone, errors in plain words, and the lab. In the story the warning appeared 15 s after the truck left, before the limit was reached. A stopped hub was shown as down after 4.4 s.
 
 **Safe by design.** The database lab runs only fixed experiments, and those that write use a small database of their own. The web app has no access to Docker and does not know the password of the database owner.
 
@@ -487,24 +487,24 @@ One web app serves ten kinds of users with 21 pages. Each role sees only its own
 
 We ran all eight operations together at four levels, 30 s each. The load generator and every database share one laptop with 4 cores. Times include waiting in the queue.
 
-| Operation | Target | 1/10 of peak: 82 of 82 requests/s | Half a normal day: 137 of 137 requests/s | Normal day: 273 of 273 requests/s | 3x peak: 306 of 820 requests/s |
+| Operation | Target | 1/10 of peak: 82 of 82 requests/s | Half a normal day: 137 of 137 requests/s | Normal day: 273 of 273 requests/s | 3x peak: 277 of 820 requests/s |
 |---|---:|---:|---:|---:|---:|
-| OP1 reserve dock | 80 ms | 34 ms | 39 ms | **337 ms** | **47.6 s** |
-| OP2 dispatch | 100 ms | 43 ms | 45 ms | **326 ms** | **47.4 s** |
-| OP3 readings x25 | 50 ms | 13 ms | 17 ms | **143 ms** | **47.4 s** |
-| OP4 free docks | 30 ms | 14 ms | **23 ms** | **301 ms** | **47.4 s** |
-| OP5 compliance record | 150 ms | 39 ms | 57 ms | **384 ms** | **48.6 s** |
-| OP6 breach alert | 200 ms | 100 ms | 101 ms | **225 ms** | **3.7 s** |
-| OP7 cross-hub list | 500 ms | 38 ms | 44 ms | 244 ms | **48.2 s** |
-| OP8 dashboard | 3.0 s | 6 ms | 5 ms | 50 ms | **38.4 s** |
+| OP1 reserve dock | 80 ms | 32 ms | 33 ms | **325 ms** | **56.1 s** |
+| OP2 dispatch | 100 ms | 38 ms | 39 ms | **322 ms** | **56.2 s** |
+| OP3 readings x25 | 50 ms | 11 ms | 13 ms | **194 ms** | **55.9 s** |
+| OP4 free docks | 30 ms | 14 ms | 14 ms | **286 ms** | **55.9 s** |
+| OP5 compliance record | 150 ms | 47 ms | 36 ms | **454 ms** | **56.4 s** |
+| OP6 breach alert | 200 ms | 101 ms | 101 ms | 194 ms | **2.0 s** |
+| OP7 cross-hub list | 500 ms | 35 ms | 32 ms | **291 ms** | **56.2 s** |
+| OP8 dashboard | 3.0 s | 5 ms | 6 ms | 62 ms | **42.2 s** |
 
 Each value is the time that 95% of requests stayed under, as the middle of 3 runs (`logs/load_runs`). Bold means that the target was missed in at least one run.
 
-**One laptop is fast enough for a tenth of the peak in 3 of 3 runs and for half of a normal day in 2 of 3** (missed at half: OP4 in 1 of 3 runs). **A normal day is at its limit:** it reached 271 to 273 of the 273 requests a second, but too slowly. At the 3x peak it does a third of the work and requests wait up to a minute. In every run no request failed, no dock was booked twice and every accepted reading was stored.
+**One laptop is fast enough for a tenth of the peak and for half of a normal day, in all 3 runs.** **A normal day is at its limit:** it reached 272 to 273 of the 273 requests a second, but too slowly. At the 3x peak it does a third of the work and requests wait up to a minute. In every run no request failed, no dock was booked twice and every accepted reading was stored.
 
-**What breaks first: processor time.** The containers used 1.6 of 4 cores at half of a normal day, 2.8 on a normal day and 3.4 at the peak, while the laptop's other programs needed some too. The API uses the most (1.3 cores), then the core database (0.7). **Cheapest fix:** run more API containers on another computer, because they keep no data. In the plan of 6.2 the whole peak costs $86 more for 72 hours. We have not measured this on a larger computer.
+**What breaks first: processor time.** The containers used 1.6 of 4 cores at half of a normal day, 3.0 on a normal day and 3.5 at the peak, while the laptop's other programs needed some too. The API uses the most (1.3 cores), then the core database (0.7). **Cheapest fix:** run more API containers on another computer, because they keep no data. In the plan of 6.2 the whole peak costs $86 more for 72 hours. We have not measured this on a larger computer.
 
-**What the test taught us.** In four earlier runs the API had only 512 MB of memory. The requests waiting at the peak filled it, the results were uneven, and two of the four runs fell below 90% of the normal rate. It now has 1 GB. A real service should also refuse requests early instead of letting them wait a minute; ours does not do that yet.
+**What the test taught us.** In four earlier runs the API had only 512 MB of memory. The requests waiting at the peak filled it, the results were uneven, and two of the four runs fell below 90% of the normal rate. It now has 1 GB. After we added the web app, two of three runs again fell below 90% (`before_fix_run_*.txt`). Both API versions, run in turn, were slow on the laptop at that time (`api_comparison.txt`), and the new one used 3 to 15% more processor time. Certificates now hold their database connection for a shorter time, but these runs varied too much to prove that this helped. A real service should also refuse requests early instead of letting them wait a minute; ours does not do that yet.
 
 ### A site fails during the peak
 
@@ -556,7 +556,7 @@ The price is fewer places to survive a disaster, and slower national reports.
 - An index that still has to fetch a fifth of the data helps little (6.1). In one earlier run it was even slower, so we measure more than once.
 - Synchronous replication in both directions can deadlock across servers, where no server sees it.
 - Saving a message in the same transaction as the change made crashes harmless. We killed the worker five times in one stream and lost nothing.
-- Repeat the failure tests. Three faults appeared only in some runs: a hub link that stayed down for three minutes, an API that refused staff for seconds after the core was back (now below 1 s), and a rewind without its log file (5.6). Each is fixed and has a test or a watcher.
+- Repeat the failure tests. Three faults appeared only in some runs: a hub link that stayed down for three minutes, an API that refused staff for seconds after the core was back (now 0.2 to 2.6 s), and a rewind without its log file (5.6). Each is fixed and has a test or a watcher. A fourth is open: once, a hub copy could not be read while the core was down. It did not happen again in 2,148 requests during two outages, and the API now records the reason.
 - Our first forecast gave false warnings for dairy, whose range is narrow. Testing on fresh trips showed it, and checking three time windows fixed it.
 
 # AI and sources declaration

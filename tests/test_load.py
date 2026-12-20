@@ -108,7 +108,7 @@ def run(requests: dict) -> list:
             timed.append([(n + 0.5) * SECONDS / len(items), name, method, path, json.dumps(body) if body is not None else None, {**headers, "Content-Type": "application/json"}])
     timed.sort(key=lambda r: r[0])
     start = time.monotonic() + 2  # this clock is shared by all processes and stands still while the computer sleeps
-    children = [subprocess.Popen([sys.executable, "docker/tests/loadgen.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) for _ in range(PROCESSES)]
+    children = [subprocess.Popen([sys.executable, "tests/loadgen.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) for _ in range(PROCESSES)]
     for n, child in enumerate(children):
         child.stdin.write(json.dumps({"start": start, "threads": 24, "requests": timed[n::PROCESSES]}))
         child.stdin.close()

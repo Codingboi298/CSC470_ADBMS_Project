@@ -1,13 +1,13 @@
 CRLP Group 9 (Seed 9) - The web app in a real browser
-Run at 2026-12-20 08:32:47 UTC
+Run at 2026-12-20 09:53:30 UTC
 Chromium 145.0.7632.6
 
 === The demo story, from booking to the value saved ===
-[PASS] The customer books a vaccine load at the quoted price: CRLP-9-0110001, PKR 180,200
+[PASS] The customer books a vaccine load at the quoted price: CRLP-9-0240498, PKR 180,200
 [PASS] The hub gives the load a dock and checks it in
 [PASS] The dispatcher gives it a truck and a driver
 [PASS] The driver checks the truck and leaves
-[PASS] Driver and dispatcher are warned while the cargo is still within its limits: after 15 s, 40 minutes before the limit
+[PASS] Driver and dispatcher are warned while the cargo is still within its limits: after 15 s, 38 minutes before the limit
 [PASS] The customer sees the warning too
 [PASS] The demo truck waits for a decision
 [PASS] The load moves to a spare truck, and the driver sees it at once: RF-1-0040 to RF-1-0052
@@ -36,10 +36,10 @@ Chromium 145.0.7632.6
 [PASS] Round 3: one booking, one refusal
 [PASS] Round 4: one booking, one refusal
 [PASS] Round 5: one booking, one refusal
-Winners: Clerk 2, Clerk 2, Clerk 2, Clerk 2, Clerk 1
+Winners: Clerk 1, Clerk 2, Clerk 2, Clerk 2, Clerk 2
 
 === Nobody acts: breach, quality decision, Finish demo ===
-[PASS] The breach becomes a case for the quality officer: CRLP-9-0110002
+[PASS] The breach becomes a case for the quality officer: CRLP-9-0240499
 [PASS] The decision is stored with its reason
 [PASS] Finish demo closes the open shipments and frees the truck: Delivered 1, cancelled 0 shipments, freed 5 docks and returned 0 trucks.
 [PASS] The truck can drive again
@@ -63,8 +63,8 @@ Winners: Clerk 2, Clerk 2, Clerk 2, Clerk 2, Clerk 1
 [PASS] Sign-in with the keyboard only
 
 === Database lab ===
-[PASS] Part 2: a query runs on the live data: 12 rows in 375 ms
-[PASS] Part 3: the fast version is faster: The fast version takes 119 times less time, for the same 340 rows.
+[PASS] Part 2: a query runs on the live data: 12 rows in 317 ms
+[PASS] Part 3: the fast version is faster: The fast version takes 80 times less time, for the same 340 rows.
 [PASS] Part 4: Deadlock, problem: Truck 1: 900 kg free, Truck 2: 900 kg free Now run the version with the cure.
 [PASS] Part 4: Deadlock, cure: Truck 1: 800 kg free, Truck 2: 800 kg free With the same order nobody can wait in a circle. Our procedures always lock customer, shipment, truck and trip in this order.
 [PASS] Part 4: Lost update, problem: Truck 1: 500 kg free. Correct is 1000 - 300 - 500 = 200. Now run the version with the cure.
@@ -76,6 +76,12 @@ Winners: Clerk 2, Clerk 2, Clerk 2, Clerk 2, Clerk 1
 [PASS] Part 5: fragments and delays
 [PASS] Part 6: the aggregation with and without its index
 
+=== A database stops, and the status page shows it ===
+[PASS] The stopped Lahore hub is shown within 10 seconds: 4.4 s after it stopped, 5.8 s after the command
+[PASS] The started hub is shown within 10 seconds: 0.9 s
+[PASS] Without the main database the page still loads and says so
+[PASS] The main database is back
+
 === The whole app ===
 [PASS] Only the four palette colours are on the screen: #40513B, #609966, #9DC08B, #EDF1D6
 [PASS] Only the four palette colours are in the styles: #40513B, #609966, #9DC08B, #EDF1D6
@@ -84,4 +90,4 @@ Winners: Clerk 2, Clerk 2, Clerk 2, Clerk 2, Clerk 1
 [PASS] No error in any browser window
 [PASS] All three hubs equal the core database after the demo: 304,050 rows identical
 
-63 checks passed, 0 failed.
+67 checks passed, 0 failed.

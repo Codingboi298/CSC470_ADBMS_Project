@@ -95,7 +95,8 @@ def step(run: dict) -> float | None:
     elif not run["fixed_at"] and ship["warning_closed"] and not ship["warning_open"]:  # the driver got the cooling to work again
         change |= {"fixed_at": run["minute"], "state": "RUNNING", "problem_over": True}
     elif ship["warning_open"] and not run["problem_over"] and not run["keep_going"]:
-        runs.update_one({"_id": run["_id"], "state": "RUNNING"}, {"$set": {"state": "PAUSED", "error": None}})
+        # "Drive on" may have been pressed since this turn began. Then the truck must not stop again.
+        runs.update_one({"_id": run["_id"], "state": "RUNNING", "keep_going": False}, {"$set": {"state": "PAUSED", "error": None}})
         return 0.4
     run |= change
     if run["state"] == "PAUSED":

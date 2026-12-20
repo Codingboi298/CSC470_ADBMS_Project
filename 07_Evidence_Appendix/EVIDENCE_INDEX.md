@@ -1,6 +1,6 @@
 # Evidence index
 
-Everything here was written by our own runs. The first lines of each log show when it ran. Parts 3 to 6, the forecast test and the drills were measured on 19 December, before the web app was added. We ran them again with it on 20 December and every check passed. Files in `logs` with the ending `.json` hold the same results as numbers.
+Everything here was written by our own runs. The first lines of each log show when it ran. Parts 3 to 6, the forecast test and the drills were measured on 19 December, before the web app was added. We ran them again with it on 20 December and every check passed. In one run of the API test that day, the check "Hub copies can still be read" failed. It passed in every repeat and in 2,148 further requests during two outages of the core, so its cause is not known. Files in `logs` with the ending `.json` hold the same results as numbers.
 
 ## Logs
 
@@ -26,7 +26,7 @@ Everything here was written by our own runs. The first lines of each log show wh
 | 6.1 | `part6_mongodb.txt` | documents, queries and indexes |
 | 7.1 | `part7_end_to_end.txt`, `spoilage.txt`, `story.txt`, `services.txt` | whole system, early warnings, rescue, crashes |
 | 7.1 | `web_app.txt` | the web app in a real browser: story, same slot, breach, every role, errors, database lab, stopped hub and core |
-| 7.2 | `load_runs/run_1.txt` to `run_3.txt` (`load.txt` is the last one), `drill_5_database_restored.txt` | four load levels in three runs; a copy of the core restored from backup |
+| 7.2 | `load_runs/run_1.txt` to `run_3.txt` (`load.txt` is the last one), `load_runs/before_fix_run_*.txt`, `load_runs/api_comparison.txt`, `drill_5_database_restored.txt` | four load levels in three runs; three runs before the last change, two of which failed; the API with and without the web app; a copy of the core restored from backup |
 
 ## Other files
 

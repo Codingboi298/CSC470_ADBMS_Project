@@ -215,7 +215,7 @@ services:
   api:
     build: &services-build
       context: .
-      dockerfile: services/Dockerfile
+      dockerfile: app/api/Dockerfile
     image: crlp-services
     restart: unless-stopped
     networks: [hq, hq_khi, hq_lhr, hq_isb]
@@ -278,9 +278,12 @@ services:
   # exists while a test is running.
   tests: &tests
     profiles: [test]
-    build: docker/tests
+    build: tests
+    entrypoint: ["python", "tests/run.py"]
     networks: [hq, hq_khi, hq_lhr, hq_isb]
-    environment: *app-env
+    environment:
+      <<: *app-env
+      PYTHONPATH: /project/docker/setup:/project/tests:/project/app/api
     volumes:
       - .:/project
       - /var/run/docker.sock:/var/run/docker.sock
@@ -289,7 +292,7 @@ services:
   webtests:
     <<: *tests
     build:
-      context: docker/tests
+      context: tests
       dockerfile: web.Dockerfile
     shm_size: 512m
 
