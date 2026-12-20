@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - Early warnings, rescue options and decisions
-Run at 2026-12-19 18:26:07 UTC
+Run at 2026-12-20 07:04:22 UTC
  n  | result |                                test                                |              expected               |                                 actual                                 
 ----+--------+--------------------------------------------------------------------+-------------------------------------+------------------------------------------------------------------------
   1 | PASS   | Rescue: refused before dispatch                                    | CR031                               | CR031 Shipment 110009 does not exist or is not on the road.

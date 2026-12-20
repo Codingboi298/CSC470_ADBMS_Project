@@ -16,3 +16,5 @@ __pycache__/
 
 # Built from the last commit
 CRLP_Group9_Submission.zip
+web/node_modules/
+web/dist/

@@ -1,4 +1,11 @@
 # One image for the API with the web app, the sync worker and the demo service
+FROM node:24-alpine AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
+
 FROM python:3.14-slim
 
 WORKDIR /app
@@ -9,6 +16,7 @@ COPY docker/setup/common.py services/*.py ./
 # The Database lab shows the handed-in queries and the recorded results
 COPY 02_Relational_SQL/02_advanced_queries.sql 04_Indexing_and_Optimization/baseline_queries.sql 04_Indexing_and_Optimization/optimized_queries.sql course/
 COPY 07_Evidence_Appendix/logs/ course/logs/
+COPY --from=web /web/dist/ web/
 RUN useradd --create-home crlp
 USER crlp
 ENV PYTHONUNBUFFERED=1

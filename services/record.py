@@ -45,7 +45,7 @@ def chart(readings: list[dict], low: float, high: float) -> str:
     line = " ".join(f"{x(r['recorded_at_utc'])},{y(r['metrics']['temp_c'])}" for r in readings)
     limits = "".join(f'<line x1="{LEFT}" x2="{WIDTH - 8}" y1="{y(v)}" y2="{y(v)}" stroke="#40513B" stroke-width="1.5" stroke-dasharray="5 4"/><text x="{LEFT - 5}" y="{y(v) + 4}" text-anchor="end">{v:g}</text>' for v in (low, high))
     return (f'<svg viewBox="0 0 {WIDTH} {HEIGHT}" font-size="11" font-family="Arial" role="img" aria-label="Temperature over time with both limits">'
-            f'<rect x="{LEFT}" y="{y(high)}" width="{WIDTH - LEFT - 8}" height="{round(y(low) - y(high), 1)}" fill="#9DC08B" fill-opacity="0.45"/>{limits}'
+            f'<rect x="{LEFT}" y="{y(high)}" width="{WIDTH - LEFT - 8}" height="{round(y(low) - y(high), 1)}" fill="#9DC08B"/>{limits}'
             f'<polyline points="{line}" fill="none" stroke="#40513B" stroke-width="2"/>'
             f'<text x="{LEFT}" y="{HEIGHT - 6}">{when(first)}</text><text x="{WIDTH - 8}" y="{HEIGHT - 6}" text-anchor="end">{when(last)}</text></svg>'
             f"<p>Temperature in C. The dashed lines are the limits.</p>")

@@ -63,7 +63,7 @@ switch ($Command) {
     'status' { Initialize-Crlp; docker compose ps --all; exit $LASTEXITCODE }
     'logs' { Initialize-Crlp; if ($Option) { docker compose logs $Option } else { docker compose logs }; exit $LASTEXITCODE }
     'verify' { Initialize-Crlp; docker compose run --rm --no-deps setup python verify.py; exit $LASTEXITCODE }
-    'test' { Initialize-Crlp; $parts = @(@($Option) + @($Rest) | Where-Object { $_ }); docker compose build --quiet tests; docker compose run --rm tests @parts; exit $LASTEXITCODE }
+    'test' { Initialize-Crlp; $parts = @(@($Option) + @($Rest) | Where-Object { $_ }); $image = if ($parts -contains 'web') { 'webtests' } else { 'tests' }; docker compose build --quiet $image; docker compose run --rm $image @parts; exit $LASTEXITCODE }
     'simulate' { Initialize-Crlp; docker compose run --rm --no-deps simulator $Option @Rest; exit $LASTEXITCODE }
     'backup' { Initialize-Crlp; docker compose exec -T -u postgres core_db backup.sh; exit $LASTEXITCODE }
     'reset' {
@@ -84,7 +84,7 @@ Usage: .\crlp <command>
   stop           Stop everything and keep the data
   status         Show each container and its health
   verify         Check the data in every database
-  test [part]    Run the course tests, or one part (2 to 7, api, spoilage, story, drills, load), and save the logs
+  test [part]    Run the course tests, or one part (2 to 7, api, spoilage, story, drills, load, web), and save the logs
   simulate ...   Send sensor readings as a truck (--help lists the scenarios)
   backup         Back up the core database and start archiving its log
   logs [name]    Show logs, for one service or all of them

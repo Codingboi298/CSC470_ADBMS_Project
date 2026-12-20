@@ -20,6 +20,7 @@ from devices import demo
 
 router = APIRouter()
 COURSE = Path(__file__).parent / "course"  # the SQL files and measured results of the course parts
+CITY = {"khi": "Karachi", "lhr": "Lahore", "isb": "Islamabad"}
 MISSING = "The main database does not answer."
 
 
@@ -85,8 +86,8 @@ def compare(tracking_number: str, _: Admin):
         return lambda conn: {"row": conn.execute(f"SELECT {columns} FROM {table} WHERE tracking_number = %s", wanted).fetchone()}
     with ThreadPoolExecutor(5) as together:
         places = [("Main database", together.submit(ask, "core_db", "crlp_core", look("shipments")))]
-        places += [(f"{hub['tag'].upper()} hub", together.submit(ask, hub["host"], hub["db"], look("shipments_all"))) for hub in HUBS]
-        places += [("KHI standby", together.submit(ask, "pg_khi_standby", "crlp_khi", look("shipments_all")))]
+        places += [(f"{CITY[hub['tag']]} hub", together.submit(ask, hub["host"], hub["db"], look("shipments_all"))) for hub in HUBS]
+        places += [("Karachi standby", together.submit(ask, "pg_khi_standby", "crlp_khi", look("shipments_all")))]
         copies = [{"place": name, **future.result()} for name, future in places]
     rows = [c["row"] for c in copies if c.get("row")]
     one_or_404(rows or None, "This tracking number")
@@ -222,6 +223,10 @@ def demo_state(_: ItAdmin):
     answer = demo("GET", "/runs", timeout=5)
     with database() as conn:
         answer["open"] = conn.execute("SELECT count(*) AS n FROM (" + OPEN_DEMO + ") d").fetchone()["n"]
+        delivered = {row["shipment_id"] for row in conn.execute("SELECT shipment_id FROM shipments WHERE shipment_status = 'DELIVERED' AND shipment_id = ANY(%s)", ([run["shipment_id"] for run in answer["runs"]],))}
+    for run in answer["runs"]:
+        if run["shipment_id"] in delivered:
+            run["state"] = "DONE"
     return answer
 
 

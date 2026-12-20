@@ -276,7 +276,7 @@ services:
   # Runs the course tests and saves their logs ("crlp test"). It stops containers and
   # cuts networks for the failure tests, so it needs access to Docker itself. It only
   # exists while a test is running.
-  tests:
+  tests: &tests
     profiles: [test]
     build: docker/tests
     networks: [hq, hq_khi, hq_lhr, hq_isb]
@@ -285,6 +285,13 @@ services:
       - .:/project
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on: *databases
+
+  webtests:
+    <<: *tests
+    build:
+      context: docker/tests
+      dockerfile: web.Dockerfile
+    shm_size: 512m
 
 networks:
   hq:

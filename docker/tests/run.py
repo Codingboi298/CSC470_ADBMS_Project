@@ -1,4 +1,4 @@
-"""Runs the tests: "crlp test" for all except the long ones, "crlp test 3" for one part, "crlp test drills 2" for one drill."""
+"""Runs the tests: "crlp test" for all except the long ones, "crlp test 3" for one part, "crlp test drills 2" for one drill, "crlp test web lab" for one section."""
 from __future__ import annotations
 
 import runpy
@@ -20,14 +20,15 @@ PARTS = {
     "story": "services/test_story.py",
     "drills": "services/test_drills.py",
     "load": "services/test_load.py",
+    "web": "services/test_web.py",
 }
-BY_NAME_ONLY = ("drills", "load")
+BY_NAME_ONLY = ("drills", "load", "web")  # "web" needs its own image with a browser
 
 
 def main() -> int:
     wanted = sys.argv[1:] or [part for part in PARTS if part not in BY_NAME_ONLY]
     options = []
-    if wanted[0] == "drills":
+    if wanted[0] in ("drills", "web"):
         wanted, options = wanted[:1], wanted[1:]
     if any(part not in PARTS for part in wanted):
         print(f"Choose from: {', '.join(PARTS)}")

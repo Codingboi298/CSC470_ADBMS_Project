@@ -1,5 +1,5 @@
 CRLP Group 9 (Seed 9) - API, sync worker and simulator
-Run at 2026-12-19 18:34:20 UTC
+Run at 2026-12-20 07:04:25 UTC
 
 === Sign-in and roles ===
 [PASS] Wrong password refused
@@ -13,9 +13,18 @@ Run at 2026-12-19 18:34:20 UTC
 
 === Clear errors ===
 [PASS] Same origin and destination: 422 Origin and destination must be different hubs.
-[PASS] Deliver a shipment that never left: 409 Shipment 110096 does not exist or is not on the road.
+[PASS] Deliver a shipment that never left: 409 Shipment 110006 does not exist or is not on the road.
 [PASS] Unknown shipment: 404 This shipment was not found.
 [PASS] Unknown tracking number: 404 This tracking number was not found.
+
+=== Every role reaches its own desk only ===
+[FAIL] 10 roles at 10 desks: open or refused as planned: dispatcher at the desk of hub: 200
+[PASS] Without a sign-in all are closed
+[PASS] Two customers see different shipments: 14 and 50 on the first page
+[PASS] A customer cannot read a shipment of another customer
+[PASS] A customer cannot use the pages of the staff for it either
+[PASS] The database lab takes no SQL of its own
+[PASS] Hub staff see their own hub, whatever they ask for
 
 === One shipment from booking to delivery, through the API only ===
 [PASS] Dock booked from the list of suitable docks: 15 docks offered
@@ -30,7 +39,7 @@ History: BOOKED -> DISPATCHED -> IN_TRANSIT -> DELIVERED, by dispatcher
 === Competing users ===
 [PASS] Two users, one dock slot: exactly one wins, 20 times out of 20: Dock KHI-D001 is already booked for part of that time.
 [PASS] Fifteen users, one slot: one wins: {409: 14, 201: 1}
-[PASS] Five users, one truck: one wins: {409: 4, 200: 1}
+[PASS] Five users, one truck: one wins: {200: 1, 409: 4}
 
 === Sensor packets ===
 [PASS] Unknown device refused
@@ -42,28 +51,28 @@ History: BOOKED -> DISPATCHED -> IN_TRANSIT -> DELIVERED, by dispatcher
 
 === A breach becomes an alert with no manual step ===
 [PASS] Scenario cooling-failure: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}
-[PASS] Delay from sending a packet to the stored alert is below 2 s: median 76 ms, 95% 123 ms, longest 124 ms, 30 runs
+[PASS] Delay from sending a packet to the stored alert is below 2 s: median 77 ms, 95% 109 ms, longest 116 ms, 30 runs
 
 === Worker stopped, then started again ===
-While it was off, 120 readings and 5 hub changes collected.
-[PASS] Nothing lost, nothing twice: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}, caught up in 1.7 s
+While it was off, 120 readings and 3 hub changes collected.
+[PASS] Nothing lost, nothing twice: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}, caught up in 1.2 s
 
 === Worker killed five times during a stream ===
 [PASS] Every reading once, one alert per shipment: 720 readings, 312 in the core database, 6 alerts
 
 === Hub stopped, then started again ===
 [PASS] Booking goes on, and only Karachi's changes wait: waiting per hub: {1: 15}
-[PASS] After the restart every hub equals the core database: 304,196 rows identical, caught up in 1.7 s
+[PASS] After the restart every hub equals the core database: 304,203 rows identical, caught up in 1.7 s
 
 === Core database stopped, then started again ===
 [PASS] Trucks can still deliver readings
 [PASS] Staff get a clear message: The main database is not available. Please try again shortly.
 [PASS] Hub copies can still be read
-[PASS] Every API process answers again within 5 s of the database: 0.8 s
+[PASS] Every API process answers again within 5 s of the database: 2.1 s
 [PASS] The breach is found afterwards: {'mongo': 120, 'core': 52, 'core_different': 52, 'alerts': 1, 'status': 'BREACHED'}
-[PASS] Every hub equals the core database: 304,198 rows identical
+[PASS] Every hub equals the core database: 304,205 rows identical
 
 === After cleaning up ===
-[PASS] Every hub equals the core database: 304,050 rows identical
+[PASS] Every hub equals the core database: 304,057 rows identical
 
-41 checks passed, 0 failed.
+47 checks passed, 1 failed: 10 roles at 10 desks: open or refused as planned

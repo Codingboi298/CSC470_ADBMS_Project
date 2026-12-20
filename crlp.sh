@@ -62,7 +62,7 @@ case "$command" in
     status) prepare; docker compose ps --all ;;
     logs) prepare; shift; docker compose logs "$@" ;;
     verify) prepare; docker compose run --rm --no-deps setup python verify.py ;;
-    test) prepare; shift; docker compose build --quiet tests && docker compose run --rm tests "$@" ;;
+    test) prepare; shift; image=tests; case " $* " in *" web "*) image=webtests ;; esac; docker compose build --quiet $image && docker compose run --rm $image "$@" ;;
     simulate) prepare; shift; docker compose run --rm --no-deps simulator "$@" ;;
     backup) prepare; docker compose exec -T -u postgres core_db backup.sh ;;
     reset)
@@ -83,7 +83,7 @@ Usage: ./crlp.sh <command>
   stop           Stop everything and keep the data
   status         Show each container and its health
   verify         Check the data in every database
-  test [part]    Run the course tests, or one part (2 to 7, api, spoilage, story, drills, load), and save the logs
+  test [part]    Run the course tests, or one part (2 to 7, api, spoilage, story, drills, load, web), and save the logs
   simulate ...   Send sensor readings as a truck (--help lists the scenarios)
   backup         Back up the core database and start archiving its log
   logs [name]    Show logs, for one service or all of them

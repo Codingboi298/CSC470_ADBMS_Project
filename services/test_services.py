@@ -75,6 +75,27 @@ def access(out: Report, s: Session) -> None:
         out.check(name, status == expected, f"{status} {answer['detail']}")
 
 
+def desks(out: Report, _: Session) -> None:
+    out.section("Every role reaches its own desk only")
+    own = {"customer": "/my/shipments", "driver": "/driver/trip", "dispatcher": "/dispatch/board", "hub": "/hub/day?day=2025-01-01", "compliance": "/quality/cases", "fleet": "/fleet/trucks?view=all",
+           "finance": "/finance/summary", "manager": "/manager/hub", "executive": "/executive/overview", "admin": "/lab/queries"}
+    users = {name: Api(name) for name in own}
+    answers = {(name, desk): users[name]("GET", path)[0] for name in own for desk, path in own.items()}
+    # An administrator sees the desks of the staff. A customer's and a driver's page need a customer or a driver. Dispatchers may book docks.
+    allowed = {(name, name) for name in own} | {("dispatcher", "hub")} | {("admin", desk) for desk in own if desk not in ("customer", "driver")}
+    wrong = [f"{name} at the desk of {desk}: {status}" for (name, desk), status in answers.items() if (status == 200) != ((name, desk) in allowed)]
+    out.check("10 roles at 10 desks: open or refused as planned", not wrong and set(answers.values()) == {200, 403}, "; ".join(wrong) or f"{len(allowed)} open, {len(answers) - len(allowed)} refused")
+    visitor = Api()
+    out.check("Without a sign-in all are closed", {visitor("GET", path)[0] for path in own.values()} == {401})
+
+    first, second = (Api(name)("GET", "/my/shipments?limit=50")[1] for name in ("customer", "customer2"))
+    out.check("Two customers see different shipments", first and second and not {s["shipment_id"] for s in first} & {s["shipment_id"] for s in second}, f"{len(first)} and {len(second)} on the first page")
+    out.check("A customer cannot read a shipment of another customer", users["customer"]("GET", f"/my/shipments/{second[0]['shipment_id']}")[0] == 404)
+    out.check("A customer cannot use the pages of the staff for it either", users["customer"]("GET", f"/shipments/{first[0]['shipment_id']}")[0] == 403)
+    out.check("The database lab takes no SQL of its own", users["admin"]("POST", "/lab/queries/SELECT%201")[0] == 404)
+    out.check("Hub staff see their own hub, whatever they ask for", users["hub"]("GET", "/hub/day?day=2025-01-01&hub_id=2")[1]["hub"]["hub_id"] == 1)
+
+
 def story(out: Report, s: Session) -> None:
     out.section("One shipment from booking to delivery, through the API only")
     ship = s.book(cargo_category="VACCINE", min_temp_c=-22, max_temp_c=-15)
@@ -248,7 +269,7 @@ def main() -> bool:
     out = Report("services", "API, sync worker and simulator")
     s = Session()
     try:
-        for step in (access, story, competition, telemetry, failures):
+        for step in (access, desks, story, competition, telemetry, failures):
             step(out, s)
     finally:
         start("khi")

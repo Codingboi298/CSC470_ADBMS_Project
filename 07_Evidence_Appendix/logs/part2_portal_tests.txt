@@ -1,0 +1,69 @@
+CRLP Group 9 (Seed 9) - Customers, drivers, quality, fleet and finance, with row-level privacy
+Run at 2026-12-20 07:04:22 UTC
+psql:/project/02_Relational_SQL/09_company_portals.sql:562: NOTICE:  role "crlp_api" has already been granted membership in role "crlp_portal" by role "postgres"
+ n  | result |                                            test                                            |                       expected                        |                                           actual                                           
+----+--------+--------------------------------------------------------------------------------------------+-------------------------------------------------------+--------------------------------------------------------------------------------------------
+  1 | PASS   | Quote: price, hours and temperature range                                                  | 180200 43 -22.00 -15.00                               | 180200 43 -22.00 -15.00
+  2 | PASS   | Quote: every route and cargo has a price                                                   | 24                                                    | 24
+  3 | PASS   | Booking: listed fee and the range of the cargo                                             | 180200 -22.00 -15.00                                  | 180200 -22.00 -15.00
+  4 | PASS   | Credit: a booked load counts before its bill exists                                        | 180200                                                | 180200
+  5 | PASS   | Credit: booking above the limit refused                                                    | CR043                                                 | CR043 This booking costs PKR 180,200, but only PKR 69,800 of your credit limit is left. Pl
+  6 | PASS   | Booking: no price for the same city                                                        | CR020                                                 | CR020 There is no price for this route, cargo and weight.
+  7 | PASS   | Booking: no price for weight zero                                                          | CR020                                                 | CR020 There is no price for this route, cargo and weight.
+  8 | PASS   | Trip: truck too warm refused                                                               | CR013                                                 | CR013 Truck TEST-WARM cannot hold -22.00 to -15.00 C.
+  9 | PASS   | Trip: driver on leave refused                                                              | CR041                                                 | CR041 This driver does not exist or is on leave.
+ 10 | PASS   | Trip: same driver twice refused                                                            | CR041                                                 | CR041 This driver already has an open trip.
+ 11 | PASS   | Trip: same truck twice refused                                                             | CR041                                                 | CR041 This truck is already planned for another trip.
+ 12 | PASS   | Trip: same load twice refused                                                              | CR041                                                 | CR041 This shipment already has a driver.
+ 13 | PASS   | Workshop: a planned truck cannot leave service                                             | CR046                                                 | CR046 Only a free truck without a planned trip can leave service.
+ 14 | PASS   | Start: refused before the truck check                                                      | CR041                                                 | CR041 This trip is not yours, or the truck has not passed its check.
+ 15 | PASS   | Check: another driver refused                                                              | CR042                                                 | CR042 This trip is not yours or was already checked.
+ 16 | PASS   | Check: a failed truck goes to the workshop and the load back to the board                  | f MAINTENANCE CANCELLED BOOKED                        | f MAINTENANCE CANCELLED BOOKED
+ 17 | PASS   | Check: the reason is in the audit trail                                                    | Failed the driver's check: Compressor noise test.user | Failed the driver's check: Compressor noise test.user
+ 18 | PASS   | Workshop: return needs the work done                                                       | CR046                                                 | CR046 Write what was repaired.
+ 19 | PASS   | Workshop: back in service with a new calibration                                           | AVAILABLE 2026-12-20                                  | AVAILABLE 2026-12-20
+ 20 | PASS   | Workshop: cannot return a truck twice                                                      | CR046                                                 | CR046 This truck is not in the workshop.
+ 21 | PASS   | Start: trip, shipment, truck and bill change together                                      | DRIVING DISPATCHED IN_TRANSIT 180200.00               | DRIVING DISPATCHED IN_TRANSIT 180200.00
+ 22 | PASS   | Credit: the bill replaces the booking, nothing counts twice                                | 180200                                                | 180200
+ 23 | PASS   | Report: another driver refused                                                             | CR041                                                 | CR041 This trip is not yours or is not on the road.
+ 24 | PASS   | Report: cooling problem stored                                                             | OK                                                    | OK
+ 25 | PASS   | Cancel: refused once the truck has left                                                    | CR041                                                 | CR041 Trip 5 does not exist or has already left.
+ 26 | PASS   | Rescue: the driver continues with the spare truck                                          | 900002 DRIVING                                        | 900002 DRIVING
+ 27 | PASS   | Rescue: the load that waited for that truck is planned again                               | CANCELLED BOOKED                                      | CANCELLED BOOKED
+ 28 | PASS   | Delivery: no signature refused                                                             | CR041                                                 | CR041 The receiver's name and signature are needed.
+ 29 | PASS   | Delivery: a script instead of a signature refused                                          | CR041                                                 | CR041 The receiver's name and signature are needed.
+ 30 | PASS   | Delivery: more packages than loaded refused                                                | CR041                                                 | CR041 Only 40 packages were loaded.
+ 31 | PASS   | Delivery: missing packages need a note                                                     | CR041                                                 | CR041 1 packages are missing. Please write a note.
+ 32 | PASS   | Claim: refused before delivery                                                             | CR045                                                 | CR045 A claim needs a delivered shipment of your own.
+ 33 | PASS   | Delivery: a refused hand-over changed nothing                                              | DISPATCHED                                            | DISPATCHED
+ 34 | PASS   | Delivery: signed                                                                           | OK                                                    | OK
+ 35 | PASS   | Delivery: shipment, trip and truck are finished                                            | DELIVERED FINISHED AVAILABLE                          | DELIVERED FINISHED AVAILABLE
+ 36 | PASS   | Claim: for another customer's load refused                                                 | CR045                                                 | CR045 A claim needs a delivered shipment of your own.
+ 37 | PASS   | Claim: above the declared value refused                                                    | CR045                                                 | CR045 A claim cannot be above the declared value of PKR 4,000,000.
+ 38 | PASS   | Claim: second one for the same load refused                                                | CR045                                                 | CR045 There is already a claim for this shipment.
+ 39 | PASS   | Claim: answer needs a text                                                                 | CR045                                                 | CR045 Write an answer for the customer.
+ 40 | PASS   | Claim: approved                                                                            | OK                                                    | OK
+ 41 | PASS   | Claim: cannot be answered twice                                                            | CR045                                                 | CR045 This claim does not exist or was already answered.
+ 42 | PASS   | Payment: recorded                                                                          | OK                                                    | OK
+ 43 | PASS   | Payment: a paid bill refused                                                               | CR047                                                 | CR047 This bill does not exist or is not open.
+ 44 | PASS   | Credit: free again after the payment                                                       | 0                                                     | 0
+ 45 | PASS   | Decision: refused without a breach                                                         | CR044                                                 | CR044 This shipment has no breach to decide on.
+ 46 | PASS   | Decision: needs a corrective action                                                        | CR044                                                 | CR044 Write the reason and the corrective action.
+ 47 | PASS   | Decision: cargo rejected                                                                   | OK                                                    | OK
+ 48 | PASS   | Decision: closes every alert of the shipment                                               | 1 RESOLVED                                            | 1 RESOLVED
+ 49 | PASS   | Decision: only one for each shipment                                                       | CR044                                                 | CR044 The cargo of this shipment was already decided.
+ 50 | PASS   | Privacy: a customer asking for all shipments gets only their own                           | 1 900001                                              | 1 900001
+ 51 | PASS   | Privacy: another customer's shipment does not exist for them                               | 0                                                     | 0
+ 52 | PASS   | Privacy: the same for customers, bills, proofs, claims, alerts, payments and the bill view | 1 1 1 1 0 1 1                                         | 1 1 1 1 0 1 1
+ 53 | PASS   | Privacy: without a customer number there are no rows                                       | 0                                                     | 0
+ 54 | PASS   | Privacy: the role can read no staff table and run no procedure                             | false false false false                               | false false false false
+ 55 | PASS   | Privacy: staff still see every shipment                                                    | true                                                  | true
+
+        summary        
+-----------------------
+ 55 of 55 tests passed
+
+
+[PASS] Success and failure cases
+
+1 checks passed, 0 failed.
