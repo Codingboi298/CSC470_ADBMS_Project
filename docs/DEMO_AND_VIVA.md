@@ -149,7 +149,7 @@ docker compose exec pg_khi psql -U postgres crlp_khi -c "SELECT application_name
 
 ## Before you submit
 
-- [ ] Names and enrolment numbers are in `docs/CRLP_Group9_Final_Report.md`, and the PDF was built again with `python docs/build_report.py`.
+- [x] Names and enrolment numbers are in `docs/CRLP_Group9_Final_Report.md`, and the PDF was built again with `python docs/build_report.py`.
 - [ ] The instructor knows that PostgreSQL replaced SQL Server.
 - [ ] Every member agrees that the declaration is accurate.
 - [ ] Someone else started the project on a second computer, using only the README.

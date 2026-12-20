@@ -4,7 +4,9 @@
 
 | Member | Enrolment number |
 |---|---|
-| To be filled in by the group | |
+| Usman Maqsood | 03-134232-110 |
+| Umer Abdullah | 03-134232-109 |
+| Muhammad Kaif | 03-134232-073 |
 
 CRLP moves vaccines, medicine, dairy and fruit between Karachi, Lahore and Islamabad in refrigerated trucks. The problem is spoilage: most systems tell staff that cargo got too warm after it is already lost. Our system predicts it, shows which dock or spare truck can still be reached, and keeps the proof for auditors. Customers, drivers, staff and managers use it in one web app.
 

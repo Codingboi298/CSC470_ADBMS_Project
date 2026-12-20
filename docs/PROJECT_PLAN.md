@@ -235,4 +235,4 @@ Phase 8 is never skipped; it shrinks to cover whatever has been built.
 | 6. Web app | Done |
 | 7. Preventing spoilage | Done |
 | 8. Full testing | Done, except the installation by a teammate on a second computer |
-| 9. Report and viva | Done, except names and enrolment numbers, and practice by each member |
+| 9. Report and viva | Done, except practice by each member |
